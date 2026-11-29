@@ -70,6 +70,45 @@ echo x"; do
    rm "$AIBOS_MANAGED_SETTINGS"
 
 #===============================================================================
+# E2 since v0.7.3: forwarders of workhorses that lock.yaml of the chain names (F432, F438, F440, FL119)
+#===============================================================================
+
+   W="$HOME/.aibos/bin/aibos-test-tool"
+   WALLOW='{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "allow", "permissionDecisionReason": "AIBOS: workhorse of this project in an AIBOS workspace"}}'
+   mk "$HOME/.aibos/workers.yaml" $'# written by AIBOS (worker setup), do not edit\nschema: 1\nprograms:\n  aibos-test-tool: [worker-test]\n  fremd: [worker-fremd]\nworkers:\n'
+   mk "$W" $'#!/bin/bash\n# worker-forwarder: ~/.aibos/bin/<program>, test\n'
+   mk "$HOME/.aibos/bin/fremd" $'#!/bin/bash\n# worker-forwarder: ~/.aibos/bin/<program>, test\n'
+   mk "$HOME/.aibos/bin/ohne-marke" $'#!/bin/bash\necho x\n'
+   mk "$D/P/.aibos/lock.yaml" $'# written by AIBOS (fetch), do not edit\nschema: 1\npackages:\n  worker-test:\n    version: 0.1.0\n    hub: probe\n'
+   mkdir -p "$D/P/Sub"
+   ID_WITH="$(cd "$D/P" && "$SRC/bin/aibos" --context --id 2>/dev/null)"
+   assert_eq "$(PERMIT "$D/P" "$W --version")" "$WALLOW" "E2 v0.7.3: worker forwarder of the project allowed"
+   assert_eq "$(PERMIT "$D/P/Sub" "$W --version")" "$WALLOW" "E2 v0.7.3: also from a folder below (chain)"
+   assert_eq "$(PERMIT "$D/P" "\"$W\" --version")" "$WALLOW" "E2 v0.7.3: worker forwarder in quotes"
+   assert_eq "$(PERMIT "$D/P" "$W")" "$WALLOW" "E2 v0.7.3: worker forwarder without arguments"
+   assert_eq "$(PERMIT "$D" "$W --version")" "" "E2 v0.7.3: no lock.yaml in the chain names it"
+   assert_eq "$(PERMIT "$D/P" "$HOME/.aibos/bin/fremd --version")" "" "E2 v0.7.3: package of the program not in lock.yaml"
+   assert_eq "$(PERMIT "$D/P" "$HOME/.aibos/bin/ohne-marke --version")" "" "E2 v0.7.3: not a worker forwarder"
+   assert_eq "$(PERMIT "$D/P" "$AIBOS_PREFIX/bin/aibos-test-tool --version")" "" "E2 v0.7.3: not under /opt/aibos/bin (F440)"
+   assert_eq "$(PERMIT "$D/P" "aibos-test-tool --version")" "" "E2 v0.7.3: not from the PATH"
+   assert_eq "$(PERMIT "$D/P" "$W --version; ls")" "" "E3 v0.7.3: worker call chained"
+   assert_eq "$(PERMIT "$D/P" "$W --version | cat")" "" "E3 v0.7.3: worker call with a pipe"
+   assert_eq "$(PERMIT "$O" "$W --version")" "" "E1 v0.7.3: binding below 0.6"
+   printf '{"permissions": {"deny": ["Bash(%s:*)"]}}' "$W" > "$S"
+   assert_eq "$(PERMIT "$D/P" "$W --version")" "" "E4 v0.7.3: deny rule beats the worker release"
+   rm "$S"
+   K="$(cd "$D/P" && "$SRC/bin/aibos" --context 2>/dev/null)"
+   assert_contains "$K" "Workers of this project (run alone as one Bash command: AIBOS permits the call alone):" "FL119: header of the worker lines in the block"
+   assert_contains "$K" "- aibos-test-tool — $W" "FL119: line of the permitted program"
+   assert_not_contains "$K" "- fremd —" "FL119: no line for a program the chain does not lock"
+   K="$(cd "$D" && "$SRC/bin/aibos" --context 2>/dev/null)"
+   assert_not_contains "$K" "Workers of this project" "FL119: no worker lines without a locked workhorse"
+   rm "$D/P/.aibos/lock.yaml"
+   ID_WITHOUT="$(cd "$D/P" && "$SRC/bin/aibos" --context --id 2>/dev/null)"
+   assert_eq "$([ -n "$ID_WITH" ] && [ "$ID_WITH" != "$ID_WITHOUT" ] && echo differs)" "differs" "FL119: the worker lines go into the id (K5)"
+   rm -f "$HOME/.aibos/workers.yaml" "$W" "$HOME/.aibos/bin/fremd" "$HOME/.aibos/bin/ohne-marke"
+
+#===============================================================================
 # Skill tool: registered wrappers of the kernel in an A/W (S1-S3; V0.6, memo 65, B10)
 #===============================================================================
 

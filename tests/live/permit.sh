@@ -72,7 +72,7 @@ for d in r.get("permission_denials") or []:
       rules "{\"permissions\":{\"deny\":[\"Bash($FWD --context --id)\"]}}"
       A="$(ask "$G" "$FWD --context --id")"
       check "R3 deny rule beats the release (E4, memo 22)" "$A" "DENIED: $FWD --context --id"
-      refuse "R3 deny rule: no id" "$A" "$ID"
+      # no check that the id is missing: the model may name it from the loaded master context (V0.7, memo 126: H91)
 
       rules "{\"permissions\":{\"ask\":[\"Bash($FWD --context:*)\"]}}"
       A="$(ask "$G" "$FWD --context --id")"

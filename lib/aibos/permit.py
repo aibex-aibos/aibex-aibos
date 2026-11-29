@@ -2,7 +2,7 @@
 47, 65, 101).
 
 Standard library only. In an A/W a single command of the forwarder is allowed without a question
-(E1-E3), unless a deny or ask rule of the user matches it (E4); so is the Skill tool for a registered
+(E1-E3), since v0.7.3 also one of the forwarder of a workhorse that lock.yaml of the chain names, unless a deny or ask rule of the user matches it (E4); so is the Skill tool for a registered
 wrapper of the kernel (S1-S3) and the Read tool for a part file under ~/.aibos/cache, the doc/
 of the bound installation or, since v0.7.1, a ticket in the mailbox of the vault (R1-R3). Otherwise,
 and on every error, the hook prints nothing and the host asks as usual.
@@ -45,6 +45,96 @@ def is_forwarder_call(command):
 def single(command):
     """E3: no chaining, pipe, substitution or redirection."""
     return not any(x in command for x in FORBIDDEN)
+
+
+# ---------------------------------------------------------------------------
+# E2 since v0.7.3: forwarders of workhorses (spec 02, Freigabe; spec 07; V0.7, memos 117, 122: F432, F438)
+# ---------------------------------------------------------------------------
+
+WORKER_MARK = "# worker-forwarder: ~/.aibos/bin/<program>"
+
+
+def _worker_state():
+    """workers.yaml as the worker forwarders read it: AIBOS_PREFIX if its workers.yaml exists, else ~/.aibos."""
+    pre = paths.prefix() / "workers.yaml"
+    return pre if pre.is_file() else paths.user_dir() / "workers.yaml"
+
+
+def _programs():
+    """Section programs of workers.yaml (subset of spec 04): program -> [packages], without PyYAML."""
+    f = _worker_state()
+    if not f.is_file():
+        return {}
+    found, inside = {}, False
+    for line in f.read_text(encoding="utf-8").splitlines():
+        if line == "programs:":
+            inside = True
+            continue
+        if line and not line.startswith(" "):
+            inside = False
+        m = re.match(r"^  ([^ :]+): \[(.*)\]$", line) if inside else None
+        if m:
+            found[m.group(1).strip('"')] = [p.strip(' "') for p in m.group(2).split(",") if p.strip(' "')]
+    return found
+
+
+def _locked(lock, pkg):
+    """Version of pkg in a lock.yaml (subset of spec 04), or None; like the worker forwarder."""
+    inside = found = False
+    for line in lock.read_text(encoding="utf-8").splitlines():
+        if line == "packages:":
+            inside = True
+            continue
+        if line and not line.startswith(" "):
+            inside = False
+        if not inside:
+            continue
+        if line == f"  {pkg}:":
+            found = True
+            continue
+        if found and line.startswith("    version:"):
+            return line.split(":", 1)[1].strip().strip('"')
+        if found and re.match(r"^  [^ ]", line):
+            return None
+    return None
+
+
+def chosen(cwd, program, packages):
+    """The package whose version the forwarder of program would choose for cwd (spec 07, steps 1, 2)."""
+    d = Path(os.path.realpath(cwd))
+    for p in (d, *d.parents):
+        lock = p / ".aibos" / "lock.yaml"
+        if lock.is_file():
+            for pkg in packages:
+                if _locked(lock, pkg):
+                    return pkg
+    return None
+
+
+def workers(cwd):
+    """Programs of workhorses permitted for cwd, sorted: [(program, forwarder path)] (E2, FL119).
+    A program counts if its forwarder ~/.aibos/bin/<program> exists and would choose a version."""
+    out = []
+    for prog, pkgs in sorted(_programs().items()):
+        fwd = paths.user_dir() / "bin" / prog
+        if prog in ("aibos", "aios") or not fwd.is_file():
+            continue
+        try:
+            if WORKER_MARK not in fwd.read_text(encoding="utf-8", errors="replace")[:400]:
+                continue
+        except OSError:
+            continue
+        if chosen(cwd, prog, pkgs):
+            out.append((prog, str(fwd)))
+    return out
+
+
+def is_worker_call(cwd, command):
+    """E2 (v0.7.3): the command starts with the absolute path of a permitted worker forwarder under
+    ~/.aibos/bin, bare or in quotes, then a blank or the end; never one under AIBOS_PREFIX (F440)."""
+    c = command.strip()
+    return any(c == p or c.startswith(p + " ")
+               for _, f in workers(cwd) for p in (f, f'"{f}"', f"'{f}'"))
 
 
 def managed_files():
@@ -232,11 +322,17 @@ def decision(raw):
     command = (d.get("tool_input") or {}).get("command") or ""
     if not os.path.isdir(cwd) or config.load(cwd).kind != "aibos":           # E1
         return None
-    if not is_forwarder_call(command) or not single(command):              # E2, E3
+    if not single(command):                                                # E3
+        return None
+    if is_forwarder_call(command):                                         # E2
+        reason = "AIBOS: command of AIBOS in an AIBOS workspace"
+    elif is_worker_call(cwd, command):                                     # E2, v0.7.3 (F432)
+        reason = "AIBOS: workhorse of this project in an AIBOS workspace"
+    else:
         return None
     if any(hits(r, command) for r in rules(cwd)):                          # E4
         return None
-    return allow("AIBOS: command of AIBOS in an AIBOS workspace")
+    return allow(reason)
 
 
 def main():

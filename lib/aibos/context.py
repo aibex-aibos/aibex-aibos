@@ -143,6 +143,8 @@ class Context:
             h.update(f"available {p}\n".encode())
         if self.mode == "aibos":
             h.update(f"kernel-skills {version()}\n".encode())
+            for prog, fwd in worker_lines(self.cwd):              # v0.7.3: FL119
+                h.update(f"worker {prog} {fwd}\n".encode())
             h.update(workspace_block(self).encode())
         return h.hexdigest()[:8]
 
@@ -159,7 +161,7 @@ class Context:
             out += [f"- {p} — {t}\n" for p, t in zip(self.available, self.titles)]
             out.append("</aibos-available>\n")
         if self.mode == "aibos":
-            out.append(kernel_skills_block())
+            out.append(kernel_skills_block(self.cwd))
             out.append(workspace_block(self))
         out.append(f'</aibos-context id="{ident}">\n')
         return "".join(out)
@@ -171,7 +173,17 @@ def kernel_skills():
     return sorted(d.name for d in base.iterdir() if (d / "SKILL.md").is_file()) if base.is_dir() else []
 
 
-def kernel_skills_block():
+def worker_lines(cwd):
+    """Programs of workhorses the PreToolUse hook permits for cwd (spec 02, Freigabe, E2; v0.7.3, FL119);
+    an error gives none, the master context must not fail on it."""
+    from . import permit
+    try:
+        return permit.workers(cwd)
+    except Exception:                               # noqa: BLE001
+        return []
+
+
+def kernel_skills_block(cwd=None):
     """Block <aibos-kernel-skills> of the master context: name and call per kernel skill; the
     descriptions come with the registered wrappers (spec 02, Block der Kernel-Skills; V0.6, memo 46);
     then the index of the documentation of the running kernel, if it has one (B23)."""
@@ -182,6 +194,10 @@ def kernel_skills_block():
              "alone as one Bash command (no cd, no ; && | around it: AIBOS permits only the call alone),\n",
              "and follow them.\n"]   # B17: a chained call is not permitted (spec 02, Freigabe, E3)
     lines += [f"- {n} — {fwd} --skill {n}\n" for n in kernel_skills()]
+    workers = worker_lines(cwd) if cwd is not None else []
+    if workers:                                     # v0.7.3: where the permitted workhorses are (R41, FL119)
+        lines.append("Workers of this project (run alone as one Bash command: AIBOS permits the call alone):\n")
+        lines += [f"- {prog} — {path}\n" for prog, path in workers]
     doc = Path(__file__).resolve().parents[2] / "doc" / "README.md"   # B23: where the docs are (V0.6, memo 143)
     if doc.is_file():
         lines.append(f"Documentation of this version (spec, tutorials; Read without a question): {doc}\n")
