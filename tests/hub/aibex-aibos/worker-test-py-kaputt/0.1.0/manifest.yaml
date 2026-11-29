@@ -1,0 +1,12 @@
+name: worker-test-py-kaputt
+version: 0.1.0
+type: worker
+description: Testpaket mit Feld python zugleich in programs (v0.7.3, FL113)
+requires:
+  aibos: ">=0.5,<0.8"
+worker:
+  kind: python
+  requirements: worker/requirements.lock
+  programs: [aibos-test-tool, aibos-test-python]
+  python: aibos-test-python
+  check: aibos-test-tool --check

@@ -110,6 +110,15 @@ def parse_worker(spec, where):
     for key in need:
         if not isinstance(spec.get(key), str) or not spec[key]:
             raise ManifestError(f"{where}: worker of kind {kind} needs {key}: <file in the package>")
+    py = spec.get("python")                         # v0.7.3: name of the python of the venv (F434, FL113, FL114)
+    if py is not None:
+        if kind != "python":
+            raise ManifestError(f"{where}: worker.python is only allowed with kind python")
+        if not isinstance(py, str) or not PROGRAM.match(py):
+            raise ManifestError(f"{where}: worker.python: not a program name: {py!r}")
+        if py in programs:
+            raise ManifestError(f"{where}: worker.python {py} must not be listed in worker.programs too")
+        programs = programs + [py]                  # counts like a program: forwarder, workers.yaml, release
     return dict(spec, programs=programs)
 
 

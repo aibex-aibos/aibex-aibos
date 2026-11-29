@@ -18,7 +18,7 @@
 #===============================================================================
 
    if [ "$*" == "---version" ]; then
-      echo "0.1.0"; exit 0
+      echo "0.2.0"; exit 0
    fi
 
 #===============================================================================
@@ -82,4 +82,5 @@
       echo "*** $PROG: $PKG $VER is not fully loaded; aibos --fetch" >&2
       exit 127
    fi
-   PATH="$HOME/.aibos/bin:$PATH" exec "$TARGET" "$@"
+   # since 0.2.0 (AIBOS 0.7.3): folder for models of the package, created by the program when it needs it (FL120)
+   PATH="$HOME/.aibos/bin:$PATH" AIBOS_MODELS_DIR="$HOME/.aibos/models/$PKG" exec "$TARGET" "$@"

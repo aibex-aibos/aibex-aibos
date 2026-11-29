@@ -180,6 +180,45 @@
    assert_not_contains "$(cat "$HOME/.aibos/workers.yaml")" "worker-test-script" "remove: entry gone from workers.yaml"
 
 #===============================================================================
+# v0.7.3: models under ~/.aibos/models (F433, F439, FL120, FL121) and python: (F434, FL113, FL114, FL123)
+#===============================================================================
+
+   M="$HOME/.aibos/models/worker-test"; Y="$D/Y-Modell"; mkdir -p "$Y/@"
+   A "$Y" --fetch 'worker-test==0.1.0' --yes >/dev/null
+   assert_eq "$("$T" ---version)" "0.2.0" "v0.7.3: worker forwarder 0.2.0"
+   assert_eq "$(at "$Y" "$T" --model)" "model $M" "v0.7.3: the forwarder sets AIBOS_MODELS_DIR=~/.aibos/models/<package>"
+   [ -f "$M/model.bin" ] && ok || fail "v0.7.3: the program created the folder of the models itself"
+   OUT="$(A "$Y" --worker)"
+   assert_contains "$OUT" "   models ($HOME/.aibos/models):" "v0.7.3: --worker lists the models"
+   assert_contains "$OUT" "      worker-test  2.0 KB" "v0.7.3: --worker shows the size per folder"
+   assert_not_contains "$OUT" "worker-test  2.0 KB  (no version installed)" "v0.7.3: version still installed"
+   OUT="$(echo y | A "$Y" --fetch --remove worker-test)"
+   assert_contains "$OUT" "remove     worker-test 0.1.0 -> $I (removed: no known project uses it)" "v0.7.3: last version removed"
+   assert_contains "$OUT" "(note: ~/.aibos/models/worker-test/ (2.0 KB) stays; remove it yourself if no longer needed)" "v0.7.3: plan names the models that stay (F439)"
+   [ -f "$M/model.bin" ] && ok || fail "v0.7.3: models stay after the removal"
+   assert_contains "$(A "$Y" --worker)" "      worker-test  2.0 KB  (no version installed)" "v0.7.3: --worker shows models without a version"
+   rm -rf "$HOME/.aibos/models" "$Y"
+
+   Z="$D/Z-Py"; mkdir -p "$Z/@"; PYF="$HOME/.aibos/bin/aibos-test-python"; PI="$HOME/.aibos/workers/worker-test-py/v0.1.0"
+   OUT="$(A "$Z" --fetch worker-test-py-kaputt --yes)"
+   assert_contains "$OUT" "worker.python aibos-test-python must not be listed in worker.programs too" "v0.7.3: python: also in programs rejected (FL113)"
+   [ ! -e "$Z/@/@!Package/worker-test-py-kaputt" ] && ok || fail "v0.7.3: broken package not fetched"
+   OUT="$(PYTHONPATH="$SRC/lib" python3 -c 'from aibos import package
+try:
+    package.parse_worker({"kind": "script", "programs": ["a"], "setup": "s", "remove": "r", "python": "p"}, "x")
+except package.ManifestError as e:
+    print(e)')"
+   assert_eq "$OUT" "x: worker.python is only allowed with kind python" "v0.7.3: python: with kind script rejected (FL114)"
+   A "$Z" --fetch worker-test-py --yes >/dev/null
+   [ -L "$PI/bin/aibos-test-python" ] && [ "$(readlink "$PI/bin/aibos-test-python")" == "python" ] && ok || fail "v0.7.3: bin/<name> links to the python of the venv (FL123)"
+   [ -x "$PYF" ] && ok || fail "v0.7.3: forwarder for python: <name>"
+   assert_eq "$(at "$Z" "$PYF" -c 'import sys; print(sys.prefix)')" "$PI" "v0.7.3: the python of the venv runs"
+   assert_contains "$(cat "$HOME/.aibos/workers.yaml")" "aibos-test-python: [worker-test-py]" "v0.7.3: python: <name> under programs in workers.yaml"
+   A "$Z" --fetch --remove worker-test-py --yes >/dev/null
+   [ ! -e "$PI" ] && [ ! -e "$PYF" ] && ok || fail "v0.7.3: python: <name> removed with the package"
+   rm -rf "$Z"
+
+#===============================================================================
 # aibos --run: deployed commands of the chain, environment, not deployed
 #===============================================================================
 

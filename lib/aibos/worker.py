@@ -215,6 +215,8 @@ def setup(d, m, project):
             if links:
                 pip += ["--no-index", "--find-links", links]
             run(pip, cwd=d)
+            if w.get("python"):                     # v0.7.3: bin/<name> -> python of the venv (F434, FL123)
+                os.symlink("python", new / "bin" / w["python"])
         else:
             new.mkdir(parents=True)
             run(["bash", str(d / w["setup"])], cwd=d, env=env_for(d, new))
@@ -272,6 +274,53 @@ def remove(pkg, version, d=None, m=None):
             f = bin_dir() / prog
             if f.is_file() and FORWARDER_MARK in f.read_text(encoding="utf-8", errors="replace"):
                 f.unlink()
+
+
+# ---------------------------------------------------------------------------
+# models of workhorses (spec 07, Modelle; v0.7.3: F433, F439, F440, FL112, FL120)
+# ---------------------------------------------------------------------------
+
+def models_root():
+    """~/.aibos/models, always in HOME, also if the workhorses live under AIBOS_PREFIX (F440)."""
+    return paths.user_dir() / "models"
+
+
+def size_of(folder):
+    """Bytes of the files below folder, symlinks not followed."""
+    total = 0
+    for dirpath, _, filenames in os.walk(folder):
+        for name in filenames:
+            try:
+                st = os.lstat(os.path.join(dirpath, name))
+            except OSError:
+                continue
+            total += st.st_size
+    return total
+
+
+def human(n):
+    """1536 -> 1.5 KB; whole bytes below 1 KB."""
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n} B" if unit == "B" else f"{n:.1f} {unit}"
+        n /= 1024
+    return f"{n:.1f} TB"
+
+
+def models():
+    """[(package, folder, size)] of the folders under ~/.aibos/models, sorted."""
+    root = models_root()
+    if not root.is_dir():
+        return []
+    return [(d.name, d, size_of(d)) for d in sorted(root.iterdir()) if d.is_dir()]
+
+
+def models_note(pkg):
+    """Note of the plan when the last version of pkg goes and its models stay (F439, FL121)."""
+    d = models_root() / pkg
+    if not d.is_dir():
+        return None
+    return f"note: ~/.aibos/models/{pkg}/ ({human(size_of(d))}) stays; remove it yourself if no longer needed"
 
 
 def put_forwarder(prog):
@@ -455,6 +504,11 @@ def show(to=None):
         if not installed(m.name, m.version):
             rows.append(f"   {m.name} {m.version}  not installed (fetched in {project}); "
                         f"run: aibos --worker {m.name} setup")
+    found = models()                                # v0.7.3: size per folder, also without a version (F433)
+    if found:
+        rows.append(f"   models ({models_root()}):")
+        rows += [f"      {pkg}  {human(size)}" + ("" if pkg in data["workers"] else "  (no version installed)")
+                 for pkg, _, size in found]
     if not rows:
         say(f"=> no workhorses installed ({state_file()})")
         return 0

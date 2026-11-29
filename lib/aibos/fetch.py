@@ -433,6 +433,10 @@ class Fetch:
                 m = None
             plan.add(f"remove     {name} {ver} -> {worker.install_dir(name, ver)} (removed: no known project uses it)",
                      lambda n=name, v=ver, d=d, m=m: worker.remove(n, v, d, m))
+            if set((data["workers"].get(name) or {})) <= {ver}:   # the last version: models stay (F439)
+                note = worker.models_note(name)
+                if note:
+                    plan.add(note)
 
 
 def hints(project):

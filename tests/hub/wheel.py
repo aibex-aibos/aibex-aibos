@@ -21,7 +21,14 @@ def build(out, version):
     dist = f"{MOD}-{version}.dist-info"
     files = {
         f"{MOD}/__init__.py": (f'VERSION = "{version}"\n\n\ndef main():\n'
-                               f'    import sys\n    print("aibos-test-tool " + VERSION, *sys.argv[1:])\n'),
+                               f'    import os, sys\n'
+                               f'    if sys.argv[1:] == ["--model"]:   # v0.7.3: writes a model to AIBOS_MODELS_DIR\n'
+                               f'        d = os.environ["AIBOS_MODELS_DIR"]\n'
+                               f'        os.makedirs(d, exist_ok=True)\n'
+                               f'        open(os.path.join(d, "model.bin"), "wb").write(b"x" * 2048)\n'
+                               f'        print("model " + d)\n'
+                               f'        return\n'
+                               f'    print("aibos-test-tool " + VERSION, *sys.argv[1:])\n'),
         f"{dist}/METADATA": f"Metadata-Version: 2.1\nName: {NAME}\nVersion: {version}\nSummary: test tool of AIBOS\n",
         f"{dist}/WHEEL": "Wheel-Version: 1.0\nGenerator: aibos-tests\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
         f"{dist}/entry_points.txt": f"[console_scripts]\n{NAME} = {MOD}:main\n",

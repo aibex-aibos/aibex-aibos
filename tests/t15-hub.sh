@@ -138,6 +138,12 @@ for d in sorted(pathlib.Path('$SRC/tests/hub').glob('*/*/*/manifest.yaml')):
         except package.ManifestError as e:
             'workers: is gone' in str(e) or print(d.parent, e)
         continue
+    if d.parent.parent.name == 'worker-test-py-kaputt':  # v0.7.3: broken on purpose (t17, FL113)
+        try:
+            package.load(d.parent); print(d.parent, 'not rejected')
+        except package.ManifestError as e:
+            'must not be listed in worker.programs too' in str(e) or print(d.parent, e)
+        continue
     m = package.load(d.parent)
     problems = package.check_tree(d.parent, m)
     if d.parent.parent.name == 'mod-kaputt':            # v0.7.1: broken on purpose (t26)
