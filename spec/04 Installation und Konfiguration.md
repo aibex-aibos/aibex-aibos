@@ -1,8 +1,8 @@
 ---
 title: "Installation und Konfiguration"
-date: 2026-11-25
+date: 2026-11-29
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.7, installation, konfiguration]
 number: 04
 related:
@@ -24,6 +24,7 @@ related:
   - "Memos 79–84 (AA-AIbex-AIOS, @Memo/V0.6): v0.6.1"
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Tickets, W4"
+  - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, models/, AIBOS_PRERELEASE"
 ---
 
 # Installation und Konfiguration
@@ -86,6 +87,7 @@ Installationen aus früheren Versionen unter `/opt/aibos/` bleiben gültig; die 
 ├── repo                            Pfad des Klons, aus dem zuletzt installiert wurde (darf außerhalb von ~/.aibos liegen)
 ├── versions/v<version>/            Installationen des Kernels (Standard)
 ├── workers/, workers.yaml          Installationen der Arbeitspferde (Standard, Spec 07)
+├── models/<paket>/                 Modelle der Arbeitspferde, ab v0.7.3 (Spec 07, *Modelle*)
 ├── hooks-backup.json               vom Installieren ersetzte Hook-Einträge
 ├── cache/<id>/part-<n>.md          Part-Dateien des Master-Kontexts (Assistenten: cache/a-<name>-<id>/)
 ├── sessions/<session-id>.yaml      Merker: Assistent der Session (Spec 02)
@@ -102,6 +104,7 @@ Installationen aus früheren Versionen unter `/opt/aibos/` bleiben gültig; die 
 | Verweis `~/.aios`, Alias `~/.aibos/bin/aios` | erstes `aibos --install` von v0.7 (*Umstieg auf v0.7*) | `aibos --uninstall`; ab 0.8 der Umstieg |
 | `~/.aibos/bin/<programm>` | erstes setup eines Arbeitspferds mit diesem Programm | remove der letzten Version (Spec 07) |
 | `~/.aibos/config.yaml` | erstes `aibos --install` (nur wenn fehlend) | nie |
+| `~/.aibos/models/<paket>/` | das Programm eines Arbeitspferds, wenn es Modelle lädt (ab v0.7.3) | nie durch AIBOS; der Plan beim Entfernen nennt den Ordner (Spec 07) |
 | `~/.aibos/installations.yaml`, `log/`, `cache/`, `packages/`, `hub/` | bei Bedarf | `cache/`: Einträge älter als 7 Tage bei jedem `--load` |
 | `~/.aibos/sessions/` | SessionStart-Hook, `aibos --assistant` | Merker mit `used` älter als 30 Tage beim Session-Start (`startup`); ganz bei `aibos --uninstall` |
 | `~/.aibos/repo` | `aibos --install` aus einem Klon | nie |
@@ -357,10 +360,11 @@ Alle festen Orte lassen sich über Umgebungsvariablen umlenken, damit Tests in e
 | `AIBOS_TEST_UID` | eigene uid bei der Prüfung des Eigentümers von Projekten aus `/opt/aibos/workers.yaml` (*`aibos --install`*, Schritt 7); damit wirken Vaults im Sandkasten fremd (V0.6, Memos 153, 154: F151) | eigene uid |
 | `AIBOS_CLAUDE` | Programm `claude` für `aibos --mod` (Spec 06, *Mods*; ab v0.7.1, FL96) | `claude` aus dem `PATH` |
 | `AIBOS_PIP_FIND_LINKS` | Ordner mit Wheels für das setup von Arbeitspferden: `pip` läuft dann mit `--no-index --find-links <ordner>`, nie ohne `--no-index` (Spec 07) | — |
+| `AIBOS_PRERELEASE` | `1`: Vorabversionen erfüllen auch Bereiche ohne Vorabkennung, für Proben und Abnahmen (Spec 06, *Versionen und Bereiche*; ab v0.7.3, F436); nur aus der Umgebung, nie aus Dateien | — |
 
 Tests rufen damit nie das echte `sudo` auf und greifen nie auf das Netzwerk zu.
 
-**Übergang bis 0.8:** Fehlt eine Variable `AIBOS_<name>`, liest AIBOS `AIOS_<name>` und gibt einmal je Aufruf auf stderr aus: `note: AIOS_<name> is read as AIBOS_<name> until AIBOS 0.8` (V0.7, Memo 04: F268). Variablen, die AIBOS an Pakete weitergibt (`AIBOS_WORKER_DIR`, `AIBOS_DATA`, `AIBOS_PACKAGE`, `AIBOS_PROJECT`, `AIBOS_GUI`; Spec 06, 07), setzt es unter beiden Namen (V0.7, Memo 13: FL4).
+**Übergang bis 0.8:** Fehlt eine Variable `AIBOS_<name>`, liest AIBOS `AIOS_<name>` und gibt einmal je Aufruf auf stderr aus: `note: AIOS_<name> is read as AIBOS_<name> until AIBOS 0.8` (V0.7, Memo 04: F268). Variablen, die AIBOS an Pakete weitergibt (`AIBOS_WORKER_DIR`, `AIBOS_DATA`, `AIBOS_PACKAGE`, `AIBOS_PROJECT`, `AIBOS_GUI`; Spec 06, 07), setzt es unter beiden Namen (V0.7, Memo 13: FL4). `AIBOS_MODELS_DIR` (ab v0.7.3, Spec 07) gibt es nur unter dem neuen Namen, `AIBOS_PRERELEASE` hat keinen alten (FL120).
 
 Weiterleiter und `aibos` verwenden ausschließlich diese Variablen, nie fest verdrahtete Pfade.
 
@@ -416,7 +420,7 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 | `aibos --workspace attach <repo> [<vault-ordner>] \| attach <pfad> \| sync [<pfad>] [--group <g> \| --only] \| detach [<pfad>] \| remove <pfad> \| history <pfad> [--deleted] \| restore <pfad> [--at <zeit>] \| status [<pfad>] \| freeze [<pfad>]` | Workspace anbinden, synchronisieren, lösen bzw. Teilbaum zurückholen und auslagern, Projekt entfernen, frühere Fassungen zeigen und zurückholen, prüfen, einfrieren (Spec 06) |
 | `aibos --contribute <datei>… --to <paket> [--message <text>]` | Rückfluss als Pull Request (Spec 06) |
 | `aibos --run <befehl> [argumente]` | ausgerollter Befehl eines Pakets (Spec 06) |
-| `aibos --worker [<paket> setup] [--to <projekt>]` | Arbeitspferde zeigen bzw. reparieren (Spec 07) |
+| `aibos --worker [<paket> setup] [--to <projekt>]` | Arbeitspferde zeigen (ab v0.7.3 mit der Größe der Modelle) bzw. reparieren (Spec 07) |
 | `aibos --skill <name> [--session <id>]` | Rumpf eines Kernel-Skills der gültigen Version (für die Hüllen), nur im A/W; außerhalb `Kein AIBOS-Workspace: <cwd>`, Exit-Code 1; mit `--session` ist `<session-id>` im Rumpf ersetzt |
 | `aibos --assistant <name\|none\|inherit> [--to <projekt>] [--session <id>]` | Assistent dem Projekt zuordnen (Spec 03, *Wechsel*) |
 | `aibos --gui [--session <id>] [--html]` | Rumpf des Oberflächen-Skills des aktiven Assistenten bzw. mit `--html` das HTML-Fragment (Spec 03, *Oberflächen*); `aibos --gui --aibos` für die AIBOS-Oberfläche, `aibos --gui --apps` für die Liste der Oberflächen ausgerollter Apps, `aibos --gui --skill <oberfläche> [--html]` für die Oberfläche einer App |

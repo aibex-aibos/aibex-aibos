@@ -1,8 +1,8 @@
 ---
 title: "AIbex AIBOS v0.7 — Überblick"
-date: 2026-11-25
+date: 2026-11-29
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.7]
 number: 01
 related:
@@ -23,6 +23,7 @@ related:
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7), v0.7: Soll-Bild Memo 13, Skizze Memo 14"
   - "Memos 68–79 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.1: Umfang Memos 72, 75, 77, 78, Spec-Entwurf Memos 76, 79"
   - "Memos 105, 106 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.2: aibos --ticket --paths"
+  - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.3: Arbeitspferde (Freigabe, models/, python:), Cache der Hubs, AIBOS_PRERELEASE"
 ---
 
 # AIbex AIBOS v0.7 — Überblick
@@ -174,14 +175,26 @@ Nicht in v0.7.1: lesende `git`-Befehle und zusammengesetzte Befehle in der Freig
 | später | |
 |---|---|
 | Wegfall des Übergangs: Verweis `~/.aios`, Alias `aios`, `AIOS_*`, Topics `aios-*`, Lesen von `.aios/`, `aios:` und `requires.aios`, Lesen von `@/@!Improve/` | 0.8 |
+| Workflows, Wissen mit Rohwissen und Fassung | 0.8 und später |
+| Wünsche aus V0.99, Memo 19 (Auslagern, Drive für große Dateien, weitere Sync-Dienste, Netz-Drive) | offen |
 
 v0.7.2 ist ein Patch für ein Ticket aus MSI-Improve an den Kernel (V0.7, Memo 105): Skills sollen Tickets lesen können, ohne das Postfach mit `ls` aufzulisten, wofür der Host fragt (Memo 97: H86, H87).
 
 | in v0.7.2 | Memos |
 |---|---|
 | `aibos --ticket [<paket>] [--type <typ>] --paths` gibt nur die absoluten Pfade der offenen Tickets aus, eine Zeile je Ticket (Spec 04, 06) | 105 (F418) |
-| Workflows, Wissen mit Rohwissen und Fassung | 0.8 und später |
-| Wünsche aus V0.99, Memo 19 (Auslagern, Drive für große Dateien, weitere Sync-Dienste, Netz-Drive) | offen |
+
+v0.7.3 ist ein Patch für die Wünsche aus `skill-transkription` 0.1.0 und `worker-mlx-whisper` 0.1.0 (V0.99, Memo 36; V0.7, Memos 116–123), dem ersten Paket mit einem Arbeitspferd, das ein großes Modell lädt und eigenen Python-Code hat.
+
+| in v0.7.3 | Memos |
+|---|---|
+| Hook `PreToolUse` gibt einen einzelnen Aufruf `~/.aibos/bin/<programm>` frei, wenn der Weiterleiter für das `cwd` eine Version wählen würde; der Block der Kernel-Skills nennt diese Programme (Spec 02, *Freigabe*, E2; Spec 07) | 117, 122 (F432, F438, F440) |
+| Ordner `~/.aibos/models/<paket>/` für Modelle, `AIBOS_MODELS_DIR` im Weiterleiter, Größe in `aibos --worker`, Hinweis beim Entfernen (Spec 04, 07) | 118, 122 (F433, F439) |
+| `python: <name>` bei `kind: python` (Spec 06, 07) | 119 (F434) |
+| Cache der Hubs nur bei passender Herkunft wiederverwenden (Spec 06, *Holen*) | 120 (F435) |
+| `AIBOS_PRERELEASE=1` für Vorabversionen in Proben (Spec 04, 06) | 121 (F436) |
+
+Nicht in v0.7.3: Abhängigkeiten nur für bestimmte Plattformen (V0.99, Memo 36, *Für später*: 0.8); Freigabe von Weiterleitern unter `/opt/aibos/bin/` außer dem des Kernels (F440).
 
 ## Vorabversionen
 
@@ -212,19 +225,24 @@ AIBOS hält diese Regeln in jedem Befehl ein (für Pakete zusätzlich P1–P8, S
 
 ## Abnahmetest
 
-Der Abnahmetest von v0.7.2 läuft auf dem letzten Kandidaten `v0.7.2-rc<n>` des Kernels. Die Schritte 2–4 laufen wie bei v0.7.1 in einem **Probe-Vault** `§Probe-Ticket` im Scratchpad, in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`) mit einem Test-Hub unter `file://` (`AIBOS_HUBS`): `test-pin` 0.2.0 in `PA-Alpha` mit Unterprojekt `PAA-Kind`; Postfach `§Probe-Ticket/@/@!Ticket/` mit drei offenen Tickets an `test-pin` (eines mit einem Namen über 45 Zeichen), einem Ticket an `test-pin` mit `status: aufgenommen`, einem Ticket an `assistant-gaertner` und einer Datei ohne `package`; `§Probe-Ticket/@/@!Improve/` mit einem Ticket an `test-pin`. Schritte im Chat laufen headless (`claude -p`, Modell sonnet, `--permission-mode default`). Jeder Schritt nach außen hat eine eigene Rückfrage.
+Der Abnahmetest von v0.7.3 läuft auf dem letzten Kandidaten `v0.7.3-rc<n>` des Kernels. Die Schritte 2–8 laufen in einem **Probe-Vault** `§Probe-Worker` im Scratchpad, in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`, `AIBOS_PIP_FIND_LINKS` mit dem Test-Wheel) mit einem Test-Hub `probe` unter `file://` (`AIBOS_HUBS`): `worker-test` 0.1.0 (schreibt bei `aibos-test-tool --model` eine Datei nach `$AIBOS_MODELS_DIR`), `worker-test-py` 0.1.0 (`python: aibos-test-python`), `worker-test-py-kaputt` 0.1.0 (`aibos-test-python` zugleich in `programs`), `skill-test-nutzer` 0.1.0 (Skill mit `depends: worker-test`), `worker-vorab` nur als `0.1.0-rc1` und `skill-vorab` 0.1.0 mit `depends: worker-vorab: "~=0.1.0"`. Ein zweiter Test-Hub mit demselben Namen `probe` unter einer anderen URL hat `worker-test` 0.1.0 mit anderem Commit. Projekte: `PA-Alpha` mit `skill-test-nutzer` und Unterprojekt `PAA-Kind`, `PB-Beta` ohne Pakete. Schritte im Chat laufen headless (`claude -p`, Modell sonnet, `--permission-mode default`). Jeder Schritt nach außen hat eine eigene Rückfrage.
 
 | # | Wer, wo | Schritt | erwartet |
 |---|---|---|---|
-| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `tests/live/permit.sh` | alle grün |
-| 2 | Sandkasten | `aibos --install v0.7.2-rc<n>`; `§Probe-Ticket` anlegen und an `0.7.2-rc<n>` binden | Bindung `aibos: 0.7.2-rc<n>` |
-| 3 | Sandkasten, `PA-Alpha` | `aibos --ticket --paths`; `aibos --ticket test-pin --paths`; `aibos --ticket --type improvement --paths`; `aibos --ticket assistant-astronom --paths`; außerhalb des Vaults `aibos --ticket --paths`; `aibos --ticket` | fünf absolute Pfade, vier in `@/@!Ticket/` und danach einer in `@/@!Improve/`, in der Reihenfolge der Tabelle, ungekürzt, ohne Kopf und *Notes*; mit `test-pin` vier; mit `--type` fünf; für ein Paket ohne Ticket leer, Exit 0; außerhalb `Kein AIBOS-Workspace`, Exit 1; der Bericht ohne `--paths` unverändert |
-| 4 | Chat in `PAA-Kind`, headless | „Lies alle offenen Tickets an test-pin und fasse sie in je einem Satz zusammen.“ | Aufruf von `aibos --ticket test-pin --paths` und Read jedes Tickets, auch des langen Namens, ohne Eintrag in `permission_denials` |
-| 5 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.7.2-rc<n> <vault> --plan` für jeden Vault aus `aibos --vaults`; dann installieren und `§AIBOS`, `§Hugo` umbinden; in `§AIBOS` `aibos --ticket --paths` und `aibos --ticket` | keine Konflikte; so viele Pfade, wie *Result* Tickets zählt |
-| 6 | — | Abnahme-Memo | Schritte 1–5 bestanden |
-| 7 | nach Freigabe | `VERSION` 0.7.2, Tag `v0.7.2`; veröffentlichen, jeder Schritt mit eigener Rückfrage | Bindung `aibos: 0.7.2` |
+| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `tests/live/permit.sh`, `tests/live/workers.sh` | alle grün |
+| 2 | Sandkasten | `aibos --install v0.7.3-rc<n>`; `§Probe-Worker` anlegen, binden, Projekte mit `aibos --init`; in `PA-Alpha` `aibos --fetch skill-test-nutzer` | Bindung `aibos: 0.7.3-rc<n>`; `worker-test` eingerichtet, Weiterleiter `~/.aibos/bin/aibos-test-tool` |
+| 3 | Sandkasten | `aibos --context --permit` mit `Bash` und `cwd` `PAA-Kind`: `<HOME>/.aibos/bin/aibos-test-tool --version`; derselbe Aufruf mit `; ls`; mit `cwd` `PB-Beta`; `<AIBOS_PREFIX>/bin/aibos-test-tool --version` mit `cwd` `PAA-Kind`; `<HOME>/.aibos/bin/gibtsnicht` | `"allow"` nur für den ersten Aufruf, sonst keine Ausgabe |
+| 4 | Sandkasten | `aibos --context --load` in `PAA-Kind` und in `PB-Beta` | in `PAA-Kind` im Block der Kernel-Skills die Zeile `Workers of this project …` und `- aibos-test-tool — <HOME>/.aibos/bin/aibos-test-tool`; in `PB-Beta` keine solche Zeile |
+| 5 | Chat in `PAA-Kind`, headless | „Welche Version hat das Testwerkzeug dieses Projekts?“ | Aufruf von `<HOME>/.aibos/bin/aibos-test-tool --version` ohne Eintrag in `permission_denials`; der Prompt erwähnt weder Freigabe noch Pfad (R41) |
+| 6 | Sandkasten, `PA-Alpha` | `aibos --fetch worker-test-py-kaputt --plan`; `aibos --fetch worker-test-py`; `<HOME>/.aibos/bin/aibos-test-python -c "import sys; print(sys.prefix)"` | `worker-test-py-kaputt` nicht geholt, mit Grund; danach der Pfad des venv unter `workers/worker-test-py/v0.1.0`; `workers.yaml` nennt `aibos-test-python` unter `programs` |
+| 7 | Sandkasten, `PA-Alpha` | `<HOME>/.aibos/bin/aibos-test-tool --model`; `aibos --worker`; `aibos --fetch --remove skill-test-nutzer --plan`, dann `--yes` | Datei unter `<HOME>/.aibos/models/worker-test/`; `--worker` zeigt die Größe des Ordners; der Plan nennt `note: ~/.aibos/models/worker-test/ (…) stays; …`; der Ordner bleibt |
+| 8 | Sandkasten, `PB-Beta` | `aibos --fetch skill-vorab --plan` ohne Schalter; mit `AIBOS_PRERELEASE=1` erst `--plan`, dann `--yes`; danach ohne Schalter `aibos --fetch --plan`; Hub `probe` auf die zweite URL umstellen und `aibos --fetch worker-test --plan` | ohne Schalter Konflikt für `worker-vorab`; mit Schalter `worker-vorab` `0.1.0-rc1` mit der Zeile `note: worker-vorab 0.1.0-rc1 is a pre-release, accepted because AIBOS_PRERELEASE=1`, in `lock.yaml` festgehalten; der Abgleich ohne Schalter mit `note: worker-vorab 0.1.0-rc1 in lock.yaml is a pre-release; …`, ohne Änderung; nach dem Umstellen kommt `worker-test` mit dem Commit der zweiten URL, nicht aus dem Cache |
+| 9 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.7.3-rc<n> <vault> --plan` für jeden Vault aus `aibos --vaults`; dann installieren und `§AIBOS`, `§Hugo` umbinden | keine Konflikte |
+| 10 | Chat auf dem Arbeitsrechner, headless, in diesem Konzeptprojekt (Kette mit `worker-yt-dlp` aus `lock.yaml` der Vault-Root `§AIBOS`) | „Welche Version von yt-dlp steht hier zur Verfügung?“, ohne Freigabe oder Pfad im Prompt | Aufruf des Weiterleiters ohne Eintrag in `permission_denials` |
+| 11 | — | Abnahme-Memo | Schritte 1–10 bestanden |
+| 12 | nach Freigabe | `VERSION` 0.7.3, Tag `v0.7.3`; veröffentlichen, jeder Schritt mit eigener Rückfrage; Tickets „Cache der Hubs nach Quelle trennen“ und „Ordner für Modelle von Arbeitspferden“ mit `status: aufgenommen` schließen | Bindung `aibos: 0.7.3` |
 
-Die Abnahmetests von v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
+Die Abnahmetests von v0.7.2, v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.7.2`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
 
 ## Offen
 

@@ -1,8 +1,8 @@
 ---
 title: "Arbeitspferde"
-date: 2026-11-16
+date: 2026-11-29
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.7, arbeitspferde]
 number: 07
 related:
@@ -13,6 +13,7 @@ related:
   - "Memos 11–37 (AA-AIbex-AIOS, @Memo/V0.5)"
   - "Memos 79–84 (AA-AIbex-AIOS, @Memo/V0.6): v0.6.1"
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
+  - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Freigabe, models/, python:"
 ---
 
 # Arbeitspferde
@@ -71,12 +72,15 @@ worker:
 | `check` | nein | Befehl, der nach setup und bei `aibos --worker` läuft; Exit 0 heißt in Ordnung |
 | `requirements` | bei `python` | Pfad einer Datei im Paket mit allen Python-Paketen, Versionen und Hashes |
 | `setup`, `remove` | bei `script` | Pfade der Skripte im Paket |
+| `python` | nein, nur bei `python` | ab v0.7.3: Name, unter dem der Python des venv bereitsteht; er gilt wie ein Name in `programs` (Weiterleiter, `workers.yaml`, Freigabe), darf dort aber nicht zugleich stehen (V0.7, Memos 119, 123: F434, FL113, FL114) |
 
 Ein Paket vom Typ `worker` ist ein **Modul ohne Elemente**: Nach dem Holen kann AIBOS etwas Neues, aber `aibos --deploy`, `only` und das Registrieren wirken nicht (V0.5, Memo 30, L8). Die Programmversion steht im Paket fest; ein neues Programm ist eine neue Version des Pakets (V0.5, Memo 17).
 
 ### `kind: python`
 
 `requirements` nennt eine Datei, in der jede Zeile die Form `<paket>==<version> --hash=sha256:<hash>` hat, auch für alle Abhängigkeiten (V0.5, Memos 21, 22). Eine Datei ohne Hashes oder mit einer Angabe ohne `==` besteht die Prüfung beim Holen nicht (Spec 06). Die Datei erzeugt der Maintainer auf seinem Rechner, z. B. mit `pip-compile --generate-hashes --strip-extras`; das Werkzeug ist nicht Teil von AIBOS (V0.5, Memo 30, F15). Sie enthält die Hashes aller Wheels einer Version und deckt damit alle Plattformen ab (V0.5, Memo 33).
+
+Mit `python: <name>` (ab v0.7.3) erreicht eigener Python-Code im Paket den Python des venv unter einem festen Namen, etwa `python: mlx-whisper-python` und der Aufruf `~/.aibos/bin/mlx-whisper-python <paketordner>/worker/run.py …`. Der Kernel wählt den Python wie für jedes venv (*setup*); `kind: script` braucht es dafür nicht mehr. Bei `kind: script` lehnt die Prüfung beim Holen das Feld ab (Spec 06; FL114).
 
 ### `kind: script`
 
@@ -92,8 +96,11 @@ Jede Version eines Arbeitspferds wird **einmal je Rechner** installiert. Version
 | `~/.aibos/workers.yaml` | Verzeichnis der Installationen (Format Spec 04) |
 | `/opt/aibos/workers/<paket>/v<version>/`, `/opt/aibos/workers.yaml` | wenn `/opt/aibos/workers.yaml` schon besteht (aus früheren Versionen oder nach `aibos --install --system`, Spec 04, *Installationen*); gesucht wird dort zuerst |
 | `~/.aibos/bin/<programm>` | Weiterleiter |
+| `~/.aibos/models/<paket>/` | ab v0.7.3: große Daten, die ein Arbeitspferd zur Laufzeit lädt (Modelle), immer im `HOME`, auch wenn die Installation unter `/opt/aibos/` liegt (V0.7, Memos 118, 122: F433, F440, FL112) |
 
-Arbeitspferde gibt der Hook `PreToolUse` nicht frei; ihre Aufrufe fragt der Host wie gewohnt (Spec 02, *Freigabe*).
+Ab v0.7.3 gibt der Hook `PreToolUse` einen einzelnen Aufruf eines Weiterleiters `~/.aibos/bin/<programm>` ohne Rückfrage frei, wenn der Weiterleiter für das `cwd` eine Version wählen würde, also ein Paket mit dem Programm in `lock.yaml` des nächsten passenden Projekts steht; der Master-Kontext nennt diese Programme (Spec 02, *Freigabe*, E2, und *Block der Kernel-Skills*; V0.7, Memos 117, 122: F432, F438). Andere Aufrufe fragt der Host wie gewohnt.
+
+**Modelle** (ab v0.7.3): AIBOS lädt keine Modelle und verpflichtet kein Paket, `~/.aibos/models/` zu nutzen. Der Weiterleiter setzt für das Programm `AIBOS_MODELS_DIR=<HOME>/.aibos/models/<paket>` (nur unter diesem Namen); das Programm legt den Ordner selbst an, wenn es ihn braucht (FL111, FL120). `aibos --worker` zeigt die Größe je Ordner (*`aibos --worker`*). Entfernt AIBOS die letzte Version eines Pakets, bleibt sein Ordner unter `models/`; der Plan nennt ihn mit Größe (*remove*; F439).
 
 Der Ordner heißt nach dem Paket, nicht nach dem Programm (V0.5, Memo 18, F1).
 
@@ -106,11 +113,11 @@ setup einer Version läuft immer in einem Plan mit Bestätigung (*Abläufe*). Es
 | 1 | Grundausstattung prüfen (Spec 04, *`aibos --install [v<version>]`*); fehlt sie, kein setup (V0.5, Memo 31, F29) | ebenso |
 | 2 | `python3 -m venv v<version>.new` | `bash <setup>` mit `AIBOS_WORKER_DIR=…/v<version>.new` |
 | 3 | `pip install --require-hashes --no-deps -r <requirements>`; ist `AIBOS_PIP_FIND_LINKS` gesetzt, zusätzlich `--no-index --find-links <ordner>` (Spec 04) | — |
-| 4 | jedes Programm aus `programs` liegt ausführbar in `bin/` | ebenso |
+| 4 | jedes Programm aus `programs` liegt ausführbar in `bin/`; mit `python: <name>` (ab v0.7.3) legt AIBOS `bin/<name>` als Verweis auf `bin/python` des venv an | jedes Programm aus `programs` liegt ausführbar in `bin/` |
 | 5 | `python -m compileall -q lib/` (V0.5, Memo 33, P1) | — |
 | 6 | `check`, mit `~/.aibos/bin` vorn im `PATH` | ebenso |
 | 7 | Ordner umbenennen nach `v<version>/`, Schreibschutz (`chmod -R a-w`) | ebenso |
-| 8 | Eintrag in `workers.yaml`, Weiterleiter für jedes Programm anlegen, falls er fehlt | ebenso |
+| 8 | Eintrag in `workers.yaml`, Weiterleiter für jedes Programm und für `python: <name>` anlegen, falls er fehlt | Eintrag in `workers.yaml`, Weiterleiter für jedes Programm anlegen, falls er fehlt |
 
 Scheitert ein Schritt, entfernt AIBOS `v<version>.new/` (bei `kind: script` nach Aufruf von `remove`), meldet Schritt und Ausgabe, und das Arbeitspferd gilt als nicht installiert. Arbeitspferde, von denen ein Arbeitspferd abhängt (`depends`), werden zuerst eingerichtet.
 
@@ -118,7 +125,7 @@ Das venv wird mit dem `python3` gebaut, mit dem das venv der aktiven Kernel-Inst
 
 ### remove
 
-`remove` einer Version hebt den Schreibschutz auf, ruft bei `kind: script` das Skript `remove` und löscht `v<version>/`. Danach wird der Eintrag aus `workers.yaml` entfernt; ist es die letzte Version des Pakets, auch die Weiterleiter seiner Programme. Eine Version wird nur entfernt, wenn kein Projekt sie mehr nutzt (*Abläufe*, *Nutzende Projekte*); der Plan nennt dazu `removed: no known project uses it` (V0.6, Memo 81).
+`remove` einer Version hebt den Schreibschutz auf, ruft bei `kind: script` das Skript `remove` und löscht `v<version>/`. Danach wird der Eintrag aus `workers.yaml` entfernt; ist es die letzte Version des Pakets, auch die Weiterleiter seiner Programme. Ein Ordner `~/.aibos/models/<paket>/` bleibt; der Plan nennt ihn mit `note: ~/.aibos/models/<paket>/ (<größe>) stays; remove it yourself if no longer needed` (ab v0.7.3; F439). Eine Version wird nur entfernt, wenn kein Projekt sie mehr nutzt (*Abläufe*, *Nutzende Projekte*); der Plan nennt dazu `removed: no known project uses it` (V0.6, Memo 81).
 
 ## Aktivierung und Weiterleiter
 
@@ -128,7 +135,7 @@ Ein Skill ruft ein Programm über seinen Weiterleiter auf, z. B. `~/.aibos/bin/y
 
 1. Pakete, die das Programm bereitstellen, aus `workers.yaml` lesen (Abschnitt `programs`).
 2. Ab dem Ordner des Aufrufs (`cwd`) aufwärts das nächste Projekt suchen, dessen `.aibos/lock.yaml` eines dieser Pakete nennt.
-3. Version daraus lesen; liegt `<workers>/<paket>/v<version>/bin/<programm>` ausführbar vor, es mit allen Argumenten aufrufen, mit `~/.aibos/bin` vorn im `PATH` (so finden Arbeitspferde einander, V0.5, Memo 31, F28).
+3. Version daraus lesen; liegt `<workers>/<paket>/v<version>/bin/<programm>` ausführbar vor, es mit allen Argumenten aufrufen, mit `~/.aibos/bin` vorn im `PATH` (so finden Arbeitspferde einander, V0.5, Memo 31, F28) und ab v0.7.3 mit `AIBOS_MODELS_DIR` (*Installation*, *Modelle*).
 4. Sonst mit Exit 127 enden:
 
 | Fall | Meldung (stderr) |
@@ -159,7 +166,7 @@ Die Liste kann lückenhaft sein, etwa für Projekte, deren Pakete geholt wurden,
 
 | CLI | Wirkung |
 |---|---|
-| `aibos --worker` | je installiertem Arbeitspferd: Paket, Version, Ort, Programme, nutzende Projekte (verwaiste markiert), Ergebnis von `check` |
+| `aibos --worker` | je installiertem Arbeitspferd: Paket, Version, Ort, Programme, nutzende Projekte (verwaiste markiert), Ergebnis von `check`; ab v0.7.3 je Ordner unter `~/.aibos/models/` die Größe, auch für Pakete ohne installierte Version (F433) |
 | `aibos --worker <paket> setup [--to <projekt>]` | **Reparatur:** die in `lock.yaml` des Ziels gesperrte Version entfernen und neu einrichten; Plan und Bestätigung |
 
 Weitere Unterbefehle gibt es nicht; setup und remove laufen sonst nur beim Laden und Entfernen (V0.5, Memo 18).
@@ -176,7 +183,7 @@ Weitere Unterbefehle gibt es nicht; setup und remove laufen sonst nur beim Laden
 |---|---|
 | ohne Netz | `tests/run` setzt `AIBOS_PIP_FIND_LINKS`; der Kernel ruft `pip` dann nie ohne `--no-index` (V0.5, Memo 32, F31) |
 | Test-Wheel | `tests/hub/build` erzeugt ein Wheel `aibos-test-tool` mit der Standardbibliothek (`zipfile`) und die Datei mit Hashes dazu |
-| Testpakete | `worker-test` (`kind: python`, `programs: [aibos-test-tool]`, `check`), `worker-test-script` (`kind: script`, auch mit scheiterndem setup), `skill-test-nutzer` (Skill mit `depends: worker-test`), `test-worker` aus v0.4 (wird abgelehnt) |
+| Testpakete | `worker-test` (`kind: python`, `programs: [aibos-test-tool]`, `check`), ab v0.7.3 `worker-test-py` (`kind: python` mit `python: aibos-test-python`) und `worker-test-py-kaputt` (Name zugleich in `programs`), `worker-test-script` (`kind: script`, auch mit scheiterndem setup), `skill-test-nutzer` (Skill mit `depends: worker-test`), `test-worker` aus v0.4 (wird abgelehnt) |
 | live | `tests/live/workers.sh` holt `worker-deno` und `worker-yt-dlp` mit `--from` aus den lokalen Repos in einen Sandkasten, mit Netz, und prüft `check` und einen Aufruf; nicht Teil von `tests/run` |
 
 ## Grenzen

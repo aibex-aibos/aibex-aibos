@@ -1,8 +1,8 @@
 ---
 title: "Pakete und Workspaces"
-date: 2026-11-25
+date: 2026-11-29
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.7, pakete, workspaces]
 number: 06
 related:
@@ -18,6 +18,7 @@ related:
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Tickets, W4, W5"
   - "Memos 105, 106 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.2, aibos --ticket --paths"
+  - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Cache der Hubs, AIBOS_PRERELEASE, python:"
 ---
 
 # Pakete und Workspaces
@@ -96,7 +97,7 @@ license: MIT
 
 **Elemente** eines Pakets und ihre Namen beim Ausrollen: jeder Skill und jeder Assistent unter seinem Namen, jeder Befehl unter seinem Namen und das Wissen als `knowledge`. Die Namen sind innerhalb eines Pakets eindeutig.
 
-**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
+**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
 
 **Hooks** (`contents.hooks`) sind im Format vorgesehen, in v0.7 aber ohne Wirkung: `aibos --fetch` meldet sie und holt das Paket ohne sie. Hooks einer Mod liegen in ihrem Ordner `mod/` und gehören nicht zu `contents.hooks` (*Mods*).
 
@@ -140,6 +141,8 @@ Versionen folgen SemVer. Bereiche folgen den Versionsangaben von pip:
 | `*` oder leer | jede Version | |
 
 Fehlende Teile einer Version zählen als `0` (`0.4` = `0.4.0`). Vorabversionen eines Pakets erfüllen einen Bereich nur, wenn der Bereich selbst eine Vorabversion nennt (`>=0.4.0-rc1`).
+
+**Vorabversionen in Proben** (ab v0.7.3; V0.7, Memos 121, 122: F436, FL116–FL118): Mit `AIBOS_PRERELEASE=1` in der Umgebung (Spec 04) erfüllt eine Vorabversion auch einen Bereich ohne Vorabkennung, wenn sie ihn ohne Vorabkennung erfüllen würde: `0.1.0-rc1` erfüllt dann `~=0.1.0`. Bei gleicher Version geht die Endversion vor (`0.1.0` vor `0.1.0-rc2`), unter Kandidaten gilt der höchste. Der Plan nennt jede so gewählte Version mit `note: <paket> <version> is a pre-release, accepted because AIBOS_PRERELEASE=1`, und `lock.yaml` hält sie fest wie jede Version. Ohne den Schalter bleibt die Regel oben; findet ein Abgleich in `lock.yaml` eine Vorabversion, die ihr Bereich sonst nicht annimmt, meldet er `note: <paket> <version> in lock.yaml is a pre-release; its range <bereich> accepts it only with AIBOS_PRERELEASE=1` und löst nicht neu auf. Der Schalter gilt für Pakete aller Typen; für `requires.aibos` gilt weiter die folgende Regel.
 
 **Version des Kernels:** Für `requires.aibos` zählt die AIBOS-Version **ohne Vorabkennung**: `0.4.0-dev` und `0.4.0-rc1` gelten als `0.4.0` (V0.4, Memo 18, L1). So lassen sich Pakete auch mit Entwicklungsständen und Release-Kandidaten holen.
 
@@ -256,7 +259,7 @@ Zyklen in `depends` sind erlaubt, solange die Bereiche erfüllbar sind. Ein Pake
 
 1. `packages:` in `<ziel>/.aibos/config.yaml` mit dem neuen Eintrag lesen. `packages:` der Projekte darüber wird nicht berücksichtigt.
 2. Auflösen (*Resolver*).
-3. Pakete in den Cache holen: `git clone --depth 1 --branch v<version> <repo>` nach `~/.aibos/packages/<hub>/<name>/<version>/`, Commit-SHA merken. Ein vorhandener Cache-Eintrag wird wiederverwendet, wenn sein Commit zu `lock.yaml` passt. Bei `--from` liegt der Cache nach Quelle getrennt, unter `~/.aibos/packages/_from/<12 Zeichen SHA-256 der Quelle>/<paket>/<version>/`; ein Eintrag wird nur wiederverwendet, wenn der Commit des Tags in dieser Quelle zu ihm passt, sonst wird neu geholt (V0.6, Memos 03, 50: K1).
+3. Pakete in den Cache holen: `git clone --depth 1 --branch v<version> <repo>` nach `~/.aibos/packages/<hub>/<name>/<version>/`, Commit-SHA merken. Ein vorhandener Cache-Eintrag wird wiederverwendet, wenn sein Commit zu `lock.yaml` passt und, ab v0.7.3, seine Herkunft zum Hub: Die URL von `origin` im Eintrag muss der Basis-URL des Hubs plus `/<paket>` gleichen, beide ohne `.git` und ohne `/` am Ende; ein Eintrag ohne lesbare URL passt nicht. Passt er nicht, wird er neu geholt (V0.7, Memos 120, 122: F435, FL115; MST, Memo 25: B5). Bei `--from` liegt der Cache nach Quelle getrennt, unter `~/.aibos/packages/_from/<12 Zeichen SHA-256 der Quelle>/<paket>/<version>/`; ein Eintrag wird nur wiederverwendet, wenn der Commit des Tags in dieser Quelle zu ihm passt, sonst wird neu geholt (V0.6, Memos 03, 50: K1).
 4. Vorschau: je Paket `new`, `upgrade X → Y`, `remove`, `unchanged`, `other commit` (gleiche Version aus einer anderen Quelle oder mit verschobenem Tag; V0.6, Memo 50, F62) mit Hub; Dateien, die sich in `@!Package/<name>/` ändern; direkt geänderte Kopien; je Arbeitspferd, das auf dem Rechner fehlt, das setup mit seinem Inhalt (Spec 07, *Abläufe*); Versionen von Arbeitspferden, die entfernt werden; Änderungen an `config.yaml` und `lock.yaml`; offene Dateien des Ziels (`git status --porcelain`), die der Plan ändert, mit dem Hinweis, dass `aibos --fetch` sie nicht committet (V0.6, Memo 02). Offene Dateien unter `@/@!Package/<name>/` bzw. `@Data/<name>/` stehen zusammengefasst als ein Eintrag `@/@!Package/<name>/ (N files)`, andere einzeln (V0.6, Memo 81, H3).
 5. Nach Ja: Sicherung anlegen (unten); je Paket den Inhalt ohne `.git` nach `<ziel>/@/@!Package/<name>/` spiegeln (nur dieser Ordner), die Marke schreiben, `packages:` und `lock.yaml` schreiben.
 6. Arbeitspferde einrichten (setup, Spec 07), Abhängigkeiten zuerst; nicht mehr genutzte Versionen entfernen (Spec 07, *Nutzende Projekte*).

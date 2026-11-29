@@ -1,8 +1,8 @@
 ---
 title: "Master-Kontext"
-date: 2026-11-24
+date: 2026-11-29
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.7, master-kontext]
 number: 02
 related:
@@ -18,6 +18,7 @@ related:
   - "Memos 12, 14, 15, 17, 21–23, 25, 31, 33 (AA-AIbex-AIOS, @Memo/V0.6)"
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Postfach @!Ticket, AIBOS-TICKET"
+  - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Freigabe der Arbeitspferde"
 ---
 
 # Master-Kontext
@@ -110,7 +111,7 @@ Die Detailregeln sind offen (Spec 01, O2). Für v0.7 gilt vorläufig:
 | K2 | Mit der Ordnung *Laden* < *Verfügbar* < *Verborgen* gilt auf einem Pfad die strengste Klasse: ein `@X` innerhalb von `@!Skill` bleibt verborgen, ein `@@X` innerhalb von `@Wissen` ist verfügbar. |
 | K3 | Dateien direkt in `@/` gehören zur Klasse *Laden*. |
 | K4 | Berücksichtigt werden nur Dateien mit der Endung `.md`. Andere Dateien (Bilder, PDFs) bleiben liegen und werden nicht geladen. Dateien und Verzeichnisse, deren Name mit `.` beginnt (z. B. `.obsidian/`, `.gitkeep`), werden übergangen. |
-| K5 | Die id des Master-Kontexts wird aus `cwd`, den Pfaden und Inhalten aller geladenen Dateien und den Pfaden des verfügbaren Wissens gebildet, also genau aus dem, was der Master-Kontext enthält (siehe `aibos --context --id`). Inhalte des verfügbaren Wissens und verborgene Dateien gehen nicht ein. Genau: die ersten 8 Hex-Zeichen von SHA-256 über `cwd <cwd>⏎`, je geladener Datei `load <pfad>⏎<inhalt>⏎`, je Datei des verfügbaren Wissens `available <pfad>⏎` und, im A/W, `kernel-skills <version>⏎` mit der Version des laufenden Kernels (für den Block der Kernel-Skills, unten), in der Reihenfolge des Master-Kontexts. Der Assistent geht nicht ein; er hat eigene Marken. |
+| K5 | Die id des Master-Kontexts wird aus `cwd`, den Pfaden und Inhalten aller geladenen Dateien und den Pfaden des verfügbaren Wissens gebildet, also genau aus dem, was der Master-Kontext enthält (siehe `aibos --context --id`). Inhalte des verfügbaren Wissens und verborgene Dateien gehen nicht ein. Genau: die ersten 8 Hex-Zeichen von SHA-256 über `cwd <cwd>⏎`, je geladener Datei `load <pfad>⏎<inhalt>⏎`, je Datei des verfügbaren Wissens `available <pfad>⏎` und, im A/W, `kernel-skills <version>⏎` mit der Version des laufenden Kernels (für den Block der Kernel-Skills, unten), ab v0.7.3 dazu je Zeile eines Arbeitspferds im Block `worker <programm> <pfad>⏎`, in der Reihenfolge des Master-Kontexts. Der Assistent geht nicht ein; er hat eigene Marken. |
 | K6 | Ausnahme zu K2: Der Ordner `@!Package/<paket>/knowledge/` eines geholten Pakets, dessen Element `knowledge` ausgerollt ist (Spec 06), wird eingeteilt, als läge sein Inhalt direkt in `@/` desselben Masterspace (K1–K4 gelten darin). Er folgt in der Reihenfolge auf die übrigen Einträge des Masterspace, Pakete nach Namen sortiert (Spec 06). |
 
 **Reihenfolge:** Masterspaces von der Vault-Root zum Projekt; innerhalb eines Masterspace je Verzeichnis nach Namen sortiert (Dateien und Verzeichnisse gemeinsam, Zeichencode), rekursiv. `files` zählt die geladenen Dateien.
@@ -139,9 +140,13 @@ alone as one Bash command (no cd, no ; && | around it: AIBOS permits only the ca
 and follow them.
 - aibos-init — /Users/…/.aibos/bin/aibos --skill aibos-init
 - …
-Documentation of this version (spec, tutorials; Read without a question): /Users/…/.aibos/versions/v0.7.0/doc/README.md
+Workers of this project (run alone as one Bash command: AIBOS permits the call alone):
+- yt-dlp — /Users/…/.aibos/bin/yt-dlp
+Documentation of this version (spec, tutorials; Read without a question): /Users/…/.aibos/versions/v0.7.3/doc/README.md
 </aibos-kernel-skills>
 ```
+
+Ab v0.7.3 folgen vor der letzten Zeile die **Arbeitspferde**, die *Freigabe*, E2 für das `cwd` freigibt: eine Kopfzeile und je Programm eine Zeile mit Name und absolutem Pfad des Weiterleiters, sortiert nach Namen. Gibt es keines, fehlen Kopfzeile und Zeilen. So nennt der Master-Kontext den Fundort der Freigabe (V0.7, Memos 117, 122, 123: F432, F438, FL119; R41).
 
 Die letzte Zeile nennt `doc/README.md` der Installation des laufenden Kernels, also der Version, an die der Vault gebunden ist; so finden Assistenten Spec und Tutorials, die sie nach *Freigabe*, R2, ohne Rückfrage lesen, aber nicht auflisten dürfen. Fehlt die Datei (ältere Installation), fehlt die Zeile (V0.6, Memos 142, 143: B23).
 
@@ -312,7 +317,7 @@ Die Hooks erzeugen außer der Registrierung, dem Merker der Session und dem Log 
 | # | Bedingung |
 |---|---|
 | E1 | `cwd` liegt in einem A/W. |
-| E2 | Der Befehl beginnt mit dem absoluten Pfad eines Weiterleiters des Kernels (`~/.aibos/bin/aibos` oder `/opt/aibos/bin/aibos`, ausgeschrieben), auch in einfachen oder doppelten Anführungszeichen um genau diesen Pfad, gefolgt von einem Leerzeichen oder dem Ende. Arbeitspferde unter `~/.aibos/bin/` und alle anderen Befehle gibt es nicht frei. |
+| E2 | Der Befehl beginnt mit dem absoluten Pfad eines Weiterleiters des Kernels (`~/.aibos/bin/aibos` oder `/opt/aibos/bin/aibos`, ausgeschrieben), auch in einfachen oder doppelten Anführungszeichen um genau diesen Pfad, gefolgt von einem Leerzeichen oder dem Ende. Ab v0.7.3 ebenso der Weiterleiter eines **Arbeitspferds** `~/.aibos/bin/<programm>` (ausgeschrieben, wie oben), wenn der Weiterleiter für dieses `cwd` eine Version wählen würde (Spec 07, *Aktivierung und Weiterleiter*, Schritte 1 und 2): `<programm>` steht unter `programs` in `workers.yaml`, und ein Paket, das es bereitstellt, steht in `.aibos/lock.yaml` des nächsten Projekts von `cwd` aufwärts, das eines dieser Pakete nennt (V0.7, Memos 117, 122: F432, F438). Weiterleiter unter `/opt/aibos/bin/` außer dem des Kernels, Programme aus dem `PATH` und alle anderen Befehle gibt es nicht frei (F440). |
 | E3 | Der Befehl ist ein einzelner Befehl: Er enthält keines der Zeichen bzw. keine der Folgen `;`, `&`, `|`, `` ` ``, `$(`, `>`, `<`, Zeilenumbruch. |
 | E4 | Keine `deny`- oder `ask`-Regel aus `~/.claude/settings.json`, aus `.claude/settings.json` und `.claude/settings.local.json` im `cwd` und aus den Managed Settings (macOS `/Library/Application Support/ClaudeCode/managed-settings.json`, Linux `/etc/claude-code/managed-settings.json`) trifft den Befehl. Ausgewertet werden `Bash`, `Bash(<befehl>)`, `Bash(<präfix>:*)` und `Bash(<muster mit *>)`; ein Muster anderer Form zählt als Treffer. Eine unlesbare Einstellungsdatei gibt nichts frei (V0.6, Memo 47). |
 
