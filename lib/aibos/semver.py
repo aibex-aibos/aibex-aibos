@@ -8,11 +8,18 @@ Ranges follow the version specifiers of pip: ==, !=, >=, <=, >, <, ~=, combined 
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 
 VERSION = re.compile(r"^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 OPERATORS = ("~=", "==", "!=", ">=", "<=", ">", "<")
+
+
+def prerelease_enabled():
+    """AIBOS_PRERELEASE=1: pre-releases also fulfil ranges without a pre-release, for tests and
+    acceptances (spec 06, Vorabversionen in Proben; v0.7.3, F436). Only from the environment, no AIOS_ name."""
+    return os.environ.get("AIBOS_PRERELEASE") == "1"
 
 
 class VersionError(ValueError):
@@ -98,13 +105,21 @@ class Range:
     def names_pre(self):
         return any(v.pre for _, v in self.clauses)
 
-    def contains(self, version):
+    def contains(self, version, pre=None):
         """True if version fulfils all clauses. A pre-release fulfils a range only if the
-        range itself names a pre-release (spec 06)."""
+        range itself names a pre-release (spec 06), or, with AIBOS_PRERELEASE=1 (pre=None) or
+        pre=True, if its release would fulfil it (v0.7.3, F436: 0.1.0-rc1 fulfils ~=0.1.0)."""
         v = version if isinstance(version, Version) else Version.parse(version)
         if v.pre and not self.names_pre():
-            return False
+            if not (prerelease_enabled() if pre is None else pre):
+                return False
+            return all(check(op, v.release(), w) for op, w in self.clauses)
         return all(check(op, v, w) for op, w in self.clauses)
+
+    def needs_switch(self, version):
+        """True if version fulfils the range only because of AIBOS_PRERELEASE (F436)."""
+        v = version if isinstance(version, Version) else Version.parse(version)
+        return bool(v.pre) and not self.names_pre() and self.contains(v, pre=True)
 
     def __str__(self):
         return self.text

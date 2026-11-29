@@ -1,0 +1,11 @@
+name: worker-vorab
+version: 0.1.0-rc1
+type: worker
+description: Testpaket Arbeitspferd nur als Vorabversion (v0.7.3, F436)
+requires:
+  aibos: ">=0.5,<0.8"
+worker:
+  kind: python
+  requirements: worker/requirements.lock
+  programs: [aibos-test-tool]
+  check: aibos-test-tool --check

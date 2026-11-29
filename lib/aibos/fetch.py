@@ -354,8 +354,10 @@ class Fetch:
             machine = None                          # kernel and workhorses are on the machine
         users = Plan()                              # a missing entry in workers.yaml alone is a plan (B8)
         self.worker_users(users, picks)
+        pre = prerelease_notes(picks, packages)   # v0.7.3: F436, FL121
         if not plan and not machine and not users:
-            return Built(None, lines, None, None)
+            return Built(None, lines + pre, None, None)
+        plan.steps += [(line, None) for line in pre]
         deploy.register_session(plan, later=bool(first), target=self.project)   # the target (K2)
         plan.steps += users.steps + list(notes)
         plan.steps += [(line, None) for line in open_files(self.project, moved)]
@@ -437,6 +439,30 @@ class Fetch:
                 note = worker.models_note(name)
                 if note:
                     plan.add(note)
+
+
+def prerelease_notes(picks, packages):
+    """Notes on pre-releases (spec 06, Vorabversionen in Proben; v0.7.3, F436, FL117, FL121): with
+    AIBOS_PRERELEASE=1 one chosen only because of the switch; without it one kept from lock.yaml
+    (by the resolver or the reconcile from the cache) although its range needs the switch."""
+    out = []
+    for name, p in sorted(picks.items()):
+        if not p.version.pre:
+            continue
+        ranges = [request(packages[name]).range] if name in packages else []
+        for other in p.required_by:
+            rng = picks[other].manifest.depends.get(name) if other in picks else None
+            if rng is not None:
+                ranges.append(rng if isinstance(rng, semver.Range) else semver.Range.parse(str(rng)))
+        need = [r for r in ranges if r.needs_switch(p.version)]
+        if not need:
+            continue
+        if semver.prerelease_enabled():
+            out.append(f"note: {name} {p.version} is a pre-release, accepted because AIBOS_PRERELEASE=1")
+        else:
+            out.append(f"note: {name} {p.version} in lock.yaml is a pre-release; its range {need[0]} accepts it "
+                       f"only with AIBOS_PRERELEASE=1")
+    return out
 
 
 def hints(project):

@@ -151,6 +151,10 @@ class Resolver:
                 m = self.source.manifest(name, hub, str(v))
                 if semver.kernel_fits(m.requires, self.kernel):
                     return v, m
+            if lhub == hub and v in self.versions(name, hub) and all(r.contains(v, pre=True) for r in rs):
+                m = self.source.manifest(name, hub, str(v))   # v0.7.3: a locked pre-release stays (FL117)
+                if semver.kernel_fits(m.requires, self.kernel):
+                    return v, m
         fitting = sorted((v for v in self.versions(name, hub) if all(r.contains(v) for r in rs)),
                          reverse=True)
         if not fitting:

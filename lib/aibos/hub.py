@@ -93,6 +93,14 @@ def git(*args, cwd=None):
 # source of the resolver: versions and manifests
 # ---------------------------------------------------------------------------
 
+def same_url(a, b):
+    """Two repo URLs are the same after dropping a trailing / and .git (spec 06, Holen, step 3; FL115)."""
+    def norm(u):
+        u = u.strip().rstrip("/")
+        return u[:-4] if u.endswith(".git") else u
+    return norm(a) == norm(b)
+
+
 class GitSource:
     """Versions from the tags of <base>/<name>, manifests from the cache (spec 06, Holen)."""
 
@@ -134,6 +142,19 @@ class GitSource:
         d = self.folder(name, hub, version)
         if (d / ".git").is_dir():
             if not hub.startswith(FROM):
+                origin = git("remote", "get-url", "origin", cwd=d).stdout.strip()
+                if origin and same_url(origin, self.repo(name, hub)):   # v0.7.3: F435, FL115
+                    return d
+                # another hub of the same name, or no origin: fetch anew; the entry is replaced only
+                # when that works, without network the cache stays (spec 06, ohne Netz; FL127)
+                tmp = d.parent / (version + ".tmp")
+                shutil.rmtree(tmp, ignore_errors=True)
+                r = git("clone", "-q", "--depth", "1", "--branch", f"v{version}", self.repo(name, hub), str(tmp))
+                if r.returncode:
+                    shutil.rmtree(tmp, ignore_errors=True)
+                    return d
+                shutil.rmtree(d, ignore_errors=True)
+                tmp.rename(d)
                 return d
             head = git("rev-parse", "HEAD", cwd=d).stdout.strip()
             if head and head == self.tag_commit(name, hub, version):

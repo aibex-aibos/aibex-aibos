@@ -1,0 +1,10 @@
+name: skill-vorab
+version: 0.1.0
+type: skill
+description: Testpaket Skill, der worker-vorab mit einem Bereich ohne Vorabkennung verlangt (v0.7.3, F436)
+requires:
+  aibos: ">=0.5,<0.8"
+depends:
+  worker-vorab: "~=0.1.0"
+contents:
+  skills: [vorab]

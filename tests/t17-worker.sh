@@ -219,6 +219,54 @@ except package.ManifestError as e:
    rm -rf "$Z"
 
 #===============================================================================
+# v0.7.3: AIBOS_PRERELEASE (spec 06, Vorabversionen in Proben; F436, FL116-FL118, FL121)
+#===============================================================================
+
+   RV() { PYTHONPATH="$SRC/lib" python3 -c "from aibos import semver; print(semver.Range.parse('$1').contains('$2'))"; }
+   assert_eq "$(RV '~=0.1.0' 0.1.0-rc1)" "False" "pre-release: ~=0.1.0 without the switch"
+   assert_eq "$(AIBOS_PRERELEASE=1 RV '~=0.1.0' 0.1.0-rc1)" "True" "pre-release: ~=0.1.0 with AIBOS_PRERELEASE=1"
+   assert_eq "$(AIBOS_PRERELEASE=1 RV '<0.2.0' 0.2.0-rc1)" "False" "pre-release: release 0.2.0 does not fulfil <0.2.0"
+   assert_eq "$(AIOS_PRERELEASE=1 RV '~=0.1.0' 0.1.0-rc1)" "False" "pre-release: no old name AIOS_PRERELEASE (FL120)"
+   assert_eq "$(AIBOS_PRERELEASE=1 PYTHONPATH="$SRC/lib" python3 -c "from aibos import semver
+print(semver.highest([semver.Version.parse(x) for x in ('0.1.0-rc2', '0.1.0', '0.1.0-rc1')], [semver.Range.parse('~=0.1.0')]))")" "0.1.0" "pre-release: the release goes before its candidates (FL116)"
+   V="$D/V-Vorab"; mkdir -p "$V/@"
+   OUT="$(A "$V" --fetch skill-vorab --plan)"
+   assert_contains "$OUT" "worker-vorab" "pre-release: without the switch a conflict names worker-vorab"
+   [ ! -e "$V/.aibos/lock.yaml" ] && ok || fail "pre-release: nothing written without the switch"
+   OUT="$(AIBOS_PRERELEASE=1 A "$V" --fetch skill-vorab --plan)"
+   assert_contains "$OUT" "(note: worker-vorab 0.1.0-rc1 is a pre-release, accepted because AIBOS_PRERELEASE=1)" "pre-release: plan names the accepted pre-release"
+   AIBOS_PRERELEASE=1 A "$V" --fetch skill-vorab --yes >/dev/null
+   assert_contains "$(cat "$V/.aibos/lock.yaml")" $'worker-vorab:\n    version: 0.1.0-rc1' "pre-release: lock.yaml holds it"
+   OUT="$(A "$V" --fetch --plan)"
+   assert_contains "$OUT" "note: worker-vorab 0.1.0-rc1 in lock.yaml is a pre-release; its range ~=0.1.0 accepts it only with AIBOS_PRERELEASE=1" "pre-release: reconcile without the switch names it (FL117)"
+   assert_contains "$OUT" "nothing to do" "pre-release: reconcile without the switch does not resolve anew"
+   A "$V" --fetch --remove skill-vorab --yes >/dev/null
+   rm -rf "$V"
+
+#===============================================================================
+# v0.7.3: cache of a hub only with the same origin (spec 06, Holen, step 3; F435, FL115; MST, B5)
+#===============================================================================
+
+   H2="$SANDBOX/hubs2/aibex-aibos"; mkdir -p "$H2"
+   git clone -q "$SANDBOX/hubs/aibex-aibos/worker-test" "$H2/worker-test"
+   (cd "$H2/worker-test" && git checkout -q v0.1.0 && printf 'other\n' > OTHER \
+      && git -c user.name=t -c user.email=t@t add OTHER && git -c user.name=t -c user.email=t@t commit -q -m other \
+      && git tag -f v0.1.0 >/dev/null)
+   C2="$(git -C "$H2/worker-test" rev-parse HEAD)"
+   CACHE="$HOME/.aibos/packages/aibex-aibos/worker-test/0.1.0"
+   Q="$D/Q-Hub"; mkdir -p "$Q/@"
+   A "$Q" --fetch 'worker-test==0.1.0' --yes >/dev/null
+   C1="$(git -C "$CACHE" rev-parse HEAD)"
+   AIBOS_HUBS="aibex-aibos=file://$H2" A "$Q" --fetch --remove worker-test --yes >/dev/null
+   AIBOS_HUBS="aibex-aibos=file://$H2" A "$Q" --fetch 'worker-test==0.1.0' --yes >/dev/null
+   assert_eq "$(git -C "$CACHE" rev-parse HEAD)" "$C2" "cache: the hub of the same name with another URL gives its own commit"
+   assert_eq "$(git -C "$CACHE" remote get-url origin)" "file://$H2/worker-test" "cache: entry from the second URL"
+   [ "$C1" != "$C2" ] && ok || fail "cache: the two hubs differ"
+   assert_contains "$(cat "$Q/.aibos/lock.yaml")" "commit: $C2" "cache: lock.yaml has the commit of the second hub"
+   A "$Q" --fetch --remove worker-test --yes >/dev/null
+   rm -rf "$Q" "$SANDBOX/hubs2"
+
+#===============================================================================
 # aibos --run: deployed commands of the chain, environment, not deployed
 #===============================================================================
 
