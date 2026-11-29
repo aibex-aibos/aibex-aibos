@@ -160,6 +160,10 @@ workers:
 
 Ein Weiterleiter richtet nie selbst etwas ein. Ist eine Installation beschädigt, baut `aibos --worker <paket> setup` sie mit Plan und Rückfrage neu.
 
+**Im Chat ohne Rückfrage** (ab AIBOS 0.7.3): Ein einzelner Aufruf wie `~/.aibos/bin/yt-dlp --version` läuft in `P-Projekt` ohne Rückfrage des Hosts, weil der Weiterleiter dort eine Version wählen würde. Der Master-Kontext nennt solche Programme im Block der Kernel-Skills unter *Workers of this project*. Verkettete Aufrufe (`;`, `&&`, `|`) und Programme, die kein Projekt der Kette sperrt, fragt der Host wie gewohnt.
+
+**Modelle** (ab AIBOS 0.7.3): Lädt ein Arbeitspferd große Modelle, legt es sie unter `~/.aibos/models/<paket>/` ab; der Weiterleiter nennt ihm den Ordner in `AIBOS_MODELS_DIR`. `aibos --worker` zeigt unter `models` die Größe je Ordner. Wird die letzte Version eines Arbeitspferds entfernt, bleiben die Modelle liegen, und der Plan nennt sie; löschen kannst du sie selbst.
+
 ## 5. Ein zweiter Rechner
 
 Klonst du den Vault auf einen anderen Rechner, fehlen dort die Arbeitspferde. Vor jeder Antwort im Chat weist AIBOS darauf hin:

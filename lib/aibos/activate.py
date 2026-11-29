@@ -238,7 +238,8 @@ def activate(version, path=None):
     registers = config.is_aibos(tag[1:]) and plan_registration(p, plan)
     templates = config.is_aibos(tag[1:]) and plan_templates(p, plan)
     pins = pin_notes(p) if config.vault_root(p) == p else []
-    if not bound and not registers and not templates:
+    workers = install.plan_worker_forwarders(plan, Path(__file__).resolve().parents[2])   # v0.7.3: H92, F444
+    if not bound and not registers and not templates and not workers:
         say(f"=> {effective(p)}, nothing to do")
         for note in pins:
             say(f"   {note}")

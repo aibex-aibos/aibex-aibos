@@ -143,7 +143,7 @@ Ein Skill ruft ein Programm über seinen Weiterleiter auf, z. B. `~/.aibos/bin/y
 | kein Projekt der Kette nennt ein passendes Paket | `*** <programm>: no project of the chain from <cwd> has <paket> in lock.yaml` |
 | Version nicht installiert | `*** <programm>: <paket> <version> is not fully loaded; aibos --fetch` |
 
-Der Weiterleiter löst **nie** ein setup aus (Spec 01, I10). Er liest `lock.yaml` und `workers.yaml` ohne PyYAML; dafür schreibt AIBOS beide in der Untermenge aus Spec 04 (V0.5, Memo 37, K-a).
+Der Weiterleiter löst **nie** ein setup aus (Spec 01, I10). Ab v0.7.3 hat er die Version 0.2.0 (mit `AIBOS_MODELS_DIR`); `aibos --install` und `aibos --activate` erneuern im selben Plan jeden Weiterleiter unter `~/.aibos/bin/` mit der Kopfzeile `# worker-forwarder: …`, dessen Version älter ist als die Vorlage der Version, die sie ausführt; andere Dateien fassen sie nicht an (V0.7, Memos 128, 129: H92, F444). Er liest `lock.yaml` und `workers.yaml` ohne PyYAML; dafür schreibt AIBOS beide in der Untermenge aus Spec 04 (V0.5, Memo 37, K-a).
 
 Nennen zwei Pakete in derselben Kette dasselbe Programm, meldet der Plan beim Laden einen Konflikt und lädt nicht (V0.5, Memo 20, F9).
 

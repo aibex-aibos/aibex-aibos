@@ -34,7 +34,7 @@
       echo '          aibos --fetch [--upgrade [<package>] | --remove <package>] # sync with lock.yaml'
       echo '          aibos --deploy <package> --only <element>... | --all # select the elements'
       echo '          aibos --deploy [--to <project>]      # show the deployed elements'
-      echo '          aibos --worker [<package> setup]     # workhorses on the machine; repair (spec 07)'
+      echo '          aibos --worker [<package> setup]     # workhorses and models on the machine; repair (spec 07)'
       echo '                       [--to <project>]'
       echo '          aibos --run <command> [args]         # deployed command of a package'
       echo '          aibos --contribute <file>... --to <package> [--message <text>] # pull request'

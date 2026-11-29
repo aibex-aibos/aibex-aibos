@@ -500,6 +500,39 @@ def plan_forwarders(plan, src):
         old = paths.bin_dir() / tool
         if old.is_file():
             plan.add(f"legacy: ~/bin/{tool} stays untouched (hooks and wrappers call {target})")
+    plan_worker_forwarders(plan, src)
+
+
+WORKER_FORWARDER_MARK = "# worker-forwarder: ~/.aibos/bin/<program>"
+
+
+def plan_worker_forwarders(plan, src):
+    """v0.7.3 (H92, F444): forwarders of workhorses in ~/.aibos/bin of an older version than the
+    template of src are renewed, only files with their header line (spec 07, Aktivierung und
+    Weiterleiter). Standard library only. True if the plan got a step."""
+    tpl = src / "templates" / "worker-forwarder"
+    if not tpl.is_file():
+        return False
+    text = tpl.read_text(encoding="utf-8")
+    new = forwarder_version(text)
+    stale = []
+    d = paths.user_dir() / "bin"
+    for f in sorted(d.iterdir()) if d.is_dir() else []:
+        if f.is_symlink() or not f.is_file():
+            continue
+        old = f.read_text(encoding="utf-8", errors="replace")
+        if WORKER_FORWARDER_MARK in old[:400] and semver_key(new) > semver_key(forwarder_version(old)):
+            stale.append((f, forwarder_version(old)))
+    if not stale:
+        return False
+
+    def put():
+        for f, _ in stale:
+            f.write_text(text, encoding="utf-8")
+            f.chmod(0o755)
+    plan.add(f"worker forwarders in {d}: update to {new}: "
+             + ", ".join(f"{f.name} {v}" for f, v in stale), put)
+    return True
 
 
 def is_command(hook, cmd):

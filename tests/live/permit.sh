@@ -93,6 +93,20 @@ for d in r.get("permission_denials") or []:
       A="$(read "$ALT" "$DOC")"
       check "R8 vault bound to 0.5: doc/ not released (R1)" "$A" "DENIED: Read $DOC"
 
+      # v0.7.3 (F432, FL125): the forwarder of a workhorse that lock.yaml of the chain names runs without a rule.
+      # Like the forwarder of the kernel it is a wrapper that sets HOME of AIBOS; it keeps the header line.
+      W="$SB/home/.aibos/bin/aibos-live-tool"; WI="$SB/home/.aibos/workers/worker-live/v0.1.0/bin"
+      cp "$REPO/templates/worker-forwarder" "$SB/forwarder/aibos-live-tool"; chmod +x "$SB/forwarder/aibos-live-tool"
+      printf '#!/bin/bash\n# worker-forwarder: ~/.aibos/bin/<program>, wrapper of the live test\nHOME="%s/home" exec "%s/forwarder/aibos-live-tool" "$@"\n' "$SB" "$SB" > "$W"; chmod +x "$W"
+      mkdir -p "$WI"; printf '#!/bin/bash\necho "aibos-live-tool 0.1.0 ok"\n' > "$WI/aibos-live-tool"; chmod +x "$WI/aibos-live-tool"
+      printf '# written by AIBOS (worker setup), do not edit\nschema: 1\nprograms:\n  aibos-live-tool: [worker-live]\nworkers:\n  worker-live:\n    0.1.0:\n      kind: script\n      programs: [aibos-live-tool]\n      check: ok\n      projects: ["%s"]\n' "$V" > "$SB/home/.aibos/workers.yaml"
+      printf '# written by AIBOS (fetch), do not edit\nschema: 1\npackages:\n  worker-live:\n    version: 0.1.0\n    hub: probe\n' > "$V/.aibos/lock.yaml"
+      A="$(ask "$G" "$W --version")"
+      check "R9 A/W: a worker forwarder of the chain runs without a rule (E2, v0.7.3)" "$A" "aibos-live-tool 0.1.0 ok"
+      refuse "R9 A/W: nothing denied" "$A" "DENIED:"
+      A="$(ask "$OUT" "$W --version")"
+      check "R10 outside a vault: no release of the worker forwarder (E1)" "$A" "DENIED: $W --version"
+
       finish
    fi
 

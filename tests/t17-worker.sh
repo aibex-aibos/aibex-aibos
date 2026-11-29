@@ -219,6 +219,29 @@ except package.ManifestError as e:
    rm -rf "$Z"
 
 #===============================================================================
+# v0.7.3: --install and --activate renew older worker forwarders (H92, F444)
+#===============================================================================
+
+   OLDF="$HOME/.aibos/bin/aibos-alt"; FREMD="$HOME/.aibos/bin/aibos-fremd"
+   sed 's/echo "0.2.0"; exit 0/echo "0.1.0"; exit 0/' "$SRC/templates/worker-forwarder" > "$OLDF"; chmod 755 "$OLDF"
+   printf '#!/bin/bash\necho fremd\n' > "$FREMD"; chmod 755 "$FREMD"
+   PW() { PYTHONPATH="$SRC/lib" python3 -c "
+import pathlib, sys
+from aibos import install
+from aibos.ui import Plan
+p = Plan(); install.plan_worker_forwarders(p, pathlib.Path('$SRC'))
+for text, action in p.steps: print(text)
+if sys.argv[1:] == ['run']: p.run()" "$@"; }
+   OUT="$(PW)"
+   assert_contains "$OUT" "worker forwarders in $HOME/.aibos/bin: update to 0.2.0: aibos-alt 0.1.0" "H92: older worker forwarder in the plan"
+   assert_not_contains "$OUT" "aibos-fremd" "H92: a file without the header stays out"
+   PW run >/dev/null
+   assert_eq "$("$OLDF" ---version)" "0.2.0" "H92: worker forwarder renewed"
+   assert_eq "$(cat "$FREMD")" $'#!/bin/bash\necho fremd' "H92: foreign file untouched"
+   assert_eq "$(PW)" "" "H92: nothing to do afterwards"
+   rm -f "$OLDF" "$FREMD"
+
+#===============================================================================
 # v0.7.3: AIBOS_PRERELEASE (spec 06, Vorabversionen in Proben; F436, FL116-FL118, FL121)
 #===============================================================================
 
