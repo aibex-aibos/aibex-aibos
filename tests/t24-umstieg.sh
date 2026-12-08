@@ -169,3 +169,9 @@ EOF
    OUT="$(at "$SANDBOX" "$HOME/.aibos/bin/aibos" --activate v0.8.0 "$S" --plan)"
    assert_contains "$OUT" "note: $S/.aibos/config.yaml still names aibex-aios (line 3); change it to aibex-aibos by hand" "--activate: note on aibex-aios"
    assert_contains "$(cat "$S/.aibos/config.yaml")" "aibex-aios" "--plan changes nothing"
+   mk "$S/.aibos/workspace.yaml" $'projects:\n- name: aibex-aibos\n  remote: aibex-aibos\n  path: A/@Package/aibex-aios\n'   # B75, F484
+   mk "$S/.aibos/lock.yaml" $'packages:\n  skill-memo:\n    repo: "https://github.com/aibex-aios/skill-memo"\n'
+   OUT="$(at "$SANDBOX" "$HOME/.aibos/bin/aibos" --activate v0.8.0 "$S" --plan)"
+   assert_not_contains "$OUT" "workspace.yaml still names aibex-aios" "B75: a path ending in aibex-aios is no hub"
+   assert_contains "$OUT" "note: $S/.aibos/lock.yaml still names aibex-aios (line 3); change it to aibex-aibos by hand" "B75: the old hub in a GitHub URL"
+   rm -f "$S/.aibos/workspace.yaml" "$S/.aibos/lock.yaml"

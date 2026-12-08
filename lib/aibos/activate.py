@@ -100,16 +100,21 @@ def distribution_notes(root, version):
     return notes
 
 
+# a reference to the old hub: a whole value, an owner before / or after github.com/, never the
+# last part of a path such as @Package/aibex-aios (V0.8, memo 29: B75, F484)
+OLD_HUB = re.compile(r"(?:(?<![/\w.-])|(?<=github\.com/))aibex-aios(?![\w.-])")
+
+
 def old_hub_notes(root):
     """Notes on files of the vault root that still name aibex-aios (spec 04, Umstieg auf v0.8);
-    changed by hand."""
+    changed by hand. Only references to the hub count (OLD_HUB)."""
     notes = []
     for rel in (".aibos/config.yaml", ".aibos/lock.yaml", ".aibos/workspace.yaml"):
         try:
             text = (Path(root) / rel).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        lines = [str(i) for i, line in enumerate(text.splitlines(), 1) if "aibex-aios" in line]
+        lines = [str(i) for i, line in enumerate(text.splitlines(), 1) if OLD_HUB.search(line)]
         if lines:
             notes.append(f"note: {Path(root) / rel} still names aibex-aios (line {', '.join(lines)}); "
                          "change it to aibex-aibos by hand")
