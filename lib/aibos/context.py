@@ -677,9 +677,11 @@ def main(argv):
         print("\n".join(listing(ctx)))
         return 0
     if ctx.mode in ("none", "alt"):
-        mode = "none" if ctx.mode == "none" else f"alt-{ctx.cfg.binding}"
         if cmd == "--id":
-            print(f"id=- files=0 cwd={ctx.cwd} mode={mode}")
+            if ctx.mode == "alt" and ctx.cfg.alt:       # Altbindung: mode none, message on stderr (FL137)
+                from . import legacy as old
+                print(old.alt_message(ctx.cfg.source["alt"].parent.parent, ctx.cfg.alt), file=sys.stderr)
+            print(f"id=- files=0 cwd={ctx.cwd} mode=none")
         else:
             print("aibos --context: not in an AIBOS workspace, no master context", file=sys.stderr)
         return 0

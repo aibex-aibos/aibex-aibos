@@ -484,18 +484,6 @@ def plan_forwarders(plan, src):
             target.write_text(text, encoding="utf-8")
             target.chmod(0o755)
         plan.add(what, put)
-    alias = target.parent / legacy.OLD_KEY          # ~/.aibos/bin/aios until AIBOS 0.8 (F268, FL29)
-    if not alias.is_symlink():
-        if alias.exists() and not is_forwarder(alias.read_text(encoding="utf-8", errors="replace")):
-            warn(f"{alias} is not an AIBOS forwarder, left untouched; the alias aios is missing")
-        else:
-            def link():
-                alias.parent.mkdir(parents=True, exist_ok=True)
-                if alias.exists():
-                    alias.unlink()
-                alias.symlink_to(target.name)
-            plan.add(f"alias {alias} -> {target.name} (the name aios until AIBOS 0.8)"
-                     + (", in place of the forwarder of AIOS" if alias.exists() else ""), link)
     for tool in TOOLS + OLD_TOOLS:
         old = paths.bin_dir() / tool
         if old.is_file():
@@ -889,14 +877,18 @@ def mark_legacy(d):
 
 
 def vault_lines(tag):
-    """Known vaults with their kind; bindings below 0.6 with the command of the changeover."""
+    """Known vaults with their kind; an Altbindung with the command to rebind it with v0.7.3 first
+    (spec 04, Installieren, step 7; Umstieg auf v0.8)."""
     from . import config
     lines = []
     for v in known_vaults():
         cfg = config.load(v)
         if cfg.kind == "alt":
-            lines.append(f"vault {v}: binding {cfg.binding} " + ("of AIOS" if cfg.alt and not cfg.aibos else "below 0.6")
-                         + f"; change over with: aibos --activate {tag} {v}")
+            if cfg.alt and not cfg.aibos:
+                lines.append(f"vault {v}: still bound with aios: {cfg.alt}; rebind it with AIBOS v0.7.3 first "
+                             f"(aibos --activate v0.7.3 {v})")
+            else:
+                lines.append(f"vault {v}: binding {cfg.binding} below 0.6; change over with: aibos --activate {tag} {v}")
         elif cfg.kind in ("aibos", "legacy"):
             lines.append(f"vault {v}: " + (f"AIBOS workspace ({cfg.aibos})" if cfg.kind == "aibos" else "legacy: ai-brain"))
     return lines
@@ -925,34 +917,99 @@ def older_vaults(tag):
     return lines
 
 
+OLD_HOME = re.compile(r"(~|\$HOME)/\.aios(?=/|$|[\"'\s])")
+
+
+def rewrite_old_home(text):
+    """~/.aios and <HOME>/.aios -> ~/.aibos (spec 04, Umstieg auf v0.8, step 1; FL129, H57)."""
+    home = re.escape(str(paths.home()))
+    text = re.sub(home + r"/\.aios(?=/|$|[\"'\s])", str(paths.user_dir()).replace("\\", "\\\\"), text)
+    return OLD_HOME.sub(lambda m: m.group(1) + "/.aibos", text)
+
+
+def rewrite_system(text):
+    """/opt/aios -> /opt/aibos with --system (step 1)."""
+    old = str(paths.prefix().with_name("aios"))
+    return re.sub(re.escape(old) + r"(?=/|$|[\"'\s])", str(paths.prefix()), text)
+
+
 def changeover(system=False):
-    """The changeover from AIOS (spec 04, Umstieg auf v0.7; F267, FL14): (text, action) to move
-    ~/.aios to ~/.aibos and, with --system, /opt/aios to /opt/aibos, each leaving a link."""
+    """The changeover to v0.8 (spec 04, Umstieg auf v0.8; F471, FL129, FL136): (text, action) of the
+    own first plan on a computer with the link ~/.aios or the alias ~/.aibos/bin/aios; [] otherwise.
+    A real folder or file in their place aborts before step 1."""
+    link = paths.home() / legacy.OLD_DIR
+    alias = paths.forwarder().parent / legacy.OLD_KEY
+    sys_link = paths.prefix().with_name("aios") if system and paths.prefix().name == "aibos" else None
+    links = [x for x in (link, alias, sys_link) if x is not None and (x.is_symlink() or x.exists())]
+    if not any(x in links for x in (link, alias)):
+        return []
+    for x in links:
+        if not x.is_symlink():
+            raise Abort(f"{x} is not a link but a real {'folder' if x.is_dir() else 'file'}; move it away, "
+                        "then run aibos --install again (spec 04, Umstieg auf v0.8)")
     steps = []
-    pairs = [(paths.home() / legacy.OLD_DIR, paths.user_dir(), False)]
-    prefix = paths.prefix()
-    if system and prefix.name == "aibos":
-        pairs.append((prefix.with_name("aios"), prefix, True))
-    for old, new, shared in pairs:
-        if old.is_symlink() or not old.is_dir():
+    files = [(paths.user_dir() / "workers.yaml", rewrite_old_home),
+             (paths.user_dir() / "installations.yaml", rewrite_old_home),
+             (paths.user_dir() / "repo", rewrite_old_home)]
+    if sys_link is not None:
+        files += [(paths.prefix() / "installations.yaml", rewrite_system),
+                  (paths.prefix() / "workers.yaml", rewrite_system)]
+    for f, fn in files:                             # step 1: places of ~/.aios
+        try:
+            text = f.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
             continue
-        if new.exists():
-            raise Abort(f"{old} and {new} both exist; move the one you do not need away, then run "
-                        "aibos --install again (spec 04, Umstieg auf v0.7)")
-        if not shared or os.access(old.parent, os.W_OK):
-            def move(old=old, new=new):
-                old.rename(new)
-                old.symlink_to(new)
-            steps.append((f"move {old} to {new} and leave {old} as a link to it (until AIBOS 0.8)", move))
+        new = fn(text)
+        if new != text:
+            n = sum(1 for a, b in zip(text.splitlines(), new.splitlines()) if a != b)
+            shared = sys_link is not None and f.parent == paths.prefix() and not os.access(f, os.W_OK)
+
+            def put(f=f, new=new, shared=shared):
+                if shared:
+                    sudo = shutil.which(paths.sudo_cmd())
+                    if not sudo:
+                        raise Abort(f"--system needs sudo to change {f}")
+                    subprocess.run([sudo, "tee", str(f)], input=new, text=True, stdout=subprocess.DEVNULL,
+                                   check=True)
+                else:
+                    f.write_text(new, encoding="utf-8")
+            steps.append((f"{f}: ~/.aios -> ~/.aibos ({n} line{'s' if n != 1 else ''})", put))
+    settings = load_json(settings_file())
+    new_settings = json.loads(json.dumps(settings))
+    count = 0
+    for groups in (new_settings.get("hooks") or {}).values():
+        for group in groups if isinstance(groups, list) else []:
+            for h in group.get("hooks", []) if isinstance(group, dict) else []:
+                c = str(h.get("command", ""))
+                if h.get("type") == "command" and ("aibos --context" in c or "aios --context" in c):
+                    nc = rewrite_old_home(c)
+                    if nc != c:
+                        h["command"], count = nc, count + 1
+    if count:
+        steps.append((f"{settings_file()}: ~/.aios -> ~/.aibos in {count} AIBOS hook"
+                       + ("s" if count != 1 else ""), lambda: write_json(settings_file(), new_settings)))
+    for x in links:                                 # step 2: link and alias
+        if x == sys_link and not os.access(x.parent, os.W_OK):
+            def drop(x=x):
+                sudo = shutil.which(paths.sudo_cmd())
+                if not sudo:
+                    raise Abort(f"--system needs sudo to remove {x}")
+                run([sudo, "rm", str(x)])
+            steps.append((f"remove the link {x}: sudo rm (sudo may ask for your password)", drop))
         else:
-            sudo = shutil.which(paths.sudo_cmd())
-            if not sudo:
-                raise Abort(f"--system needs sudo to move {old} to {new}")
-            def move(old=old, new=new, sudo=sudo):
-                run([sudo, "mv", str(old), str(new)])
-                run([sudo, "ln", "-s", str(new), str(old)])
-            steps.append((f"move {old} to {new} and leave {old} as a link: sudo mv, sudo ln -s "
-                          "(sudo may ask for your password)", move))
+            steps.append((f"remove the {'alias' if x == alias else 'link'} {x}", x.unlink))
+    for name, (path, _) in sorted(installations().items()):   # step 3: 0.6.x
+        if RELEASE.match(name.split("-")[0]) and name.startswith("v0.6."):
+            steps.append((f"note: AIOS {name} in {path} no longer runs without ~/.aios; "
+                          f"remove it with aibos --remove-version {name}", None))
+    from . import config                            # step 4: vaults with Altbindung
+    alt = [v for v in known_vaults() if config.load(v).alt and not config.load(v).aibos]
+    if alt and "v0.7.3" not in installations():
+        steps.append(("note: AIBOS v0.7.3 is not installed; for the vaults below run first: "
+                      "aibos --install v0.7.3", None))
+    for v in alt:
+        steps.append((f"note: vault {v} is still bound with aios: {config.load(v).alt}; "
+                      f"run before the changeover: aibos --activate v0.7.3 {v}", None))
     return steps
 
 
@@ -969,7 +1026,7 @@ def install(version, system=False):
         for text, action in steps:
             first.add(text, action)
         first.add("then: the plan of the installation in ~/.aibos")
-        say("=> changeover from AIbex AIOS to AIbex AIBOS (spec 04, Umstieg auf v0.7)")
+        say("=> changeover to AIbex AIBOS 0.8 (spec 04, Umstieg auf v0.8)")
         if not confirm(first, "change over?", "changeover cancelled"):
             return 1
     plan = Plan()

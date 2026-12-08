@@ -14,7 +14,6 @@ import shutil
 from pathlib import Path
 
 from . import config, deploy, hub, integrity, resolver, semver, ui, worker
-from . import legacy as names
 from .install import make_writable
 from .ui import Abort, say, warn
 
@@ -248,39 +247,6 @@ class Change04:
             self.fetch.run(self.built)
         finally:
             ui.MODE = mode
-
-
-def precheck07(root, projects, kernel):
-    """Before the changeover to v0.7 (spec 06, Paketwechsel bei der Aktivierung, Umstieg auf v0.7;
-    V0.7, memo 46: B52): every package of the projects that still have .aios/ needs a version for
-    kernel; packages: and lock.yaml are read from .aios/. Abort before anything is written."""
-    todo = []
-    for p in projects:                              # only projects with packages: (no PyYAML without them)
-        old = p / names.OLD_DIR
-        try:
-            c = config.read(old / "config.yaml") if (old / "config.yaml").is_file() else {}
-        except config.ConfigError as e:
-            raise Abort(f"{e}; fix the file first")
-        wanted = (c or {}).get("packages") or {}
-        if isinstance(wanted, dict) and wanted:
-            todo.append((p, wanted))
-    if not todo:
-        return
-    import yaml
-    hubs = hub.hub_list(config.load(root))
-    source = hub.GitSource(hubs)
-    conflicts = []
-    for p, wanted in todo:
-        f = p / names.OLD_DIR / "lock.yaml"
-        try:
-            lock = yaml.safe_load(f.read_text(encoding="utf-8")) if f.is_file() else {}
-        except yaml.YAMLError as e:
-            raise Abort(f"{f}: {e}")
-        locked = {n: str(e.get("version")) for n, e in ((lock or {}).get("packages") or {}).items()}
-        conflicts += Change04(p, source, [h.name for h in hubs], kernel, wanted, locked).conflicts
-    if conflicts:
-        raise Abort("the changeover to AIBOS " + kernel + " is not possible:\n   "
-                    + "\n   ".join(conflicts) + "\n   nothing is changed")
 
 
 def plan04(path, plan_, kernel):

@@ -7,14 +7,13 @@
       echo "          aibos ---version  # print version of this forwarder"
       echo "          aibos ---help     # this help"
       echo '   order: AIBOS_HOME, aibos --activate v<version> (that version), aibos: in'
-      echo '          .aibos/config.yaml of the vault root, else aios: 0.6.x in .aios/config.yaml'
-      echo '          (Altbindung, its bin/aios), otherwise aibos --context: ai-brain with'
-      echo '          legacy: ai-brain there, else nothing; everything else: highest installed'
-      echo '          version; aibos --install distribution-*, aibos --remove-version and aibos --vaults:'
-      echo '          always the highest installed version; a binding below 0.6 counts as none;'
+      echo '          .aibos/config.yaml of the vault root, otherwise aibos --context:'
+      echo '          ai-brain with legacy: ai-brain there, else nothing (aios: in .aios/ is'
+      echo '          only reported); everything else: highest installed version;'
+      echo '          aibos --install distribution-*, aibos --remove-version, aibos --vaults and'
+      echo '          aibos --workspaces: always the highest installed version;'
       echo '          aibos --workspace <cmd> <path>: the binding of the vault at <path>;'
-      echo '          the working directory is gone: the first absolute path, else a message;'
-      echo '          until AIBOS 0.8 also AIOS_HOME, AIOS_PREFIX and the name aios'
+      echo '          the working directory is gone: the first absolute path, else a message'
       echo '   see also: aibos, ai-brain'
       exit 1
    fi
@@ -24,15 +23,14 @@
 #===============================================================================
 
    if [ "$*" == "---version" ]; then
-      echo "0.5.0"; exit 0
+      echo "0.6.0"; exit 0
    fi
 
 #===============================================================================
 # helpers: installations, versions, activation
 #===============================================================================
 
-   AIBOS_HOME="${AIBOS_HOME:-$AIOS_HOME}"           # AIOS_<x> until AIBOS 0.8 (spec 04, F268)
-   PREFIX="${AIBOS_PREFIX:-${AIOS_PREFIX:-/opt/aibos}}"
+   PREFIX="${AIBOS_PREFIX:-/opt/aibos}"
 
    installed() {                                    # print "v<version>|<path>", user wins
       local F LINE NAME VAL SEEN=""
@@ -91,24 +89,31 @@
       done
    }
 
-   config() {                                       # config.yaml of the vault root: .aibos/, else .aios/ (F270)
+   config() {                                       # .aibos/config.yaml of the vault root (spec 02)
       local ROOT
       ROOT="$(vault_root)" || return 1              # outside a vault: never activated
       [ "$ROOT" != "$(cd "$HOME" 2>/dev/null && pwd -P)" ] || return 1
       if [ -f "$ROOT/.aibos/config.yaml" ]; then echo "$ROOT/.aibos/config.yaml"; return 0; fi
-      if [ -f "$ROOT/.aios/config.yaml" ]; then echo "$ROOT/.aios/config.yaml"; return 0; fi
       return 1
    }
 
+   altbinding() {                                   # print the Altbindung message or nothing (FL137)
+      local ROOT LINE
+      ROOT="$(vault_root)" || return 1
+      [ "$ROOT" != "$(cd "$HOME" 2>/dev/null && pwd -P)" ] || return 1
+      [ -f "$ROOT/.aibos/config.yaml" ] && return 1
+      [ -f "$ROOT/.aios/config.yaml" ] || return 1
+      LINE="$(grep -E -m1 "^aios:" "$ROOT/.aios/config.yaml")"
+      [[ "$LINE" =~ ^aios:[[:space:]]*[\"\']?v?([0-9][^\"\'[:space:]#]*) ]] || return 1
+      echo "*** aibos: $ROOT is still bound with aios: ${BASH_REMATCH[1]}; rebind it with AIBOS v0.7.3 first (aibos --activate v0.7.3 $ROOT)"
+   }
+
    activation() {                                   # print "<version>|<config>" or nothing
-      local LINE F KEY V                            # only the vault root binds (spec 04, I14)
+      local LINE F                                  # only the vault root binds (spec 04, I14)
       F="$(config)" || return 1
-      case "$F" in */.aios/config.yaml) KEY=aios;; *) KEY=aibos;; esac
-      LINE="$(grep -E -m1 "^$KEY:" "$F")"
-      if [[ "$LINE" =~ ^[a-z]+:[[:space:]]*[\"\']?v?([0-9][^\"\'[:space:]#]*) ]]; then
-         V="${BASH_REMATCH[1]}"
-         [ "$KEY" == aios ] && [[ "$V" =~ ^0\.[0-5](\.|$) ]] && return 1   # aios: below 0.6: none (FL9)
-         echo "$V|$F"; return 0
+      LINE="$(grep -E -m1 "^aibos:" "$F")"
+      if [[ "$LINE" =~ ^aibos:[[:space:]]*[\"\']?v?([0-9][^\"\'[:space:]#]*) ]]; then
+         echo "${BASH_REMATCH[1]}|$F"; return 0
       fi
       return 1
    }
@@ -119,8 +124,8 @@
       grep -Eq '^legacy:[[:space:]]*["'"'"']?ai-brain["'"'"']?[[:space:]]*(#.*)?$' "$F"
    }
 
-   program() {                                      # bin/aibos of an installation, bin/aios of 0.6.x (FL6, FL11)
-      if [ -x "$1/bin/aibos" ] || [ ! -x "$1/bin/aios" ]; then echo "$1/bin/aibos"; else echo "$1/bin/aios"; fi
+   program() {                                      # bin/aibos of an installation
+      echo "$1/bin/aibos"
    }
 
    log() {                                          # errors outside an A/W only into the log (spec 02)
@@ -135,7 +140,8 @@
          KIND=aibos; TARGET="$AIBOS_HOME/bin/aibos"; WHY="AIBOS_HOME=$AIBOS_HOME"; return 0
       fi
       if [[ "$ARG1" == "--install" && "$ARG2" =~ ^([A-Za-z0-9._-]+/)?distribution- ]] \
-            || [ "$ARG1" == "--remove-version" ] || [ "$ARG1" == "--vaults" ]; then
+            || [ "$ARG1" == "--remove-version" ] || [ "$ARG1" == "--vaults" ] \
+            || [ "$ARG1" == "--workspaces" ]; then
          if E="$(highest)"; then                    # independent of cwd: the newest kernel knows all vaults (V0.6, B21)
             KIND=aibos; TARGET="$(program "${E#*|}")"; WHY="aibos $ARG1: highest installed ${E%%|*}"; return 0
          fi
@@ -145,7 +151,7 @@
          KIND=aibos; TARGET="$(program "$E")"; WHY="aibos --activate $ARG2"; return 0   # V0.3, memo 54 (A1)
       fi
       if A="$(activation)"; then
-         case "${A#*|}" in */.aios/config.yaml) WHY="aios: ${A%%|*} in ${A#*|}";; *) WHY="aibos: ${A%%|*} in ${A#*|}";; esac
+         WHY="aibos: ${A%%|*} in ${A#*|}"
          if E="$(lookup "${A%%|*}")"; then
             KIND=aibos; TARGET="$(program "$E")"; return 0
          fi
@@ -248,7 +254,10 @@
          exec "$TARGET" "$@"
          ;;
       quiet)                                        # outside an A/W: nothing (spec 02, I12)
-         [ "$2" == "--id" ] && echo "id=- files=0 cwd=$PWD mode=none"
+         if [ "$2" == "--id" ]; then
+            MSG="$(altbinding)" && echo "$MSG" >&2  # Altbindung: on stderr (spec 02; FL137)
+            echo "id=- files=0 cwd=$PWD mode=none"
+         fi
          [ "$2" == "--list" ] && echo "No AIBOS workspace — no master context."
          exit 0
          ;;

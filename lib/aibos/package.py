@@ -44,7 +44,7 @@ class Manifest:
     license: str = ""
     userdata: object = None
     warnings: list = field(default_factory=list)
-    requires_key: str = "aibos"                   # aios in packages of AIOS (F283)
+    requires_key: str = "aibos"
 
     @property
     def is_module(self):
@@ -185,7 +185,7 @@ def parse(data, where="manifest.yaml", kernel=False):
         req = semver.Range.parse(requires[req_key])
         depends = {}
         for dep, rng in (data.get("depends") or {}).items():
-            if dep in ("aibos", "aios"):
+            if dep == "aibos":
                 raise ManifestError(f"{where}: depends must not name aibos, use requires")
             problem = name_problem(dep)
             if problem:

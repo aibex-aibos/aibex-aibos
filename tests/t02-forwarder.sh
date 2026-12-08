@@ -37,7 +37,7 @@
 # forwarder: own options, arguments passed unchanged
 #===============================================================================
 
-   assert_eq "$(aibos ---version)" "0.5.0" "---version"
+   assert_eq "$(aibos ---version)" "0.6.0" "---version"
 
 #===============================================================================
 # the working directory is gone (V0.6, memo 204: H34)
@@ -181,28 +181,31 @@
    assert_eq "$(run "$V/Sterne" aibos --install v0.2.0)" "sys-0.1.0 aibos --install v0.2.0" "--install of a version: cwd decides as before"
    assert_eq "$(run "$V/Sterne" aibos --remove-version v0.1.0)" "sys-0.5.0 aibos --remove-version v0.1.0" "B21: --remove-version: highest version, not that of cwd"
    assert_eq "$(run "$V/Sterne" aibos --vaults)" "sys-0.5.0 aibos --vaults" "B21: --vaults: highest version"
+   assert_eq "$(run "$V/Sterne" aibos --workspaces)" "sys-0.5.0 aibos --workspaces" "v0.8: --workspaces: highest version"
    rm -rf "$V/.aibos" "$AIBOS_PREFIX/v0.5.0"
 
 #===============================================================================
-# v0.7: Altbindung aios: 0.6.x in .aios/config.yaml calls bin/aios of that version; aios: below 0.6
-# counts as no binding; AIOS_HOME and AIOS_PREFIX until 0.8 (spec 04, Weiterleiter; FL6, FL9, FL11)
+# v0.8: an Altbindung aios: in .aios/config.yaml is only reported (--context --id, on stderr);
+# no bin/aios, no .aios/, no AIOS_HOME and AIOS_PREFIX (spec 02, Arten von Vaults; spec 04; FL137)
 #===============================================================================
 
    mkdir -p "$AIBOS_PREFIX/v0.6.6/bin"
    printf '#!/bin/bash\necho "sys-0.6.6 aios $*"\n' > "$AIBOS_PREFIX/v0.6.6/bin/aios"; chmod +x "$AIBOS_PREFIX/v0.6.6/bin/aios"
    printf 'v0.6.6: %s\n' "$AIBOS_PREFIX/v0.6.6" >> "$AIBOS_PREFIX/installations.yaml"
    mkdir -p "$V/.aios"; printf 'aios: 0.6.6\n' > "$V/.aios/config.yaml"
-   assert_eq "$(run "$V/Sterne" aibos --context --session)" "sys-0.6.6 aios --context --session" "Altbindung: bin/aios of 0.6.6"
-   assert_contains "$(run "$V/Sterne" aibos ---which)" "why=aios: 0.6.6 in $V/.aios/config.yaml" "Altbindung: ---which names .aios/config.yaml"
-   printf 'aios: 0.5.1\n' > "$V/.aios/config.yaml"
-   assert_eq "$(run "$V/Sterne" aibos --context --id)" "id=- files=0 cwd=$V/Sterne mode=none" "aios: below 0.6: no binding (FL9)"
+   VR="$(cd "$V" && pwd -P)"
+   assert_eq "$(cd "$V/Sterne" && aibos --context --id 2>/dev/null)" "id=- files=0 cwd=$V/Sterne mode=none" "Altbindung: --context --id mode=none"
+   assert_eq "$(cd "$V/Sterne" && aibos --context --id 2>&1 >/dev/null)" \
+      "*** aibos: $VR is still bound with aios: 0.6.6; rebind it with AIBOS v0.7.3 first (aibos --activate v0.7.3 $VR)" "Altbindung: the message on stderr"
+   assert_eq "$(run "$V/Sterne" aibos --context --session)" "" "Altbindung: the hooks stay quiet, no bin/aios"
+   assert_not_contains "$(run "$V/Sterne" aibos ---which)" ".aios/config.yaml" "Altbindung: ---which does not name .aios/config.yaml"
    printf 'legacy: ai-brain\n' > "$V/.aios/config.yaml"
-   assert_contains "$(run "$V/Sterne" aibos --context --id)" "mode=legacy" "legacy: ai-brain in .aios/config.yaml"
+   assert_contains "$(run "$V/Sterne" aibos --context --id)" "mode=none" "legacy: in .aios/config.yaml is not read"
    mkdir -p "$V/.aibos"; printf 'aibos: 0.2.0\n' > "$V/.aibos/config.yaml"; printf 'aios: 0.6.6\n' > "$V/.aios/config.yaml"
-   assert_eq "$(run "$V/Sterne" aibos --fetch)" "sys-0.2.0 aibos --fetch" ".aibos/ wins over .aios/"
+   assert_eq "$(run "$V/Sterne" aibos --fetch)" "sys-0.2.0 aibos --fetch" ".aibos/ alone decides"
    rm -rf "$V/.aibos" "$V/.aios" "$AIBOS_PREFIX/v0.6.6"; sed -i.bak -e '/^v0.6.6:/d' -e '/^v0.5.0:/d' "$AIBOS_PREFIX/installations.yaml"
-   assert_eq "$(cd "$V/Sterne" && AIOS_HOME="$AIBOS_PREFIX/v0.1.0" aibos --z)" "sys-0.1.0 aibos --z" "AIOS_HOME until 0.8"
-   assert_eq "$(cd "$V/Sterne" && env -u AIBOS_PREFIX AIOS_PREFIX="$AIBOS_PREFIX" aibos --z)" "sys-0.2.0 aibos --z" "AIOS_PREFIX until 0.8"
+   assert_not_contains "$(cd "$V/Sterne" && AIOS_HOME="$AIBOS_PREFIX/v0.1.0" aibos ---which)" "AIOS_HOME" "AIOS_HOME is not read"
+   assert_not_contains "$(cd "$V/Sterne" && env -u AIBOS_PREFIX AIOS_PREFIX="$AIBOS_PREFIX" aibos --z)" "sys-0.2.0" "AIOS_PREFIX is not read"
 
    rm -f "$HOME/.aibos/installations.yaml" "$AIBOS_PREFIX/installations.yaml"
    assert_exit 1 aibos --z

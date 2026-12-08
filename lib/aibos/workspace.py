@@ -348,7 +348,7 @@ GITHUB_SSH = re.compile(r"^(?:ssh://)?git@github\.com[:/]")
 
 def norm_url(u):
     """B40, F264: git@github.com:<o>/<r>(.git), ssh://git@github.com/<o>/<r> and
-    https://github.com/<o>/<r>(.git) are the same repo, aibex-aios the same as aibex-aibos (until 0.8)."""
+    https://github.com/<o>/<r>(.git) are the same repo (aibex-aios is no longer aibex-aibos since 0.8)."""
     u = u.strip().rstrip("/").removesuffix(".git").removeprefix("file://")
     u = GITHUB_SSH.sub("https://github.com/", u)
     return legacy.url(u)
@@ -1176,7 +1176,7 @@ def handover(target, bound):
         warn(f"AIBOS {bound} is bound but not installed; the sync runs with {running()}")
         return False
     say(f"=> hand over to the bound version {bound}: aibos --workspace sync")
-    env = {k: v for k, v in os.environ.items() if k not in ("AIBOS_HOME", "AIOS_HOME")}
+    env = {k: v for k, v in os.environ.items() if k != "AIBOS_HOME"}
     r = subprocess.run([str(Path(found[0]) / "bin" / "aibos"), "--workspace", "sync", "--yes"],
                        cwd=str(target), env=env)
     if r.returncode:

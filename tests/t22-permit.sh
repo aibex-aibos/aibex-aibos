@@ -209,7 +209,7 @@ echo x"; do
    mk "$SANDBOX/work/§Zwei/.aibos/config.yaml" $'aibos: 0.6.0\n'; mk "$SANDBOX/work/§Zwei/@/@!Ticket/w2.md" $'# x\n'
    assert_eq "$(READ "$D/P" "$D/@/@!Ticket/w1.md")" "$TALLOW" "R2: ticket in the mailbox, from a project"
    assert_eq "$(READ "$D" "$D/@/@!Ticket/w1.md")" "$TALLOW" "R2: ticket in the mailbox, at the vault root"
-   assert_eq "$(READ "$D/P" "$D/@/@!Improve/w0.md")" "$TALLOW" "R2: old folder @!Improve until 0.8"
+   assert_eq "$(READ "$D/P" "$D/@/@!Improve/w0.md")" "" "R2: the old folder @!Improve no longer (v0.8)"
    assert_eq "$(READ "$D/P" "$D/@/@Rule/r.md")" "" "R2: other files of the masterspace not"
    assert_eq "$(READ "$D/P" "$D/@/@!Ticket")" "" "R2: the mailbox folder itself not"
    assert_eq "$(READ "$D/P" "$D/@/@!Ticket/../@Rule/r.md")" "" "R2: .. out of the mailbox"

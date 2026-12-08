@@ -176,7 +176,7 @@ print(context.Context('$D/Garten').id)")"
    assert_eq "$(CTX "$N" --id)" "id=- files=0 cwd=$N mode=none" "vault without binding: mode=none"
    assert_contains "$(CTX "$N" --context)" "not in an AIBOS workspace, no master context" "vault without binding: no master context"
    O="$SANDBOX/work/§Old"; mk "$O/@/a.md" $'# A\n'; mk "$O/.aibos/config.yaml" $'aibos: 0.5.1\n'
-   assert_eq "$(CTX "$O" --id)" "id=- files=0 cwd=$O mode=alt-0.5.1" "binding below 0.6: mode=alt"
+   assert_eq "$(CTX "$O" --id)" "id=- files=0 cwd=$O mode=none" "binding below 0.6: mode=none (v0.8, spec 02)"
    assert_contains "$(CTX "$O" --context)" "not in an AIBOS workspace, no master context" "binding below 0.6: no master context"
    V="$SANDBOX/work/§Dev"; mk "$V/@/a.md" $'# A\n'; mk "$V/.aibos/config.yaml" $'aibos: 0.6.0-dev\n'
    assert_contains "$(CTX "$V" --id)" "mode=aibos-" "0.6.0-dev counts as AIBOS (MAJOR.MINOR)"

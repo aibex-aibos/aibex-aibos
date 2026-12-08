@@ -36,13 +36,12 @@
    OUT="$(A "$V/PA")"
    assert_contains "$OUT" "Tickets §V — $(date +%F)" "header with vault and date"
    assert_contains "$OUT" "Mailbox: $V/@/@!Ticket/" "B68: the folder of the mailbox"
-   assert_contains "$OUT" "Mailbox until 0.8: $V/@/@!Improve/" "B68: the old folder while it holds tickets"
-   assert_contains "$OUT" "Result: 6 open tickets (1 aibos, 1 assistant-gaertner, 4 skill-memo)" "six open tickets, counted per package"
+   assert_not_contains "$OUT" "@!Improve" "v0.8: the old folder @!Improve is not read (F471)"
+   assert_contains "$OUT" "Result: 5 open tickets (1 aibos, 1 assistant-gaertner, 3 skill-memo)" "five open tickets, counted per package"
    assert_not_contains "$OUT" "Erledigt" "a ticket with status is not open"
    assert_contains "$OUT" "Element" "column Element when a ticket has an element"
    assert_contains "$OUT" "gaertner" "the element is shown"
-   assert_contains "$OUT" "@!Improve/2026-11-16-1200 Alter Ordner" "a ticket of the old folder with the folder in File (F393)"
-   assert_contains "$OUT" "- note: @/@!Improve/ is the folder of AIBOS 0.7.0; move its files to @/@!Ticket/" "note on the old folder"
+   assert_not_contains "$OUT" "Alter Ordner" "v0.8: no ticket of the old folder"
    assert_contains "$OUT" "- 2026-11-24-0902 Memo alt: version 6.0.0 is older than skill-memo 6.1.0 in $V/PA/.aibos/lock.yaml" "older than the version in lock.yaml (FL64)"
    assert_contains "$OUT" "- 2026-11-24-0905 Kernel: version 0.7.0 is older than aibos 0.7.1 in the binding of the vault" "aibos: older than the binding"
    assert_not_contains "$OUT" "0901 Memo kuerzer: version" "same version: no note"
@@ -60,9 +59,9 @@
 #===============================================================================
 
    OUT="$(A "$V/PA" skill-memo)"
-   assert_contains "$OUT" "Result: 4 open tickets (4 skill-memo)" "filter by package"
+   assert_contains "$OUT" "Result: 3 open tickets (3 skill-memo)" "filter by package"
    assert_not_contains "$OUT" "Element" "no column Element without an element in the list"
-   assert_contains "$(A "$V/PA" --type improvement)" "Result: 6 open tickets" "filter by type"
+   assert_contains "$(A "$V/PA" --type improvement)" "Result: 5 open tickets" "filter by type"
    assert_contains "$(A "$V/PA" --type bug)" "Result: 0 open tickets" "no ticket of that type"
    assert_contains "$(A "$V/PA" assistant-gaertner --type improvement)" "Result: 1 open ticket (1 assistant-gaertner)" "both filters, singular"
    assert_contains "$(A "$V/PA" a b)" "usage: aibos --ticket [<package>] [--type <type>]" "two packages: usage"
@@ -78,10 +77,9 @@
 $RV/@/@!Ticket/2026-11-24-0902 Memo alt.md
 $RV/@/@!Ticket/2026-11-24-0903 Gaertner freundlicher.md
 $RV/@/@!Ticket/2026-11-24-0905 Kernel.md
-$RV/@/@!Ticket/2026-11-24-0906 Ein sehr langer Titel fuer einen Wunsch an den Memo-Skill.md
-$RV/@/@!Improve/2026-11-16-1200 Alter Ordner.md"
-   assert_eq "$(A "$V/PA" --paths)" "$ALL" "--paths: six absolute paths, unshortened, order of the report, old folder last (FL106, FL107)"
-   assert_eq "$(A "$V/PA" skill-memo --paths)" "$(printf '%s\n' "$ALL" | /usr/bin/grep -E 'Memo|Alter')" "--paths with a package: four paths (FL108)"
+$RV/@/@!Ticket/2026-11-24-0906 Ein sehr langer Titel fuer einen Wunsch an den Memo-Skill.md"
+   assert_eq "$(A "$V/PA" --paths)" "$ALL" "--paths: five absolute paths, unshortened, order of the report (FL106, FL107)"
+   assert_eq "$(A "$V/PA" skill-memo --paths)" "$(printf '%s\n' "$ALL" | /usr/bin/grep -E 'Memo')" "--paths with a package: three paths (FL108)"
    assert_eq "$(A "$V/PA" --paths skill-memo)" "$(A "$V/PA" skill-memo --paths)" "--paths before the package works the same"
    assert_eq "$(A "$V/PA" --type improvement --paths)" "$ALL" "--paths with --type (FL108)"
    assert_eq "$(A "$V/PA" assistant-astronom --paths)" "" "--paths without open tickets: empty (FL107)"
@@ -93,7 +91,7 @@ $RV/@/@!Improve/2026-11-16-1200 Alter Ordner.md"
    while IFS= read -r P; do [ -f "$P" ] || fail "--paths: no file $P"; done <<< "$ALL"
    ok
    assert_contains "$(A "$V/PA" a b --paths)" "usage: aibos --ticket [<package>] [--type <type>] [--paths]" "usage names --paths"
-   assert_contains "$(A "$V/PA")" "Result: 6 open tickets" "the report without --paths is unchanged"
+   assert_contains "$(A "$V/PA")" "Result: 5 open tickets" "the report without --paths is unchanged"
    assert_contains "$(A "$V/PA")" "- note: full paths: aibos --ticket [<package>] --paths" "B70: a shortened name: the note names --paths (F423)"
    assert_not_contains "$(A "$V/PA" assistant-gaertner)" "full paths" "B70: no shortened name: no note"
 
@@ -117,7 +115,7 @@ $RV/@/@!Improve/2026-11-16-1200 Alter Ordner.md"
 #===============================================================================
 
    SESS() { printf '{"session_id":"s-%s","hook_event_name":"SessionStart","source":"%s","cwd":"%s"}' "$2" "$2" "$1" | (cd "$SANDBOX" && "$SRC/bin/aibos" --context --session 2>&1); }
-   LINE="AIBOS-TICKET: open tickets for this session: 4 for skill-memo, in the mailbox $(cd "$V" && pwd -P)/@/@!Ticket/ (until 0.8 also $(cd "$V" && pwd -P)/@/@!Improve/). List them with $HOME/.aibos/bin/aibos --ticket [<package>] when they matter for the work, and read them by the paths from $HOME/.aibos/bin/aibos --ticket [<package>] --paths."
+   LINE="AIBOS-TICKET: open tickets for this session: 3 for skill-memo, in the mailbox $(cd "$V" && pwd -P)/@/@!Ticket/. List them with $HOME/.aibos/bin/aibos --ticket [<package>] when they matter for the work, and read them by the paths from $HOME/.aibos/bin/aibos --ticket [<package>] --paths."
    mk "$V/PA/.gitignore" $'.DS_Store\n'
    for SRCE in startup resume clear compact; do
       assert_contains "$(SESS "$V/PA" "$SRCE")" "$LINE" "PA, source $SRCE: tickets for skill-memo (lock.yaml)"
@@ -127,7 +125,7 @@ $RV/@/@!Improve/2026-11-16-1200 Alter Ordner.md"
    assert_not_contains "$OUT" "for aibos" "tickets to the kernel do not count (FL65)"
    mk "$V/PA/.aibos/config.yaml" $'assistant: gaertner\n'
    mk "$V/PA/@/@!Assistant/gaertner/ASSISTANT.md" $'---\nname: gaertner\ntitle: Gärtner\nversion: 0.1.0\ndescription: Gärtner\n---\n\nNur Äpfel.\n'
-   assert_contains "$(SESS "$V/PA" startup)" "open tickets for this session: 1 for assistant-gaertner, 4 for skill-memo, in the mailbox" "local blueprint gaertner counts as assistant-gaertner"
+   assert_contains "$(SESS "$V/PA" startup)" "open tickets for this session: 1 for assistant-gaertner, 3 for skill-memo, in the mailbox" "local blueprint gaertner counts as assistant-gaertner"
    rm -r "$V/PA/@/@!Assistant" "$V/PA/.aibos/config.yaml"
    mk "$V/PB/@/.gitkeep" ""
    assert_not_contains "$(SESS "$V/PB" startup)" "AIBOS-TICKET" "PB without lock.yaml and assistant: no line (tickets to aibos do not count, FL65)"

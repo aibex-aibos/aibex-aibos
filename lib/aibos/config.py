@@ -245,7 +245,7 @@ class Config:
         self.files = []                             # chain files, nearest first
         self.warnings = []
         self.packages = {}                          # config.yaml -> packages: of that file
-        self.alt = None                             # aios: in <vault>/.aios/config.yaml until 0.8 (F270, F272)
+        self.alt = None                             # Altbindung aios: in .aios/config.yaml, only reported (FL137)
         self.hub_entries = []                       # (config.yaml, level, hubs:) vault first
 
     @property
@@ -361,17 +361,10 @@ def load(path="."):
         if d == home:                               # ~/.aibos/config.yaml is the home level
             continue
         f = d / ".aibos" / "config.yaml"
-        old = d / legacy.OLD_DIR / "config.yaml"
-        if not f.is_file() and d == dirs[-1] and old.is_file():     # vault root of AIOS (F270)
-            cfg.files.append(old)
-            try:
-                data = read(old)
-            except (ConfigError, UnicodeDecodeError) as e:
-                cfg.warnings.append(f"{e}; file ignored")
-                data = {}
-            if data.get(legacy.OLD_KEY):
-                cfg.alt, cfg.source["alt"] = str(data[legacy.OLD_KEY]), old
-            cfg.take(old, "vault", {k: v for k, v in data.items() if k == "legacy"})
+        if not f.is_file() and d == dirs[-1]:      # Altbindung: only for the message (spec 02; FL137)
+            alt = legacy.alt_binding(d)
+            if alt:
+                cfg.alt, cfg.source["alt"] = alt, d / legacy.OLD_DIR / "config.yaml"
             continue
         if f.is_file():
             level = "vault" if d == dirs[-1] else "project"     # a worktree may replace the root

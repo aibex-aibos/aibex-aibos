@@ -1,8 +1,8 @@
 """Tickets in the mailbox <vault-root>/@/@!Ticket/ (spec 06, Tickets; V0.7, memos 74, 75, 76).
 
 A ticket is a Markdown file with front matter: type, package, version, date, author, project, optional
-element and status. A ticket without status is open. AIBOS only reads the mailbox (P6). Until 0.8
-the folder of AIBOS 0.7.0, <vault-root>/@/@!Improve/, is read as well (F393).
+element and status. A ticket without status is open. AIBOS only reads the mailbox (P6). The folder of AIBOS 0.7.0,
+@/@!Improve/, is no longer read since 0.8 (spec 04, Umstieg auf v0.8; F471).
 """
 
 from __future__ import annotations
@@ -16,9 +16,7 @@ from pathlib import Path
 from . import config, paths, semver, ui
 
 FOLDER = "@!Ticket"                                 # spec 06, Tickets
-OLD_FOLDER = "@!Improve"                            # AIBOS 0.7.0, read until 0.8 (F393)
 WIDTH = 45                                          # column File, shortened with …
-OLD_NOTE = "note: @/@!Improve/ is the folder of AIBOS 0.7.0; move its files to @/@!Ticket/"
 PATHS_NOTE = "note: full paths: aibos --ticket [<package>] --paths"   # B70, F423: where the full names are
 
 
@@ -26,7 +24,7 @@ PATHS_NOTE = "note: full paths: aibos --ticket [<package>] --paths"   # B70, F42
 class Ticket:
     file: Path
     data: dict = field(default_factory=dict)
-    old: bool = False                               # lies in @/@!Improve/
+    old: bool = False                               # always False since 0.8 (no @/@!Improve/)
 
     @property
     def name(self):
@@ -35,7 +33,7 @@ class Ticket:
     @property
     def shown(self):
         """Name in the column File: without .md, with the folder for the old one, at most WIDTH chars."""
-        text = (OLD_FOLDER + "/" if self.old else "") + self.name
+        text = self.name
         return text if len(text) <= WIDTH else text[:WIDTH - 1] + "…"
 
     def get(self, key):
@@ -48,13 +46,9 @@ class Ticket:
 
 
 def folders(vault):
-    """(folder, old) of the mailboxes of a vault root that exist."""
-    out = []
-    for name, old in ((FOLDER, False), (OLD_FOLDER, True)):
-        d = Path(vault) / "@" / name
-        if d.is_dir():
-            out.append((d, old))
-    return out
+    """(folder, old) of the mailbox of a vault root if it exists; old is always False since 0.8."""
+    d = Path(vault) / "@" / FOLDER
+    return [(d, False)] if d.is_dir() else []
 
 
 def front_matter(file):
@@ -182,18 +176,13 @@ def session_message(vault, packages, forwarder):
 
 
 def mailbox_text(vault, old=False):
-    """The folder of the mailbox, with the folder of AIBOS 0.7.0 while it holds tickets (B68, F412)."""
-    text = f"{Path(vault) / '@' / FOLDER}/"
-    if old:
-        text += f" (until 0.8 also {Path(vault) / '@' / OLD_FOLDER}/)"
-    return text
+    """The folder of the mailbox (B68, F412)."""
+    return f"{Path(vault) / '@' / FOLDER}/"
 
 
 def report(vault, tickets, problems, cfg, path):
     print(f"Tickets {vault.name} — {datetime.date.today().isoformat()}")
     print(f"Mailbox: {vault / '@' / FOLDER}/")       # B68 (F412): where the files are
-    if any(t.old for t in tickets) or any(old for _, old, _ in problems):
-        print(f"Mailbox until 0.8: {vault / '@' / OLD_FOLDER}/")
     print()
     with_element = any(t.get("element") for t in tickets)
     head = ["File", "Type", "Package"] + (["Element"] if with_element else []) \
@@ -215,10 +204,8 @@ def report(vault, tickets, problems, cfg, path):
             notes.append(f"- {t.name}: {n}")
     if any(t.shown.endswith("…") for t in tickets):
         notes.append(f"- {PATHS_NOTE}")
-    if any(t.old for t in tickets) or any(old for _, old, _ in problems):
-        notes.append(f"- {OLD_NOTE}")
     for f, old, why in problems:
-        notes.append(f"- {(OLD_FOLDER + '/') if old else ''}{f.stem}: not a ticket ({why}); left as it is")
+        notes.append(f"- {f.stem}: not a ticket ({why}); left as it is")
     if notes:
         print("Notes")
         print("\n".join(notes))

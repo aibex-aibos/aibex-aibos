@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import os
 import re
+import sys
 from pathlib import Path
 
-from . import aibosinit, changeover, config, install, migrate, paths, semver
+from . import aibosinit, config, install, legacy, migrate, paths, semver
 from .ui import Abort, Plan, confirm, extra, say, warn
 
 
@@ -66,6 +67,8 @@ def plan_activation(tag, p, plan, installed=True):
         if installed:                               # not when a distribution brings the kernel
             for note in distribution_notes(p, m.group(1)):
                 plan.add(note)
+    for note in old_hub_notes(p):                   # spec 04, Umstieg auf v0.8 (F471)
+        plan.add(note)
     if file.is_file() and "legacy" in config.read(file):
         plan.add(f"remove legacy: from {file} (aibos: applies)", lambda: config.drop_key(file, "legacy"))
     from .fetch import open_files                  # V0.6, memo 02: only named
@@ -94,6 +97,22 @@ def distribution_notes(root, version):
         if k and k.group(1) != version:
             notes.append(f"note: {d.name} {v.group(1) if v else '?'} wants kernel =={k.group(1)}; "
                          f"update it with aibos --install {d.name}")
+    return notes
+
+
+def old_hub_notes(root):
+    """Notes on files of the vault root that still name aibex-aios (spec 04, Umstieg auf v0.8);
+    changed by hand."""
+    notes = []
+    for rel in (".aibos/config.yaml", ".aibos/lock.yaml", ".aibos/workspace.yaml"):
+        try:
+            text = (Path(root) / rel).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        lines = [str(i) for i, line in enumerate(text.splitlines(), 1) if "aibex-aios" in line]
+        if lines:
+            notes.append(f"note: {Path(root) / rel} still names aibex-aios (line {', '.join(lines)}); "
+                         "change it to aibex-aibos by hand")
     return notes
 
 
@@ -221,18 +240,11 @@ def activate(version, path=None):
     if not config.VERSION.match(tag):
         raise Abort(f"{version} is not a version (v<MAJOR.MINOR.PATCH>)")
     p = target(path)
-    known = install.installations()
-    if config.vault_root(p) == p and tag in known and known[tag][0].is_dir():
-        migrate.precheck07(p, changeover.projects(p), tag[1:])   # packages for 0.7 first (B52)
-        steps = changeover.plan(p, tag[1:])         # own plan first: the next one sees .aibos/ (FL32)
-        if steps:
-            first = Plan()
-            for text, action in steps:
-                first.add(text, action)
-            first.add("then: the plan of the activation")
-            say(f"=> changeover of {p} from AIbex AIOS to AIbex AIBOS (spec 04, Umstieg auf v0.7)")
-            if not confirm(first, "change over?", "changeover cancelled"):
-                return 1
+    if config.vault_root(p) == p:
+        alt = legacy.alt_binding(p)                 # Altbindung: rebind with v0.7.3 first (FL137)
+        if alt:
+            print(legacy.alt_message(p, alt), file=sys.stderr)   # wording of spec 04 (FL137)
+            return 1
     plan = Plan()
     bound = plan_activation(tag, p, plan)
     registers = config.is_aibos(tag[1:]) and plan_registration(p, plan)

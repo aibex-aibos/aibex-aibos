@@ -361,13 +361,13 @@ print(w.same_repo('git@github.com:o/r.git', 'https://github.com/o/r'),
       w.same_repo('https://github.com/aibex-aios/r', 'git@github.com:aibex-aibos/r.git'),
       w.same_repo('git@github.com:o/r', 'https://github.com/o/s'),
       w.same_repo('git@gitlab.com:o/r', 'https://github.com/o/r'))")"
-   assert_eq "$OUT" "True True True False False" "B40: the same repo in another form or organisation (F264)"
+   assert_eq "$OUT" "True True False False False" "B40: the same repo in another form; aibex-aios is no longer aibex-aibos (F471)"
    G40="$SANDBOX/b40"; mkdir -p "$G40/P-Sechs/@"; git -C "$G40/P-Sechs" init -q -b main
    git -C "$G40/P-Sechs" remote add origin git@github.com:aibex-aibos/N-P-Sechs.git
    OUT="$(PYTHONPATH="$SRC/lib" python3 -c "
 from pathlib import Path
 from aibos import workspace as w
-e, h = w.scan(Path('$G40'), {'gh': 'https://github.com/aibex-aios'}, set(), set())
+e, h = w.scan(Path('$G40'), {'gh': 'https://github.com/aibex-aibos/'}, set(), set())
 print(e)")"
    assert_contains "$OUT" "'remote': 'gh'" "B40: step 5 takes remote: for the same base in another form"
    repo p-drei @/README.md; git clone -q "file://$RM/p-drei" "$N/P-Drei"; printf '/P-Drei/\n' >> "$N/.gitignore"

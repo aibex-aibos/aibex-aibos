@@ -117,7 +117,7 @@ def workers(cwd):
     out = []
     for prog, pkgs in sorted(_programs().items()):
         fwd = paths.user_dir() / "bin" / prog
-        if prog in ("aibos", "aios") or not fwd.is_file():
+        if prog == "aibos" or not fwd.is_file():
             continue
         try:
             if WORKER_MARK not in fwd.read_text(encoding="utf-8", errors="replace")[:400]:
@@ -242,7 +242,7 @@ def doc_dir(cwd):
 
 
 def mailboxes(cwd):
-    """R2 (v0.7.1): @/@!Ticket/ and until 0.8 @/@!Improve/ of the vault of cwd (spec 06, Tickets)."""
+    """R2 (v0.7.1): @/@!Ticket/ of the vault of cwd (spec 06, Tickets)."""
     from . import ticket
     vault = config.load(cwd).vault
     return ticket.folders(vault) if vault else []
