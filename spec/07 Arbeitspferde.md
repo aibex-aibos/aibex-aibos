@@ -6,7 +6,7 @@ status: Spec
 tags: [spec, aibos, v0.7, arbeitspferde]
 number: 07
 related:
-  - "Spec 01 AIbex AIBOS v0.7 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
   - "Spec 03 Skills und Assistenten"
   - "Spec 04 Installation und Konfiguration"
   - "Spec 06 Pakete und Workspaces"

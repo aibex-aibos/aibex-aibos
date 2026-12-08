@@ -1,12 +1,12 @@
 ---
 title: "Skills und Assistenten"
-date: 2026-11-24
+date: 2026-12-08
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.7, skills, assistenten]
+status: Entwurf
+tags: [spec, aibos, v0.8, skills, assistenten]
 number: 03
 related:
-  - "Spec 01 AIbex AIBOS v0.7 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 04 Installation und Konfiguration"
   - "Spec 05 Projekte"
@@ -20,6 +20,7 @@ related:
   - "Memos 12, 23, 25–30 (AA-AIbex-AIOS, @Memo/V0.6)"
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 77, 78 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Mods in /aibos-package"
+  - "Memos 15–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Sync im Hintergrund mit stehendem Ja"
 ---
 
 # Skills und Assistenten
@@ -144,7 +145,7 @@ Skills und Assistenten kommen als **Pakete** in ein Projekt: Ein Paket wird vom 
 
 **Mods** (ab v0.7.1; V0.7, Memo 78: F402): „installiere den Mod …“ bzw. „deinstalliere den Mod …“ führt `/aibos-package` über `aibos --mod install` bzw. `aibos --mod uninstall` aus (Spec 06, *Mods*), mit Plan und Ja wie oben. Es sagt dazu, dass die Mod für alle Sessions des Rechners wirkt und nach `/reload-plugins` oder im nächsten Chat erscheint. „Installiere“ allein bei einem Paket `mod-…` heißt anmelden, nicht nur holen; „entferne“ meldet zuerst ab und entfernt dann mit `aibos --fetch --remove`. „Welche Mods gibt es?“ beantwortet es mit `aibos --mod` und `aibos --library mod-`.
 
-**Pakete der Grundausstattung** (für v0.7 je eine Minor-Version mit `requires.aibos: ">=0.7,<0.8"`; V0.7, Memo 10: F283, F284; die Versionen in der Tabelle sind die von v0.6):
+**Pakete der Grundausstattung** (für v0.7 je eine Minor-Version mit `requires.aibos: ">=0.7,<0.8"`, V0.7, Memo 10: F283, F284; für v0.8 je eine Patch-Version mit der Obergrenze `<1.0`, V0.8, Memo 12: F469, F470; die Versionen in der Tabelle sind die von v0.6):
 
 | Paket | Hub | Typ | Version | Inhalt |
 |---|---|---|---|---|
@@ -171,6 +172,18 @@ Die drei Handgriffe eines Workspace (Spec 06, *Workspaces*) und das Zurückholen
 | `/aibos-restore …` | `aibos --workspace history …`, `aibos --workspace restore …` | Sätze wie „hol die gelöschte Datei … zurück", „zeig frühere Fassungen von …", „setz das Projekt auf den Stand von gestern zurück": erst `history` zeigen, die gewählte Fassung nennen, dann `restore` mit Plan und Rückfrage |
 
 **Ablauf:** den Befehl mit `--plan` ausführen, ohne Ausnahme auch beim ganzen Workspace und nach einem Wunsch wie „sync" oder „push" (V0.6, Memos 216, 217: R34); den Plan zeigen; bei `/aibos-sync` dazu die ausgehenden Commits je Repo und die Commits, die nicht aus der laufenden Session stammen, mit einer eigenen Frage nennen (Regel *Weiter*); einmal fragen; nach Ja mit `--yes` ausführen und das Ergebnis kurz melden, mit den Hinweisen (Repos ohne Remote mit dem vorgeschlagenen Befehl, angehaltene Repos mit Grund). Bei `sync: auto` bietet Claude `/aibos-sync` für das Projekt nach jedem Commit an (V0.6, Memo 203: B33) (Spec 02, *Regel des Workspace*).
+
+**Im Hintergrund (ab v0.8):** Bei `sync: auto-push` (stehendes Ja, Spec 06, *Schlüssel `sync:`*) startet Claude `/aibos-sync` nach einem eigenen Commit ohne Angebot, höchstens einmal je Fragepaket bzw. Phase, für die Vault-Root (V0.8, Memo 16: F475, F476, F478). Der Skill läuft dann als **Subagent im Hintergrund**; der Chat geht weiter:
+
+| # | Schritt |
+|---|---|
+| 1 | Die Hauptsession übergibt dem Subagenten den Pfad, den absoluten Pfad des Weiterleiters und die Kennungen der Commits, die sie in dieser Session selbst gemacht hat |
+| 2 | Der Subagent führt `aibos --workspace sync <pfad> --plan` aus |
+| 3 | Er prüft den Plan: Jeder ausgehende Commit muss unter den übergebenen Kennungen sein; der Plan darf weder `LARGE DELETION` noch einen Konflikt noch ein Geheimnis nennen |
+| 4 | Ist alles erfüllt, führt er `aibos --workspace sync <pfad> --yes` aus und meldet das Ergebnis in einem Satz |
+| 5 | Sonst führt er nichts aus und meldet den Grund; die Hauptsession stellt die Frage wie im *Ablauf* oben |
+
+Ohne Subagenten im Host (oder headless) läuft derselbe Ablauf im Vordergrund. Den Schlüssel setzt Claude nie selbst, nur nach Ja des Users mit `aibos --workspace sync --auto-push on` und Plan (V0.8, Memo 16: FL131). Probe: Ein Subagent darf den Plan ohne Rückfrage des Hosts ausführen (V0.8, Memo 18: P24).
 
 ## Distributionen — `/aibos-distribution`
 

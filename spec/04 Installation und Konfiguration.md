@@ -1,12 +1,12 @@
 ---
 title: "Installation und Konfiguration"
-date: 2026-11-29
+date: 2026-12-08
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.7, installation, konfiguration]
+status: Entwurf
+tags: [spec, aibos, v0.8, installation, konfiguration]
 number: 04
 related:
-  - "Spec 01 AIbex AIBOS v0.7 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 03 Skills und Assistenten"
   - "Spec 05 Projekte"
@@ -25,11 +25,12 @@ related:
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Tickets, W4"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, models/, AIBOS_PRERELEASE"
+  - "Memos 04, 10, 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, --prune, Umstieg auf v0.8, sync: auto-push"
 ---
 
 # Installation und Konfiguration
 
-Diese Spec regelt, welche Dateien AIBOS v0.7 wo anlegt, ihre Formate, die Konfiguration mit Übertrumpfung, die Weiterleiter, das CLI `aibos` und den Umstieg von v0.6 (bis v0.6.6 AIbex AIOS mit `aios`, `~/.aios`, `.aios/`). Plattformen: macOS und Linux.
+Diese Spec regelt, welche Dateien AIBOS v0.8 wo anlegt, ihre Formate, die Konfiguration mit Übertrumpfung, die Weiterleiter, das CLI `aibos` und den Umstieg von v0.7 (*Umstieg auf v0.8*). Plattformen: macOS und Linux.
 
 AIBOS schreibt nur in drei Bereiche (Spec 01, Grundregel 11, I13): a) `~/.aibos`, b) das Innere von Vaults, c) die eigenen Hook-Einträge in `~/.claude/settings.json`. Nach `/opt/aibos` installiert es nur mit `aibos --install --system` (V0.6, Memo 14, K4).
 
@@ -77,13 +78,12 @@ Installationen aus früheren Versionen unter `/opt/aibos/` bleiben gültig; die 
 ### Benutzer — `~`
 
 ```
-~/.aios -> ~/.aibos                  Verweis für den Übergang bis 0.8 (*Umstieg auf v0.7*)
 ~/.aibos/
 ├── bin/aibos                        Weiterleiter des Kernels
-├── bin/aios -> aibos                Alias für den Übergang bis 0.8
 ├── bin/<programm>                  Weiterleiter der Arbeitspferde (Spec 07)
 ├── config.yaml                     Voreinstellungen
 ├── installations.yaml              Installationen unter ~/.aibos und eigene Einträge (z. B. Entwicklungsstand)
+├── workspaces.yaml                 Workspace-Liste, ab v0.8 (*`aibos --workspaces`*)
 ├── repo                            Pfad des Klons, aus dem zuletzt installiert wurde (darf außerhalb von ~/.aibos liegen)
 ├── versions/v<version>/            Installationen des Kernels (Standard)
 ├── workers/, workers.yaml          Installationen der Arbeitspferde (Standard, Spec 07)
@@ -101,7 +101,7 @@ Installationen aus früheren Versionen unter `/opt/aibos/` bleiben gültig; die 
 | Pfad | angelegt von | entfernt von |
 |---|---|---|
 | `~/.aibos/bin/aibos` | erstes `aibos --install` | `aibos --uninstall` |
-| Verweis `~/.aios`, Alias `~/.aibos/bin/aios` | erstes `aibos --install` von v0.7 (*Umstieg auf v0.7*) | `aibos --uninstall`; ab 0.8 der Umstieg |
+| `~/.aibos/workspaces.yaml` | erster Eintrag (`aibos --activate`, `--workspace attach`, `--workspaces add`, `--scan`) | nie; Einträge mit `--workspaces remove`, `--prune`, `aibos --deactivate`, `--workspace detach` (*`aibos --workspaces`*) |
 | `~/.aibos/bin/<programm>` | erstes setup eines Arbeitspferds mit diesem Programm | remove der letzten Version (Spec 07) |
 | `~/.aibos/config.yaml` | erstes `aibos --install` (nur wenn fehlend) | nie |
 | `~/.aibos/models/<paket>/` | das Programm eines Arbeitspferds, wenn es Modelle lädt (ab v0.7.3) | nie durch AIBOS; der Plan beim Entfernen nennt den Ordner (Spec 07) |
@@ -202,7 +202,7 @@ hosts: [claude-code]
 | `assistant` | Vault, Projekt | `<name>`, `none` oder `inherit` | Zuordnung des Assistenten (Spec 03, *Zuordnung*); fehlt der Schlüssel, gilt `inherit` |
 | `hosts` | alle Ebenen | Liste | in v0.7 nur `claude-code` |
 | `hubs` | Home, Vault-Root | Liste von Namen bzw. `name: url` | Hub-Liste in Suchreihenfolge; die Vault-Root vor Home, bei gleichem Namen gilt die Vault-Root; ohne Eintrag `[aibex-aibos]` (Spec 06, *Hub-Liste*) |
-| `sync` | Vault-Root | `auto`, `manual`, `off` | Abgleich des Workspace mit den Remotes (Spec 06, *Schlüssel `sync:`*); Standard `auto` mit `workspace.yaml`, sonst `off`; in einem Cloud-Ordner (Cloud-Drive) gilt immer `off`, auf einem Netz-Drive wird `off` empfohlen (V0.6, Memos 174, 224; Spec 06, *Arten der Führung*) |
+| `sync` | Vault-Root | `auto-push` (ab v0.8), `auto`, `manual`, `off` | Abgleich des Workspace mit den Remotes (Spec 06, *Schlüssel `sync:`*); Standard `auto` mit `workspace.yaml`, sonst `off`; `auto-push` setzt nur der User (`aibos --workspace sync --auto-push on`); in einem Cloud-Ordner (Cloud-Drive) gilt immer `off`, auf einem Netz-Drive wird `off` empfohlen (V0.6, Memos 174, 224; Spec 06, *Arten der Führung*) |
 | `inline_limit` | Home | Zeichenzahl | Grenze für die Inline-Ladung von Master-Kontext und Assistent, Standard 9000 |
 
 `aibos`, `legacy` und `assistant` in `~/.aibos/config.yaml` sind nicht erlaubt: Die Voreinstellung des Rechners darf keinen Vault binden (Grundregel 6) und keinen Assistenten festlegen (Grundregel 8). Unbekannte Schlüssel, Schlüssel auf einer Ebene, auf der sie nicht erlaubt sind, ein `aibos`-Wert, der keine Version ist, und ein `assistant`-Wert, der kein gültiger Name ist, werden mit Warnung ignoriert.
@@ -364,19 +364,19 @@ Alle festen Orte lassen sich über Umgebungsvariablen umlenken, damit Tests in e
 
 Tests rufen damit nie das echte `sudo` auf und greifen nie auf das Netzwerk zu.
 
-**Übergang bis 0.8:** Fehlt eine Variable `AIBOS_<name>`, liest AIBOS `AIOS_<name>` und gibt einmal je Aufruf auf stderr aus: `note: AIOS_<name> is read as AIBOS_<name> until AIBOS 0.8` (V0.7, Memo 04: F268). Variablen, die AIBOS an Pakete weitergibt (`AIBOS_WORKER_DIR`, `AIBOS_DATA`, `AIBOS_PACKAGE`, `AIBOS_PROJECT`, `AIBOS_GUI`; Spec 06, 07), setzt es unter beiden Namen (V0.7, Memo 13: FL4). `AIBOS_MODELS_DIR` (ab v0.7.3, Spec 07) gibt es nur unter dem neuen Namen, `AIBOS_PRERELEASE` hat keinen alten (FL120).
+**Ende des Übergangs (v0.8):** AIBOS liest keine Variablen `AIOS_<name>` mehr und setzt Variablen für Pakete (`AIBOS_WORKER_DIR`, `AIBOS_DATA`, `AIBOS_PACKAGE`, `AIBOS_PROJECT`, `AIBOS_GUI`, `AIBOS_MODELS_DIR`; Spec 06, 07) nur unter diesem Namen (V0.8, Memo 13: F471). Bis v0.7.3 las AIBOS `AIOS_<name>` als Ausweich und setzte beide Namen (V0.7, Memos 04, 13: F268, FL4).
 
 Weiterleiter und `aibos` verwenden ausschließlich diese Variablen, nie fest verdrahtete Pfade.
 
 ## Weiterleiter
 
-`~/.aibos/bin/aibos` enthält keine Logik außer der Wahl der Version; `aibos --install` legt es aus `templates/forwarder` an, dazu `~/.aibos/bin/aios` als Verweis darauf (Alias bis 0.8; V0.7, Memo 04: F268). Er bedient Vaults mit Bindung `aibos:` (ab 0.7) und mit Altbindung `aios:` (0.6.x) mit dem Kernel ihrer Version; die Kernel 0.6.x finden ihre Orte über den Verweis `~/.aios` (V0.7, Memos 11, 13: P19, FL6). Ein `~/bin/aios` früherer Versionen bleibt als Altbestand stehen; Hooks und Hüllen rufen nur `~/.aibos/bin/aibos` auf. `aibos --install` erkennt einen Weiterleiter an seiner Kopfzeile (`# forwarder: ~/.aios/bin/aios` bis 0.4.3, `# forwarder: ~/.aibos/bin/aibos` ab 0.5.0). Die Weiterleiter der Arbeitspferde unter `~/.aibos/bin/` regelt Spec 07.
+`~/.aibos/bin/aibos` enthält keine Logik außer der Wahl der Version; `aibos --install` legt es aus `templates/forwarder` an. Er bedient Vaults mit Bindung `aibos:` mit dem Kernel ihrer Version. Den Alias `~/.aibos/bin/aios` und die Altbindung `aios:` (0.6.x) bediente er bis v0.7.3; ab v0.8 gibt es beides nicht mehr (*Umstieg auf v0.8*; V0.8, Memo 13: F471). Ein `~/bin/aios` früherer Versionen bleibt als Altbestand stehen; Hooks und Hüllen rufen nur `~/.aibos/bin/aibos` auf. `aibos --install` erkennt einen Weiterleiter an seiner Kopfzeile (`# forwarder: ~/.aios/bin/aios` bis 0.4.3, `# forwarder: ~/.aibos/bin/aibos` ab 0.5.0). Die Weiterleiter der Arbeitspferde unter `~/.aibos/bin/` regelt Spec 07.
 
-1. Ist `AIBOS_HOME` gesetzt (sonst `AIOS_HOME`): `$AIBOS_HOME/bin/aibos` aufrufen.
+1. Ist `AIBOS_HOME` gesetzt: `$AIBOS_HOME/bin/aibos` aufrufen.
 2. `aibos --activate v<version> …`: Ist diese Version installiert, wird sie aufgerufen, unabhängig davon, an welche Version `cwd` gebunden ist; so aktiviert immer die genannte Version (V0.3, Memo 54, A1). Ist sie nicht installiert, gilt die übliche Wahl, und die gewählte Version meldet die fehlende Installation.
-3. `aibos --install distribution-…` (auch mit Hub-Präfix), `aibos --remove-version …` und `aibos --vaults`: die höchste installierte Version, unabhängig von `cwd`; nur die neueste Version kennt alle Vaults (V0.6, Memos 137, 138: B21).
-4. Sonst vom physischen `cwd` (`pwd -P`) aufwärts die Vault-Root suchen (gibt es `cwd` nicht mehr, siehe *CLI `aibos`*, ohne gültiges Arbeitsverzeichnis; H34); bei `aibos --workspace <befehl> <pfad>` statt vom `cwd` vom Ordner `<pfad>` (bei einer Datei, die es nicht gibt, von ihrem Ordner; V0.6, Memo 208: H37). Dort in `.aibos/config.yaml` die Zeilen `aibos: <version>` und `legacy: ai-brain` lesen; fehlt `.aibos/config.yaml`, in `.aios/config.yaml` die Zeilen `aios: <version>` (Altbindung) und `legacy: ai-brain`. Andere `config.yaml` zählen nicht (Spec 01, I14). Außerhalb eines Vaults wird nicht gesucht, und `~/.aibos/config.yaml` zählt nie, auch wenn `~` in einem Vault liegt.
-5. Bindung gefunden: `v<version>` in `~/.aibos/installations.yaml`, danach in `/opt/aibos/installations.yaml` nachschlagen und `<pfad>/bin/aibos` (bei 0.6.x `<pfad>/bin/aios`) mit allen Argumenten aufrufen. Nicht installiert: bei `aibos --context …` nichts ausgeben (`--id`: `mode=none`) und den Fehler ins Log schreiben (Spec 02), sonst Fehler mit Hinweis auf `aibos --install v<version>`. Eine Altbindung `aios:` unter 0.6.0 behandelt der Weiterleiter wie keine Bindung (V0.7, Memo 16: FL9); `aibos:` gibt es erst ab v0.7, deshalb gilt dort keine Untergrenze.
+3. `aibos --install distribution-…` (auch mit Hub-Präfix), `aibos --remove-version …`, `aibos --vaults` und `aibos --workspaces`: die höchste installierte Version, unabhängig von `cwd`; nur die neueste Version kennt alle Vaults (V0.6, Memos 137, 138: B21).
+4. Sonst vom physischen `cwd` (`pwd -P`) aufwärts die Vault-Root suchen (gibt es `cwd` nicht mehr, siehe *CLI `aibos`*, ohne gültiges Arbeitsverzeichnis; H34); bei `aibos --workspace <befehl> <pfad>` statt vom `cwd` vom Ordner `<pfad>` (bei einer Datei, die es nicht gibt, von ihrem Ordner; V0.6, Memo 208: H37). Dort in `.aibos/config.yaml` die Zeilen `aibos: <version>` und `legacy: ai-brain` lesen; `.aios/config.yaml` liest der Weiterleiter ab v0.8 nicht mehr. Andere `config.yaml` zählen nicht (Spec 01, I14). Außerhalb eines Vaults wird nicht gesucht, und `~/.aibos/config.yaml` zählt nie, auch wenn `~` in einem Vault liegt.
+5. Bindung gefunden: `v<version>` in `~/.aibos/installations.yaml`, danach in `/opt/aibos/installations.yaml` nachschlagen und `<pfad>/bin/aibos` mit allen Argumenten aufrufen. Nicht installiert: bei `aibos --context …` nichts ausgeben (`--id`: `mode=none`) und den Fehler ins Log schreiben (Spec 02), sonst Fehler mit Hinweis auf `aibos --install v<version>`. `aibos:` gibt es erst ab v0.7, deshalb gilt dort keine Untergrenze.
 6. Keine Bindung:
    - `aibos --context …` mit `legacy: ai-brain`: **Legacy-Modus**, d. h. `ai-brain` mit den Argumenten nach `--context` aufrufen, falls vorhanden (`--session`, `--advise`, `--load`, `--context`; `--permit` gibt nichts aus); sonst nichts ausgeben. Ausnahme `--id`: Ausgabe von `ai-brain --id` mit angehängtem `mode=legacy` (Spec 02). Nur die Gruppe `--context` ruft `ai-brain` auf (V0.5, Memo 03).
    - `aibos --context …` ohne Markierung (Vault ohne Bindung, außerhalb eines Vaults): nichts ausgeben; `--id` meldet `mode=none` (Spec 02).
@@ -400,14 +400,15 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 |---|---|
 | `aibos -?`, `--help`, `--version` | Hilfe bzw. Version des laufenden Programms |
 | `aibos --prepare [--dev]` | Altbestand: Rechner nach v0.5 vorbereiten; wird von keinem Befehl und keiner Anleitung mehr verwendet |
-| `aibos --install [v<version>] [--system]` | Version installieren, nach `~/.aibos/versions/` bzw. mit `--system` nach `/opt/aibos/`; beim ersten Install von v0.7 mit dem Umstieg (*Umstieg auf v0.7*) |
+| `aibos --install [v<version>] [--system]` | Version installieren, nach `~/.aibos/versions/` bzw. mit `--system` nach `/opt/aibos/`; beim ersten Install von v0.8 mit dem Umstieg (*Umstieg auf v0.8*) |
 | `aibos --install distribution-<name>[<bereich>] [<vault>] [--from <repo>]` | Distribution installieren bzw. aktualisieren: Kernel, Arbeitspferde, Pakete im Vault (Spec 06, *Distributionen*) |
 | `aibos --context [--list \| --id \| --load <pfad> \| --assistant <name> \| --assistants \| --assignment \| --session \| --advise \| --permit]` | Master-Kontext und Assistenten lesen, für Hooks und lesende Skills; Freigabe für den Hook `PreToolUse` (Spec 02) |
 | `aibos --activate v<version> [<vault-root>]` | Vault an eine Version binden, nur an der Vault-Root |
 | `aibos --deactivate [<vault-root>]` | Bindung lösen |
 | `aibos --config [<pfad>]` | wirksame Konfiguration mit der Herkunft je Schlüssel, nur lesend |
 | `aibos --versions` | installierte Versionen und ihre Orte |
-| `aibos --vaults` | gefundene Vaults mit Art, Bindung und Quelle, nur lesend (*`aibos --vaults`*) |
+| `aibos --vaults [--prune]` | gefundene Vaults mit Art, Bindung und Quelle, nur lesend; mit `--prune` Merker fehlender Vaults entfernen (*`aibos --vaults`*) |
+| `aibos --workspaces [add <pfad> \| remove <pfad> \| --scan \| --prune] [--json]` | Workspace-Liste zeigen bzw. pflegen (*`aibos --workspaces`*; ab v0.8) |
 | `aibos --remove-version v<version>` | Installation entfernen |
 | `aibos --uninstall` | Benutzereinrichtung entfernen |
 | `aibos --register [<pfad>]` | Hüllen der Kernel-Skills und Projekt-Skills registrieren, mit Vorschau (Spec 03) |
@@ -416,8 +417,8 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 | `aibos --fetch --upgrade [<paket>] [--to <projekt>]`, `--remove <paket>` | Pakete aktualisieren bzw. entfernen (Spec 06) |
 | `aibos --deploy <paket> --only <element>… \| --all [--to <projekt>]`, `aibos --deploy [--to <projekt>]` | Elemente eines geholten Pakets ausrollen bzw. zeigen (Spec 06) |
 | `aibos --library [<suchwort> \| <paket>]` | Pakete der Hub-Liste suchen bzw. Versionen eines Pakets (Spec 06) |
-| `aibos --hubs [add <name> [<url>] \| remove <name>] [--vault]` | Hub-Liste zeigen bzw. ändern (Spec 06) |
-| `aibos --workspace attach <repo> [<vault-ordner>] \| attach <pfad> \| sync [<pfad>] [--group <g> \| --only] \| detach [<pfad>] \| remove <pfad> \| history <pfad> [--deleted] \| restore <pfad> [--at <zeit>] \| status [<pfad>] \| freeze [<pfad>]` | Workspace anbinden, synchronisieren, lösen bzw. Teilbaum zurückholen und auslagern, Projekt entfernen, frühere Fassungen zeigen und zurückholen, prüfen, einfrieren (Spec 06) |
+| `aibos --hubs [add <name> [<url>] \| remove <name>] [--vault] [--json]` | Hub-Liste zeigen bzw. ändern; `--json` beim Zeigen ab v0.8 (Spec 06, *Hub-Liste*) |
+| `aibos --workspace attach <repo> [<vault-ordner>] \| attach <pfad> \| sync [<pfad>] [--group <g> \| --only] \| sync [<pfad>] --auto-push on\|off \| detach [<pfad>] \| remove <pfad> \| history <pfad> [--deleted] \| restore <pfad> [--at <zeit>] \| status [<pfad>] \| freeze [<pfad>]` | Workspace anbinden, synchronisieren, lösen bzw. Teilbaum zurückholen und auslagern, Projekt entfernen, frühere Fassungen zeigen und zurückholen, prüfen, einfrieren (Spec 06) |
 | `aibos --contribute <datei>… --to <paket> [--message <text>]` | Rückfluss als Pull Request (Spec 06) |
 | `aibos --run <befehl> [argumente]` | ausgerollter Befehl eines Pakets (Spec 06) |
 | `aibos --worker [<paket> setup] [--to <projekt>]` | Arbeitspferde zeigen (ab v0.7.3 mit der Größe der Modelle) bzw. reparieren (Spec 07) |
@@ -452,11 +453,11 @@ Aufgerufen aus einem Klon des Repos `aibex-aibos` (`./bin/aibos --install …`) 
 
 1. **Version bestimmen:** angegeben oder der höchste Tag `v<MAJOR.MINOR.PATCH>` im Repo (Vorabversionen wie `v0.3.0-rc1` nur, wenn angegeben); vorher `git fetch --tags`, sofern der Klon einen Remote hat.
 2. **Grundausstattung prüfen:** fehlt sie, meldet `aibos --install`, was fehlt und wie es zu installieren ist (z. B. auf macOS `brew install python`), und bricht ab, ohne etwas zu schreiben (V0.6, Memo 07).
-3. **Plan zeigen und fragen**; mit `--system` steht im Plan, dass `sudo` nach einem Passwort fragen kann; ohne `sudo` bricht `--system` ab, mit Hinweis auf den Standardort (V0.6, Memo 44, F49). Schritte mit eigener Frage nennt der Plan als Zeile „(then with its own question: …)"; gefragt wird nach dem Ja zum Plan (F60). Beim ersten Install von v0.7 enthält der Plan den Umstieg (*Umstieg auf v0.7*).
+3. **Plan zeigen und fragen**; mit `--system` steht im Plan, dass `sudo` nach einem Passwort fragen kann; ohne `sudo` bricht `--system` ab, mit Hinweis auf den Standardort (V0.6, Memo 44, F49). Schritte mit eigener Frage nennt der Plan als Zeile „(then with its own question: …)"; gefragt wird nach dem Ja zum Plan (F60). Beim ersten Install von v0.8 enthält der Plan den Umstieg (*Umstieg auf v0.8*).
 4. **Installieren**, falls `v<version>` noch nicht installiert ist: Stand des Tags mit `git archive` nach `~/.aibos/versions/v<version>/` (mit `--system`: `/opt/aibos/v<version>/`) übertragen (Abbildung siehe *Repo*), venv in `python/` anlegen und `pyyaml` installieren, `python -m compileall`, Dateien schreibschützen, Eintrag in `installations.yaml` desselben Orts.
-5. **Benutzer einrichten**, was fehlt: Weiterleiter nach `~/.aibos/bin/aibos` mit Alias `~/.aibos/bin/aios`; ein vorhandener wird nur durch einen neueren ersetzt. Nichts in `~/bin`; ein `~/bin/aios` früherer Versionen nennt der Plan als Altbestand und lässt es stehen. `~/.aibos/config.yaml` mit `hosts: [claude-code]`, die drei Hooks mit absolutem Pfad eintragen bzw. an ihrer Stelle ersetzen (*Hooks in `~/.claude/settings.json`*) und `ai-brain`-Hooks sichern, `~/.aibos/repo` merken.
+5. **Benutzer einrichten**, was fehlt: Weiterleiter nach `~/.aibos/bin/aibos`; ein vorhandener wird nur durch einen neueren ersetzt. Nichts in `~/bin`; ein `~/bin/aios` früherer Versionen nennt der Plan als Altbestand und lässt es stehen. `~/.aibos/config.yaml` mit `hosts: [claude-code]`, die drei Hooks mit absolutem Pfad eintragen bzw. an ihrer Stelle ersetzen (*Hooks in `~/.claude/settings.json`*) und `ai-brain`-Hooks sichern, `~/.aibos/repo` merken.
 6. **Keine globalen Hüllen:** `aibos --install` schreibt nichts nach `~/.claude/skills/`; die Hüllen der Kernel-Skills entstehen mit der Registrierung im Vault (Spec 03). Pakete holt der User mit `aibos --fetch` bzw. `/aibos-package` (Spec 06).
-7. **Bekannte Vaults** nennt der Plan mit ihrer Art (Spec 02, *Arten von Vaults*): Vaults mit Altbindung mit dem Befehl `aibos --activate v0.7.<n> <vault>`; bekannt sind die Vaults aus den Merkern der Sessions (`cwd`), aus `~/.aibos/repo` und aus den Projekten in `workers.yaml`; nur bekannte Vaults zählen (V0.6, Memo 49, F61). Aus `~/.aibos/workers.yaml` zählt jedes Projekt. `/opt/aibos/workers.yaml` ist computerweit und nennt auch Projekte anderer Benutzer; daraus zählt ein Projekt nur, wenn sein Ordner existiert und dem aktuellen Benutzer gehört (Eigentümer gleich der eigenen uid); ein fehlender oder nicht lesbarer Pfad von dort zählt nicht (V0.6, Memos 153, 154: B26, F150). Die erweiterte Suche aus *`aibos --vaults`* gilt hier nicht (V0.6, Memo 122, F93). Für die Markierung `legacy: ai-brain` bietet der Plan bekannte Vaults ohne Bindung und die `§`-Ordner daneben im selben Elternordner an.
+7. **Bekannte Vaults** nennt der Plan mit ihrer Art (Spec 02, *Arten von Vaults*): Vaults mit Altbindung mit dem Hinweis, sie zuerst mit v0.7.3 umzubinden (*Umstieg auf v0.8*); bekannt sind die Vaults aus den Merkern der Sessions (`cwd`), aus `~/.aibos/repo` und aus den Projekten in `workers.yaml`; nur bekannte Vaults zählen (V0.6, Memo 49, F61). Aus `~/.aibos/workers.yaml` zählt jedes Projekt. `/opt/aibos/workers.yaml` ist computerweit und nennt auch Projekte anderer Benutzer; daraus zählt ein Projekt nur, wenn sein Ordner existiert und dem aktuellen Benutzer gehört (Eigentümer gleich der eigenen uid); ein fehlender oder nicht lesbarer Pfad von dort zählt nicht (V0.6, Memos 153, 154: B26, F150). Die erweiterte Suche aus *`aibos --vaults`* gilt hier nicht (V0.6, Memo 122, F93). Für die Markierung `legacy: ai-brain` bietet der Plan bekannte Vaults ohne Bindung und die `§`-Ordner daneben im selben Elternordner an.
 
 Das Übertragen geschieht in ein temporäres Verzeichnis neben dem Ziel, das erst am Ende umbenannt wird; ein Abbruch hinterlässt keine halbe Installation.
 
@@ -489,10 +490,10 @@ Ziel der Arbeitspferde ist der Ort nach *Installationen* (Spec 07); der Plan nen
 | Pfad | angegeben oder `cwd` |
 | Prüfung | Pfad ist eine Vault-Root (Name beginnt mit `§`), sonst Abbruch mit Hinweis auf die Vault-Root, die gebunden werden kann (V0.6, Memo 16, F5); `v<version>` ist installiert, sonst Abbruch mit Hinweis auf `aibos --install` |
 | Vault-Root | Die Aktivierung macht sie zum Root-Projekt: Was von der Struktur eines Projekts fehlt (`@/`, `.git` mit Branch `main`, `.gitignore`), gehört in den Plan und wird nach Ja angelegt, mit erstem Commit wie bei `aibos --init` (Spec 05; V0.3, Memo 23). Die Namensregel gilt für die Vault-Root nicht |
-| Wirkung | `aibos: <version>` in `<vault-root>/.aibos/config.yaml` schreiben bzw. ersetzen; eine Markierung `legacy:` in derselben Datei wird dabei entfernt. Eine Altbindung `aios:` in `.aios/config.yaml` stellt das Umbinden auf v0.7 um (*Umstieg auf v0.7*). `.aibos/config.yaml` ist Teil des ersten Commits, sonst committet `aibos --activate` nicht |
+| Wirkung | `aibos: <version>` in `<vault-root>/.aibos/config.yaml` schreiben bzw. ersetzen; eine Markierung `legacy:` in derselben Datei wird dabei entfernt. Fehlt `.aibos/config.yaml` und steht in `.aios/config.yaml` eine Altbindung `aios:`, bricht der Befehl ohne Plan ab: `*** aibos: <vault-root> is still bound with aios: <version>; rebind it with AIBOS v0.7.3 first (aibos --activate v0.7.3 <vault-root>)` (V0.8, Memo 13: F471). `.aibos/config.yaml` ist Teil des ersten Commits, sonst committet `aibos --activate` nicht |
 | Registrierung | ab v0.6: die Hüllen der Kernel-Skills und des Alias an der Vault-Root und in allen Projekten des Vaults (Spec 03; V0.6, Memo 30, F18). Ein Unterordner, dessen Name mit `§` beginnt, ist eine eigene Vault-Root (`config.vault_root`): Er und alles darunter gehören nicht zum Vault und werden übersprungen, ob er gebunden ist oder nicht (V0.6, Memos 111, 120, H7). Der Plan nennt die Zahl der Projekte (`in N projects of …`), auch wenn der Vault schon ein A/W ist (V0.6, Memo 138, B20) |
 | Vorlage | ab v0.6.4: Fehlen einem Projekt des Vaults (mit eigenem Repo, nicht die Vault-Root) Zeilen der `.gitignore`-Vorlage, ergänzt der Plan sie, mit einem Commit nur der `.gitignore` je Projekt („AIBOS: .gitignore nach der Vorlage ergänzt"); der Plan nennt die Zahl der Projekte und die Zeilen. So bringt der Umstieg auf eine Version mit neuen Zeilen der Vorlage alle Projekte auf einmal nach (V0.6, Memos 188, 189: H28) |
-| Hüllen früherer Versionen | Hüllen `aios-*` aus v0.6 in den Projekten des Vaults ersetzt das Umbinden durch `aibos-*` (*Umstieg auf v0.7*); fremde Ordner bleiben (Spec 01, I6) |
+| Workspace-Liste | ab v0.8: Fehlt die Vault-Root in `~/.aibos/workspaces.yaml`, trägt die Aktivierung sie ein; der Plan nennt es, auch bei sonst „nichts zu tun“ (*`aibos --workspaces`*; V0.8, Memo 10: F465) |
 | Offene Dateien | Der Plan nennt offene Dateien des Vaults, die er ändert oder committet, zusammengefasst je Paketordner wie Spec 06, *Holen*, Schritt 4; er committet sie nicht selbst (V0.6, Memos 02, 81) |
 | Version | mit oder ohne `v` angegeben, geschrieben ohne `v`; steht dieselbe Version schon in der Datei, fehlt nichts von der Struktur, ist die Registrierung aktuell und fehlt keine Zeile der Vorlage: „nichts zu tun", keine Rückfrage |
 | Umstellung | Pakete, die mit der neuen Version nicht laufen, im selben Plan mit allen Unterschritten (Spec 06, *Paketwechsel bei der Aktivierung*) |
@@ -501,7 +502,7 @@ Ziel der Arbeitspferde ist der Ort nach *Installationen* (Spec 07); der Plan nen
 
 ### `aibos --deactivate [<vault-root>]`
 
-Entfernt den Schlüssel `aibos` aus `<vault-root>/.aibos/config.yaml`. Danach ist der Vault ohne Bindung und damit wirkungslos; das wird gemeldet, mit dem Hinweis auf `legacy: ai-brain` für den Legacy-Modus. `skills`, `assistant` und andere Schlüssel bleiben stehen, ebenso Kommentare; eine leere Datei wird entfernt, ein danach leeres `.aibos/` ebenfalls. `@/`, `.git` und `.gitignore` bleiben. Steht kein `aibos` in der Datei: „nichts zu tun".
+Entfernt den Schlüssel `aibos` aus `<vault-root>/.aibos/config.yaml`. Danach ist der Vault ohne Bindung und damit wirkungslos; das wird gemeldet, mit dem Hinweis auf `legacy: ai-brain` für den Legacy-Modus. `skills`, `assistant` und andere Schlüssel bleiben stehen, ebenso Kommentare; eine leere Datei wird entfernt, ein danach leeres `.aibos/` ebenfalls. `@/`, `.git` und `.gitignore` bleiben. Steht kein `aibos` in der Datei: „nichts zu tun". Ab v0.8 trägt `aibos --deactivate` die Vault-Root aus `~/.aibos/workspaces.yaml` aus, wenn sie dort steht; der Plan nennt es (V0.8, Memo 10: F465).
 
 ### `aibos --vaults`
 
@@ -517,6 +518,40 @@ Listet die Vaults, die AIBOS findet, nur lesend (V0.6, Memos 115, 120, H8). Gesu
 | `above` | `§`-Ordner über einem Vault aus den Quellen oben, wie `§Obsidian` über `§Hugo` (V0.6, Memo 124, F97) |
 
 Je Vault eine Zeile mit Pfad, Art und Bindung nach Spec 02, *Arten von Vaults* (`aibos 0.7.0`, `alt 0.6.6` für eine Altbindung, `legacy`, `none`), und den Quellen, die ihn gefunden haben; ein Pfad aus einer Quelle, den es nicht mehr gibt, steht als `missing`, außer er stammt nur aus `/opt/aibos/workers.yaml` (dann fehlt er, B26). Die Zeilen sind nach Pfad sortiert, die Quellen in der Reihenfolge der Tabelle; ohne Fund meldet der Befehl `no vault found`. Die Suche nutzen auch `aibos --remove-version` (unten) und der Bestandslauf einer Abnahme. `aibos --install` bleibt bei den bekannten Vaults (*Installieren*, Schritt 7).
+
+**`--prune` (ab v0.8):** `aibos --vaults --prune` entfernt aus `~/.aibos/sessions/` die Merker, deren `cwd` in einem Vault liegt, den es nicht mehr gibt (Stand `missing`), nach Plan und Ja (`--plan`, `--yes`). Andere Quellen ändert es nicht. Ohne `--prune` bleibt alles stehen, weil ein Cloud-Laufwerk kurz fehlen kann (V0.8, Memos 04, 10: F466).
+
+### `aibos --workspaces`
+
+Die **Workspace-Liste** `~/.aibos/workspaces.yaml` nennt die Workspaces (A/W), die der User auf diesem Rechner verwendet, für die Mod Cockpit und für Skripte (ab v0.8; V0.8, Memo 10: F463–F466). Workspace ist jeder Vault, dessen Vault-Root an AIBOS gebunden ist, ob lokal, in einem Cloud-Ordner, als AIBOS-Drive oder auf einem Netz-Drive; ein Manifest `workspace.yaml` ist nicht nötig (Spec 01, *Begriffe*; V0.8, Memo 07: F459).
+
+```yaml
+# written by AIBOS (workspaces), edit with aibos --workspaces
+workspaces:
+  - /Users/hux/Workspace/§AIBOS
+  - /Users/hux/Library/CloudStorage/GoogleDrive-…/Meine Ablage/§Pali
+```
+
+Gespeichert wird nur der physische Pfad der Vault-Root, sortiert, ohne Doppel. Alles andere ermittelt der Befehl beim Lesen:
+
+| Feld | JSON | Wert |
+|---|---|---|
+| Pfad | `path` | Vault-Root, absolut |
+| Name | `name` | Ordnername, z. B. `§AIBOS` |
+| Version | `version` | `aibos:` der Vault-Root, sonst leer |
+| Art | `kind` | Art der Führung `lokal`, `cloud`, `aibos`, `netz` (Spec 06, *Arten der Führung*) |
+| Stand | `state` | `ok`; `missing`, wenn es den Ordner nicht gibt; `unbound`, wenn er keine Bindung `aibos:` mehr hat |
+
+| Aufruf | Wirkung |
+|---|---|
+| `aibos --workspaces` | eine Zeile je Eintrag mit den fünf Feldern, nach Pfad sortiert; ohne Eintrag `no workspace listed; try aibos --workspaces --scan` |
+| `aibos --workspaces --json` | dieselben Einträge als JSON-Liste von Objekten mit den Schlüsseln der Tabelle, auf stdout, ohne weitere Ausgabe; ohne Eintrag `[]` |
+| `aibos --workspaces add <pfad>` | trägt die Vault-Root von `<pfad>` ein; ist der Vault nicht gebunden, bricht der Befehl ab mit Hinweis auf `aibos --activate` |
+| `aibos --workspaces remove <pfad>` | trägt den Pfad aus, auch wenn es ihn nicht mehr gibt; am Vault ändert sich nichts |
+| `aibos --workspaces --scan` | schlägt die gebundenen Vaults aus der Suche von *`aibos --vaults`* vor, die noch fehlen, und trägt sie nach Ja ein |
+| `aibos --workspaces --prune` | trägt die Einträge mit Stand `missing` aus |
+
+`add`, `remove`, `--scan` und `--prune` zeigen einen Plan und fragen (`--plan`, `--yes`). Außerdem tragen ein: `aibos --activate` und `aibos --workspace attach <repo>`; aus: `aibos --deactivate` und `aibos --workspace detach` des ganzen Workspace (Spec 06, *`aibos --workspace`*). Der Befehl liest nur kleine Dateien (`config.yaml`, `workspace.yaml`) und greift nicht auf das Netz zu; die Art eines Netz-Drives erkennt er am Dateisystem (Spec 06, *Arten der Führung*). Er läuft in jedem `cwd` mit der höchsten installierten Version (*Weiterleiter*, Schritt 3).
 
 ### `aibos --remove-version v<version>`
 
@@ -573,26 +608,25 @@ Ein Entwicklungsstand wird ohne Installation genutzt, indem `~/.aibos/installati
 |---|---|
 | Vault ohne Bindung und ohne `legacy:` an der Vault-Root | wirkungslos (Spec 02, *Arten von Vaults*) |
 | Vault mit `legacy: ai-brain` | Legacy-Modus über `ai-brain` (Spec 02) |
-| Vault mit `aios: 0.6.<n>` in `.aios/config.yaml` (Altbindung) | läuft mit v0.6 weiter, solange die Version installiert ist, über den Verweis `~/.aios`; Umstellung mit `aibos --activate v0.7.<n> <vault>` (*Umstieg auf v0.7*) |
-| Vault mit `aios:` unter 0.6.0 | wird von v0.7 nicht mehr unterstützt; er läuft nur auf einem Rechner ohne v0.7 weiter (V0.7, Memo 16: FL9) |
+| Vault mit `aios:` in `.aios/config.yaml` und ohne `.aibos/config.yaml` (Altbindung) | wird von v0.8 nicht bedient; `aibos --activate` und `aibos --context --id` melden, dass er zuerst mit v0.7.3 umgebunden werden muss (*Umstieg auf v0.8*) |
 | Bindung in einem Projekt statt an der Vault-Root | wird übergangen, mit Warnung (Spec 01, I14) |
 | Rückkehr | `aibos --deactivate <vault>`; vollständig mit `aibos --uninstall` |
 
-Ein Rechner mit dem Prototyp von `aios` (Kopie nach `~/bin`, Konfiguration in `~/etc/aios/`) bleibt unberührt; der Plan nennt den Prototyp als Altbestand. Die Umstiege auf v0.3–v0.6 stehen in dieser Spec im Tag `v0.6.6`.
+Ein Rechner mit dem Prototyp von `aios` (Kopie nach `~/bin`, Konfiguration in `~/etc/aios/`) bleibt unberührt; der Plan nennt den Prototyp als Altbestand. Die Umstiege auf v0.3–v0.6 stehen in dieser Spec im Tag `v0.6.6`, der Umstieg auf v0.7 im Tag `v0.7.3`.
 
-### Umstieg auf v0.7
+### Umstieg auf v0.8
 
-Der Umstieg eines Rechners mit v0.6 läuft in zwei Schritten, jeder mit Plan und eigener Rückfrage (V0.7, Memos 04, 05, 07, 09, 13–15: F267–F272, F276, F281, FL6–FL8). In beiden Schritten ist der Umstieg ein **eigener erster Plan** mit eigenem Ja, der mit `(then: the plan of the installation in ~/.aibos)` bzw. `(then: the plan of the activation)` endet; erst danach plant der Befehl wie gewohnt, schon auf dem umgestellten Stand. Mit `--plan` erscheint nur der erste Plan, mit `--yes` laufen beide (V0.7, Memos 25, 26: FL30, FL32; Vorbild: `aibos --install distribution-…` auf einem frischen Rechner):
+v0.8 beendet alle Übergänge aus v0.7 auf einmal (V0.8, Memo 13: F471). Ein Rechner steigt mit einem Befehl um; die Vaults bleiben, wie v0.7 sie umgestellt hat, und werden wie gewohnt mit `aibos --activate v0.8.<n>` umgebunden.
+
+**`aibos --install v0.8.<n>`** zeigt auf einem Rechner mit Verweis `~/.aios` oder Alias `~/.aibos/bin/aios` den Umstieg als **eigenen ersten Plan** mit eigenem Ja, der mit `(then: the plan of the installation in ~/.aibos)` endet; mit `--plan` erscheint nur er, mit `--yes` laufen beide (Vorbild: Umstieg auf v0.7, V0.7, Memos 25, 26: FL30, FL32):
 
 | # | Schritt | Wirkung |
 |---|---|---|
-| 1 | `<klon>/bin/aibos --install v0.7.<n>` aus dem Klon oder über `aibos-installer` | `~/.aios` wird nach `~/.aibos` verschoben, `~/.aios` als Verweis auf `~/.aibos` angelegt; die installierten Versionen bleiben unverändert (Spec 01, I5) und laufen über den Verweis weiter. Weiterleiter `~/.aibos/bin/aibos` mit Alias `~/.aibos/bin/aios`; die drei Hooks rufen danach `~/.aibos/bin/aibos`, auch wo sie vorher `~/.aios/bin/aios` riefen. Mit `--system` zieht ein vorhandenes `/opt/aios` nach `/opt/aibos`, mit Verweis. Der Plan nennt jeden Vault mit Altbindung mit dem Befehl für Schritt 2 |
-| 2 | `aibos --activate v0.7.<n> <vault>` je Vault, mit `--plan` vorher | im ganzen Vault (Vault-Root und alle Projekte, bis zu einem eingebetteten `§`-Ordner): `.aios/` → `.aibos/` mit `git mv`; `aios:` → `aibos: <version>`; Hüllen `aios-*` → `aibos-*` (`.aibos/registry` nachgeführt); `aibex-aios` → `aibex-aibos` in `workspace.yaml`, in `hubs:`, in `lock.yaml` und im `origin` jedes Projekts (Spec 06, *Hubs*); die Marke `@!Package/<paket>/.aios-deploy` jedes geholten Pakets → `.aibos-deploy` (V0.7, Memo 43: B50); Pakete ohne Version für 0.7 im Paketwechsel (Spec 06); ein Commit je Projekt („AIBOS: auf AIBOS v0.7 umgestellt") mit nur den Pfaden, die Git aufnimmt: Ein `.aibos/` mit nur ignorierten Dateien fehlt darin, die `.gitignore` nicht (B51) |
+| 1 | Fundstellen nachführen | Jede Fundstelle von `~/.aios` bzw. `<HOME>/.aios` in den eigenen Hook-Einträgen in `~/.claude/settings.json`, in `~/.aibos/workers.yaml`, `~/.aibos/installations.yaml` und `~/.aibos/repo` wird auf `~/.aibos` umgeschrieben; der Plan nennt jede Fundstelle (V0.8, Memos 13, 14: FL129, H57). Mit `--system` ebenso `/opt/aios` in `/opt/aibos/installations.yaml` und `/opt/aibos/workers.yaml` |
+| 2 | Verweis und Alias entfernen | `~/.aios` und `~/.aibos/bin/aios` werden entfernt, aber nur, wenn sie Verweise auf `~/.aibos` bzw. `aibos` sind; ist einer ein echter Ordner oder eine Datei, bricht der Umstieg vor Schritt 1 ab und nennt ihn. Mit `--system` ebenso der Verweis `/opt/aios` |
+| 3 | Installationen 0.6.x | Der Plan nennt jede installierte Version 0.6.x als Hinweis: Sie läuft ohne `~/.aios` nicht mehr und kann mit `aibos --remove-version` entfernt werden (V0.7, Memo 11: P19) |
+| 4 | Vaults mit Altbindung | Der Plan nennt jeden bekannten Vault mit Altbindung mit dem Befehl `aibos --activate v0.7.3 <vault>`, der vor dem Umstieg laufen muss; ist v0.7.3 nicht installiert, nennt er dazu `aibos --install v0.7.3` |
 
-**Pakete vor dem Umstieg (B52):** Bevor Schritt 2 etwas schreibt, prüft `aibos --activate` mit `packages:` und `lock.yaml` aus `.aios/` jedes Projekts, ob jedes Paket eine Version für den Zielkernel hat (Spec 06, *Paketwechsel bei der Aktivierung*). Fehlt eine, bricht der Befehl ab, auch mit `--plan`, nennt jedes Paket und stellt nichts um (V0.7, Memos 45, 46).
+Danach liest AIBOS nichts Altes mehr: kein `.aios/` und `aios:` (außer zur Meldung einer Altbindung), kein `requires.aios` (Spec 06, *`manifest.yaml`*), keine `AIOS_*` (*Umlenkung für Tests*), keine Marke `.aios-deploy`, kein `@/@!Improve/` (Spec 06, *Tickets*), `aibex-aios` nicht mehr als Name von `aibex-aibos` und keine alten Topics (Spec 06, *Hubs*). Nennt eine Datei eines Vaults noch `aibex-aios` (`hubs:`, `lock.yaml`, `workspace.yaml`), nennt der Plan von `aibos --activate v0.8.<n>` die Fundstelle als Hinweis; geändert wird sie von Hand.
 
-**Zweiter Rechner (FL7):** Ist ein Workspace am Remote schon umgestellt (`.aibos/` im Stand von `origin`, oder der Commit „AIBOS: auf AIBOS v0.7 umgestellt“, wenn `.aibos/` dort nur ignorierte Dateien hätte; V0.7, Memos 47, 48: B53), holt Schritt 2 zuerst diesen Stand, nur vorwärts und ohne lokale Änderungen, und benennt danach nur um, was noch fehlt. Lokale Änderungen sind ein Hindernis im Plan; sie werden vorher mit `sync` des Kernels 0.6 gesichert.
-
-**Kernel 0.6.x an einem umgestellten Vault (FL8):** findet keine `.aios/config.yaml` mehr und behandelt den Vault als ungebunden (Spec 01, I4): Hooks geben nichts aus, `sync` und andere Befehle brechen ab, ohne zu schreiben. Deshalb steigen Rechner, die einen Workspace teilen, zeitnah um.
-
-**Bis 0.8** bleiben der Verweis `~/.aios`, der Alias `aios`, das Lesen von `AIOS_*`, `.aios/`, `aios:`, `requires.aios` und der Marke `.aios-deploy` (B50) und die Gleichheit von `aibex-aios` und `aibex-aibos` (Spec 01, *Vorabversionen*). Mit 0.8 fallen sie weg; vorher sind die Installationen 0.6.x zu entfernen, weil sie `~/.aios` fest eingebaut haben (V0.7, Memo 11: P19).
+**Zweiter Rechner:** Jeder Rechner steigt für sich um. Weil v0.7 die Vaults schon umgestellt hat, ändert der Umstieg nichts in den Vaults, und Rechner mit v0.7.3 und v0.8 können denselben Workspace teilen.

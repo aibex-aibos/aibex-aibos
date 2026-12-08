@@ -6,7 +6,7 @@ Inhaltsverzeichnis der Dokumentation, die mit jeder Version installiert wird, un
 
 | Datei | Inhalt |
 |---|---|
-| `01 AIbex AIBOS v0.7 — Überblick.md` | Definition, Begriffe, Grundregeln, Umfang, Vorabversionen, Invarianten, Abnahmetest |
+| `01 AIbex AIBOS v0.8 — Überblick.md` | Definition, Begriffe, Grundregeln, Umfang, Vorabversionen, Invarianten, Abnahmetest |
 | `02 Master-Kontext.md` | Vault, Projekt und Kette, Arten von Vaults, Klassen, Block der Kernel-Skills, `aibos --context`, Hooks mit Freigabe, Legacy-Modus |
 | `03 Skills und Assistenten.md` | Arten von Skills, Versionen, Ausführungsmodell, Kernel-Skills, Assistenten und ihre Zuordnung, Oberflächen |
 | `04 Installation und Konfiguration.md` | Dateistrukturen, Formate, CLI `aibos`, Versionen und Aktivierung, Weiterleiter, Distributionen, Umstieg |

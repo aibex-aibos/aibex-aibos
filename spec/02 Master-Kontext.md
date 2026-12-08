@@ -1,12 +1,12 @@
 ---
 title: "Master-Kontext"
-date: 2026-11-29
+date: 2026-12-08
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.7, master-kontext]
+status: Entwurf
+tags: [spec, aibos, v0.8, master-kontext]
 number: 02
 related:
-  - "Spec 01 AIbex AIBOS v0.7 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
   - "Spec 03 Skills und Assistenten"
   - "Spec 04 Installation und Konfiguration"
   - "Spec 05 Projekte"
@@ -19,6 +19,7 @@ related:
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Postfach @!Ticket, AIBOS-TICKET"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Freigabe der Arbeitspferde"
+  - "Memos 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Ende der Übergänge, Wissen nur aus dem nächsten Masterspace, sync: auto-push"
 ---
 
 # Master-Kontext
@@ -32,7 +33,7 @@ Ausgangspunkt ist immer das Arbeitsverzeichnis `cwd` der Session, als **physisch
 | Schritt | Regel |
 |---|---|
 | **Vault-Root** | das nächste Verzeichnis oberhalb von `cwd` (einschließlich `cwd`), dessen Name mit `§` beginnt. Gibt es keines, ist die Session **außerhalb eines Vaults**. |
-| **Art des Vaults** | Allein `<vault-root>/.aibos/config.yaml` entscheidet mit `aibos:` bzw. `legacy:`, fehlt sie, bis 0.8 `<vault-root>/.aios/config.yaml` mit `aios:` bzw. `legacy:` (Tabelle *Arten von Vaults*). Ein `aibos:` oder `legacy:` in der `.aibos/config.yaml` eines anderen Ordners wird übergangen; im A/W meldet der Hook es als `AIBOS-WARNING` (Spec 04, *Formate*). `~/.aibos/config.yaml` bindet nie. |
+| **Art des Vaults** | Allein `<vault-root>/.aibos/config.yaml` entscheidet mit `aibos:` bzw. `legacy:` (Tabelle *Arten von Vaults*). `<vault-root>/.aios/config.yaml` liest v0.8 nur, um eine Altbindung zu melden (V0.8, Memo 13: F471). Ein `aibos:` oder `legacy:` in der `.aibos/config.yaml` eines anderen Ordners wird übergangen; im A/W meldet der Hook es als `AIBOS-WARNING` (Spec 04, *Formate*). `~/.aibos/config.yaml` bindet nie. |
 | **Projekt** | `cwd` selbst, wenn es ein `@/` hat. Hat `cwd` kein `@/`, ist das Projekt **nicht initialisiert** (siehe unten). |
 | **Master-Space-Kette** | alle Verzeichnisse `D/@` mit `D` von der Vault-Root abwärts bis `cwd`, sofern `D/@` existiert; Reihenfolge von der Vault-Root zum Projekt |
 
@@ -40,16 +41,15 @@ Ein Chat im Root-Projekt ist erlaubt; die Kette besteht dann nur aus dem Root-Ma
 
 ### Arten von Vaults
 
-| `<vault-root>/.aibos/config.yaml` (bzw. `.aios/config.yaml`) | Art | Modus (`--id`) | Wirkung der Hooks |
+| `<vault-root>/.aibos/config.yaml` | Art | Modus (`--id`) | Wirkung der Hooks |
 |---|---|---|---|
 | `aibos:` ≥ 0.6.0 (in der Praxis ≥ 0.7.0, V0.7, Memo 23: FL26) | **A/W** | `aibos-<version>` | AIBOS-Verhalten nach dieser Spec |
-| `aios:` 0.6.x in `.aios/config.yaml` | **A/W mit Altbindung** | `aios-<version>` (vom Kernel 0.6.x) | Der Weiterleiter ruft den Kernel dieser Version (Spec 04, *Umstieg auf v0.7*); er verhält sich nach der Spec seiner Version (Tag `v0.6.6`) |
-| `aios:` unter 0.6.0 in `.aios/config.yaml` | **Vault ohne Bindung** | `none` | keine (V0.7, Memo 16: FL9) |
+| keine `.aibos/config.yaml`, aber `aios:` in `.aios/config.yaml` | **Vault mit Altbindung** | `none` | keine; `aibos --context --id` meldet auf stderr, dass der Vault zuerst mit v0.7.3 umgebunden wird, `aibos --activate` bricht mit derselben Meldung ab (Spec 04, *Umstieg auf v0.8*; V0.8, Memo 13: F471) |
 | `legacy: ai-brain` | **Legacy-Vault** | `legacy` | Legacy-Modus (unten) |
 | keines von beiden | **Vault ohne Bindung** | `none` | keine; wie außerhalb eines Vaults |
 | keine Vault-Root | **außerhalb eines Vaults** | `none` | keine |
 
-Stehen `aibos:` und `legacy:` in derselben Datei, gilt `aibos:`; der Hook meldet es im A/W als `AIBOS-WARNING` und `/aibos-integrity` meldet es (V0.6, Memo 17). **Außerhalb eines A/W** heißt in dieser Spec: Vault ohne Bindung oder außerhalb eines Vaults. Dort geben die Hooks nichts aus (Spec 01, I12); in einem Legacy-Vault und in einem Vault mit Altbindung bestimmt das jeweilige Programm, was ausgegeben wird.
+Stehen `aibos:` und `legacy:` in derselben Datei, gilt `aibos:`; der Hook meldet es im A/W als `AIBOS-WARNING` und `/aibos-integrity` meldet es (V0.6, Memo 17). **Außerhalb eines A/W** heißt in dieser Spec: Vault ohne Bindung oder außerhalb eines Vaults. Dort geben die Hooks nichts aus (Spec 01, I12); in einem Legacy-Vault bestimmt `ai-brain`, was ausgegeben wird.
 
 ### Nicht initialisiertes Projekt
 
@@ -103,7 +103,7 @@ Die Klassifikation ist rekursiv: Innerhalb eines Verzeichnisses einer Klasse kö
 
 ### Vorläufige Regeln der Klassen
 
-Die Detailregeln sind offen (Spec 01, O2). Für v0.7 gilt vorläufig:
+Die Detailregeln sind offen (Spec 01, O2). Für v0.8 gilt vorläufig:
 
 | # | Regel |
 |---|---|
@@ -112,7 +112,7 @@ Die Detailregeln sind offen (Spec 01, O2). Für v0.7 gilt vorläufig:
 | K3 | Dateien direkt in `@/` gehören zur Klasse *Laden*. |
 | K4 | Berücksichtigt werden nur Dateien mit der Endung `.md`. Andere Dateien (Bilder, PDFs) bleiben liegen und werden nicht geladen. Dateien und Verzeichnisse, deren Name mit `.` beginnt (z. B. `.obsidian/`, `.gitkeep`), werden übergangen. |
 | K5 | Die id des Master-Kontexts wird aus `cwd`, den Pfaden und Inhalten aller geladenen Dateien und den Pfaden des verfügbaren Wissens gebildet, also genau aus dem, was der Master-Kontext enthält (siehe `aibos --context --id`). Inhalte des verfügbaren Wissens und verborgene Dateien gehen nicht ein. Genau: die ersten 8 Hex-Zeichen von SHA-256 über `cwd <cwd>⏎`, je geladener Datei `load <pfad>⏎<inhalt>⏎`, je Datei des verfügbaren Wissens `available <pfad>⏎` und, im A/W, `kernel-skills <version>⏎` mit der Version des laufenden Kernels (für den Block der Kernel-Skills, unten), ab v0.7.3 dazu je Zeile eines Arbeitspferds im Block `worker <programm> <pfad>⏎`, in der Reihenfolge des Master-Kontexts. Der Assistent geht nicht ein; er hat eigene Marken. |
-| K6 | Ausnahme zu K2: Der Ordner `@!Package/<paket>/knowledge/` eines geholten Pakets, dessen Element `knowledge` ausgerollt ist (Spec 06), wird eingeteilt, als läge sein Inhalt direkt in `@/` desselben Masterspace (K1–K4 gelten darin). Er folgt in der Reihenfolge auf die übrigen Einträge des Masterspace, Pakete nach Namen sortiert (Spec 06). |
+| K6 | Ausnahme zu K2: Der Ordner `@!Package/<paket>/knowledge/` eines geholten Pakets, dessen Element `knowledge` ausgerollt ist (Spec 06), wird eingeteilt, als läge sein Inhalt direkt in `@/` desselben Masterspace (K1–K4 gelten darin). Er folgt in der Reihenfolge auf die übrigen Einträge des Masterspace, Pakete nach Namen sortiert (Spec 06). Liegt dasselbe Paket in mehreren Masterspaces der Kette, wird nur sein Ordner im dem Projekt nächsten Masterspace eingeteilt; die übrigen gehen weder in den Master-Kontext noch in die id ein (Spec 06, *Paket laden*; V0.8, Memo 13: F472). |
 
 **Reihenfolge:** Masterspaces von der Vault-Root zum Projekt; innerhalb eines Masterspace je Verzeichnis nach Namen sortiert (Dateien und Verzeichnisse gemeinsam, Zeichencode), rekursiv. `files` zählt die geladenen Dateien.
 
@@ -160,6 +160,7 @@ Ist die Vault-Root ein Workspace (Spec 06, *Workspaces*), steht nach dem Block d
 
 | `sync` | Text |
 |---|---|
+| `auto-push` (ab v0.8) | `This vault is an AIBOS workspace with sync: auto-push (standing yes). After a commit of your own, start /aibos-sync for the vault root in the background without offering it, at most once per question package or phase; the sync asks only about commits of other sessions, large deletions, conflicts and secrets. Name commits that are not pushed when you finish.` (V0.8, Memo 16: F475, F476, F478, FL130) |
 | `auto` | `This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not pushed when you finish.` |
 | `manual` | `This vault is an AIBOS workspace with sync: manual. /aibos-sync synchronizes it with its remotes on request.` |
 | `off` in einem Cloud-Ordner | `This vault is a Cloud-Drive: it lies in a cloud folder (<dienst>) that the cloud service replicates; the workspace sync of AIBOS is off. Plain git (commit, push, pull) stays allowed on the user's request.` (Begriff nach Spec 06, *Arten der Führung*; V0.6, Memos 224, 227) |
@@ -177,7 +178,7 @@ Bei `off` außerhalb eines Cloud-Ordners und in Vaults ohne `workspace.yaml` feh
 | `aibos --context --permit` | PreToolUse-Hook für Bash, das Skill-Werkzeug und `Read` (liest Hook-JSON von stdin, nimmt `cwd`, `tool_name` und `tool_input.command`, `tool_input.skill` bzw. `tool_input.file_path`), siehe *Freigabe* |
 | `aibos --context [<pfad>]` | gibt den Master-Kontext von `cwd` bzw. `<pfad>` aus (Format siehe *Ausgabe*) |
 | `aibos --context --load [<pfad>]` | schreibt den Master-Kontext in Part-Dateien unter `~/.aibos/cache/<id>/` (je höchstens 40.000 Zeichen, geschnitten an Zeilenenden) und gibt die Liste aus; einmal je id, Cache-Einträge älter als 7 Tage werden entfernt |
-| `aibos --context --id [<pfad>]` | gibt `id=<id> files=<n> cwd=<cwd> mode=<aibos-0.7.0 | aios-0.6.6 | legacy | none>` aus; `aibos-<version>` ist die Version des laufenden Programms; `aios-<version>` gibt der Kernel 0.6.x eines Vaults mit Altbindung selbst aus (*Arten von Vaults*) |
+| `aibos --context --id [<pfad>]` | gibt `id=<id> files=<n> cwd=<cwd> mode=<aibos-0.8.0 | legacy | none>` aus; `aibos-<version>` ist die Version des laufenden Programms (*Arten von Vaults*) |
 | `aibos --context --list [<pfad>]` | Aufstellung für `/aibos-context` (siehe dort) |
 | `aibos --context --sync [--yes\|--plan]` | Registrierung der Projekt-Skills (Spec 03, *Registrieren*), mit Vorschau; mit `--yes` ohne Rückfrage |
 | `aibos --context --assistant <name> [--load [<pfad>]]` | gibt den Kontext eines Assistenten aus (Spec 03, *Assistenten*); mit `--load` als Part-Dateien unter `~/.aibos/cache/a-<name>-<id>/` wie bei `--load`, für `<pfad>` statt des Arbeitsverzeichnisses |
@@ -246,7 +247,7 @@ If the user declines, continue normally and do not offer it again.
 
 Die Lücken werden mit den Namen aus Spec 05 genannt (z. B. `own git repo`, `.gitignore lines: .aibos/registry`, `exclusion in parent repo /…/§Demo`).
 
-Im Workspace mit `sync: auto` meldet der SessionStart-Hook das Holen beim Start (V0.6, Memo 174: F185):
+Im Workspace mit `sync: auto` oder `auto-push` meldet der SessionStart-Hook das Holen beim Start (V0.6, Memo 174: F185):
 
 ```
 AIBOS-SYNC: <projekt> is up to date with origin/<zweig>.
@@ -257,13 +258,13 @@ AIBOS-SYNC: <projekt> was removed from the workspace on another computer. Tell t
 
 Die letzte Zeile steht, wenn das Projekt der Session oder ein Projekt darüber in `removed` der `workspace.yaml` steht (Spec 06, *remove*); der Hook holt dann nichts und entfernt nichts (V0.6, Memo 226: F241).
 
-Gibt es im Postfach `<vault-root>/@/@!Ticket/` (bis 0.8 auch `@/@!Improve/`) offene Tickets an die **Pakete der Session**, meldet der SessionStart-Hook bei jedem `source` nach dem Kontext des Assistenten (ab v0.7.1; V0.7, Memos 68, 73, 75: W1, W6, F386, F392):
+Gibt es im Postfach `<vault-root>/@/@!Ticket/` offene Tickets an die **Pakete der Session**, meldet der SessionStart-Hook bei jedem `source` nach dem Kontext des Assistenten (ab v0.7.1; V0.7, Memos 68, 73, 75: W1, W6, F386, F392):
 
 ```
 AIBOS-TICKET: open tickets for this session: <n> for <paket>, <m> for <paket>, in the mailbox <vault-root>/@/@!Ticket/. List them with <weiterleiter> --ticket [<paket>] when they matter for the work, and read them by the paths from <weiterleiter> --ticket [<paket>] --paths.
 ```
 
-Pakete der Session sind das Paket, das den Assistenten der Session liefert (bei einem lokalen Blueprint `assistant-<name>`), und die Pakete in `lock.yaml` der Projekte der Kette von `cwd` (Spec 06). Tickets an andere Pakete zählen nicht. Ohne offene Tickets fehlt die Zeile. Die Zeile nennt den Ordner des Postfachs mit absolutem Pfad, liegen gezählte Tickets noch in `@/@!Improve/`, folgt `(until 0.8 also <vault-root>/@/@!Improve/)` (V0.7, Memos 95, 96: B68, F412). Der Schluss nennt `--paths` als Fundort der vollen Pfade (ab v0.7.2; V0.7, Memo 109: B70, F423). Weil der Hook auch nach einer Compaction läuft, steht die Zeile danach wieder im Kontext (V0.99, Memo 34). Der Hook liest dafür nur die Frontmatter der Dateien; ein Fehler beim Lesen gilt wie unter *Hooks* (Log) und unterdrückt nur diese Zeile.
+Pakete der Session sind das Paket, das den Assistenten der Session liefert (bei einem lokalen Blueprint `assistant-<name>`), und die Pakete in `lock.yaml` der Projekte der Kette von `cwd` (Spec 06). Tickets an andere Pakete zählen nicht. Ohne offene Tickets fehlt die Zeile. Die Zeile nennt den Ordner des Postfachs mit absolutem Pfad (V0.7, Memos 95, 96: B68, F412); `@/@!Improve/` liest v0.8 nicht mehr (V0.8, Memo 13: F471). Der Schluss nennt `--paths` als Fundort der vollen Pfade (ab v0.7.2; V0.7, Memo 109: B70, F423). Weil der Hook auch nach einer Compaction läuft, steht die Zeile danach wieder im Kontext (V0.99, Memo 34). Der Hook liest dafür nur die Frontmatter der Dateien; ein Fehler beim Lesen gilt wie unter *Hooks* (Log) und unterdrückt nur diese Zeile.
 
 In einem ausgelagerten Teilbaum (V0.6, Memo 170: F168):
 
@@ -304,7 +305,7 @@ Arbeitskopien unter `.claude/worktrees/` schließt die `.gitignore`-Vorlage aus 
 
 | Hook | Aufruf | Verhalten |
 |---|---|---|
-| **SessionStart** (Start, Resume, Clear, nach Compaction) | `aibos --context --session` | 1. außerhalb eines A/W: nichts. 2. Legacy-Vault: Verhalten von `ai-brain --session`. 3. im A/W: Registrierung der Kernel-Skills und Projekt-Skills ohne Rückfrage (`--sync --yes`), bei Änderungen eine Zeile `AIBOS-SKILLS: … — effective from the next chat` (Spec 03). 4. in einer Arbeitskopie: `AIBOS-WORKTREE` (*Arbeitskopie*). 5. bei nicht initialisiertem Projekt: `PROJECT-UNINITIALIZED`; sonst bei `source` `startup` und nicht in einer Arbeitskopie die Konsistenzprüfung, bei Lücken `PROJECT-INCOMPLETE`. 6. im Workspace mit `sync: auto`, nur bei `source` `startup` und nicht in einer Arbeitskopie: für das Projekt der Session `git fetch` und Zusammenführen (fast-forward oder Merge-Commit), ohne Rückfrage (Spec 01, I7); hat das Projekt lokale Änderungen, gäbe es einen Konflikt oder fehlt der Upstream, ändert der Hook nichts und sichert nichts (V0.6, Memo 204: F230); in beiden Fällen eine Zeile `AIBOS-SYNC` (*Ausgabe*). Liegt `cwd` in einem ausgelagerten Teilbaum (Spec 06, *detach*): `AIBOS-DETACHED`. 7. Master-Kontext mit dem Block der Kernel-Skills inline, wenn er höchstens `inline_limit` Zeichen hat (Standard 9000), sonst `AIBOS-CONTEXT-MANDATORY` mit der Liste der Part-Dateien. 8. Assistent der Session bestimmen und den Merker schreiben (unten); ist es nicht `none`, seinen Kontext ausgeben, inline mit `AIBOS-ASSISTANT` oder bei mehr als `inline_limit` Zeichen `AIBOS-ASSISTANT-MANDATORY` mit Part-Dateien. 9. ab v0.7.1, bei jedem `source` (auch `compact`): offene Tickets im Postfach an die Pakete der Session zählen und, wenn es welche gibt, eine Zeile `AIBOS-TICKET` ausgeben (*Ausgabe*) |
+| **SessionStart** (Start, Resume, Clear, nach Compaction) | `aibos --context --session` | 1. außerhalb eines A/W: nichts. 2. Legacy-Vault: Verhalten von `ai-brain --session`. 3. im A/W: Registrierung der Kernel-Skills und Projekt-Skills ohne Rückfrage (`--sync --yes`), bei Änderungen eine Zeile `AIBOS-SKILLS: … — effective from the next chat` (Spec 03). 4. in einer Arbeitskopie: `AIBOS-WORKTREE` (*Arbeitskopie*). 5. bei nicht initialisiertem Projekt: `PROJECT-UNINITIALIZED`; sonst bei `source` `startup` und nicht in einer Arbeitskopie die Konsistenzprüfung, bei Lücken `PROJECT-INCOMPLETE`. 6. im Workspace mit `sync: auto` oder `auto-push`, nur bei `source` `startup` und nicht in einer Arbeitskopie: für das Projekt der Session `git fetch` und Zusammenführen (fast-forward oder Merge-Commit), ohne Rückfrage (Spec 01, I7); hat das Projekt lokale Änderungen, gäbe es einen Konflikt oder fehlt der Upstream, ändert der Hook nichts und sichert nichts (V0.6, Memo 204: F230); in beiden Fällen eine Zeile `AIBOS-SYNC` (*Ausgabe*). Liegt `cwd` in einem ausgelagerten Teilbaum (Spec 06, *detach*): `AIBOS-DETACHED`. 7. Master-Kontext mit dem Block der Kernel-Skills inline, wenn er höchstens `inline_limit` Zeichen hat (Standard 9000), sonst `AIBOS-CONTEXT-MANDATORY` mit der Liste der Part-Dateien. 8. Assistent der Session bestimmen und den Merker schreiben (unten); ist es nicht `none`, seinen Kontext ausgeben, inline mit `AIBOS-ASSISTANT` oder bei mehr als `inline_limit` Zeichen `AIBOS-ASSISTANT-MANDATORY` mit Part-Dateien. 9. ab v0.7.1, bei jedem `source` (auch `compact`): offene Tickets im Postfach an die Pakete der Session zählen und, wenn es welche gibt, eine Zeile `AIBOS-TICKET` ausgeben (*Ausgabe*) |
 | **UserPromptSubmit** | `aibos --context --advise` | außerhalb eines A/W: nichts. Legacy-Vault: Verhalten von `ai-brain --advise`. Im A/W, für das `cwd` dieses Prompts: `AIBOS-CONTEXT-CHECK: expected id=<id>` mit der Anweisung, bei fehlenden Marken „Lade Master-Kontext" zu sagen, `aibos --context --load "<cwd>"` auszuführen, alle Part-Dateien vollständig zu lesen und „Master-Kontext geladen (id <id>)" zu melden. Ist der Assistent der Session für dieses `cwd` nicht `none` (unten), zusätzlich `AIBOS-ASSISTANT-CHECK`. Fehlen auf dem Rechner Arbeitspferde aus `lock.yaml` der Kette, zusätzlich `AIBOS-WORKERS: missing <paket> <version>, … — run aibos --fetch` (Spec 07; V0.5, Memo 29) |
 | **PreToolUse** (Matcher `Bash|Skill|Read`) | `aibos --context --permit` | außerhalb eines A/W und in einem Legacy-Vault: nichts. Im A/W: Freigabe nach *Freigabe* (unten); im A/W mit Altbindung gibt der Kernel 0.6.x nach seiner Spec frei |
 
@@ -334,7 +335,7 @@ Für das Werkzeug **`Read`** gibt der Hook `permissionDecision: "allow"` aus, we
 | # | Bedingung |
 |---|---|
 | R1 | `cwd` liegt in einem A/W. |
-| R2 | `tool_input.file_path` ist ein absoluter Pfad, der nach dem Auflösen von `..` und Symlinks unter `~/.aibos/cache/` oder unter `<installation>/doc/` liegt (nicht der Ordner selbst). `<installation>` ist das Verzeichnis der Version, an die der Vault des `cwd` gebunden ist (`aibos:` der Vault-Root), wie es `installations.yaml` nennt (`~/.aibos/versions/v<version>/` oder `/opt/aibos/v<version>/`, Spec 04). Ist die gebundene Version nicht installiert, gibt es diesen Ort nicht. Die Dateinamen unter `doc/` nennt `doc/README.md` (Spec 04, *Repo*; B22). Ab v0.7.1 ebenso eine Datei unter `<vault-root>/@/@!Ticket/` des Vaults von `cwd` (Postfach, Spec 06, *Tickets*), bis 0.8 auch unter `<vault-root>/@/@!Improve/` (V0.7, Memos 68, 72, 75: W1, F380, F392). `doc/` anderer installierter Versionen, das Postfach anderer Vaults und andere Dateien gibt er nicht frei, auch nicht in `~/.aibos/` oder sonst im Masterspace. |
+| R2 | `tool_input.file_path` ist ein absoluter Pfad, der nach dem Auflösen von `..` und Symlinks unter `~/.aibos/cache/` oder unter `<installation>/doc/` liegt (nicht der Ordner selbst). `<installation>` ist das Verzeichnis der Version, an die der Vault des `cwd` gebunden ist (`aibos:` der Vault-Root), wie es `installations.yaml` nennt (`~/.aibos/versions/v<version>/` oder `/opt/aibos/v<version>/`, Spec 04). Ist die gebundene Version nicht installiert, gibt es diesen Ort nicht. Die Dateinamen unter `doc/` nennt `doc/README.md` (Spec 04, *Repo*; B22). Ab v0.7.1 ebenso eine Datei unter `<vault-root>/@/@!Ticket/` des Vaults von `cwd` (Postfach, Spec 06, *Tickets*) (V0.7, Memos 68, 72, 75: W1, F380, F392). `doc/` anderer installierter Versionen, das Postfach anderer Vaults und andere Dateien gibt er nicht frei, auch nicht in `~/.aibos/` oder sonst im Masterspace. |
 | R3 | Keine `deny`- oder `ask`-Regel aus den Dateien von E4 trifft die Datei. Ausgewertet werden `Read`, `Read(~/<muster>)` und `Read(//<muster>)` mit `*` und `**`; `Read(**)` und ein Muster mit `[`, `]` oder `?` zählen als Treffer. Andere Formen beziehen sich auf ein Projekt oder den Ordner einer Einstellungsdatei und treffen diese Orte nicht. |
 
 Sonst gibt der Hook nichts aus, und der Host fragt wie gewohnt; ebenso für ein anderes Werkzeug als `Bash`, `Skill` oder `Read` im Hook-JSON. Ein Fehler gibt nie frei. Regeln, die den Weiterleiter mit `~` schreiben, trifft E4 nicht; Claude Code achtet sie selbst (V0.6, Memo 47, F55). Claude Code lässt `deny`- und `ask`-Regeln einem `allow` aus `PreToolUse` ohnehin vorgehen (V0.6, Memo 22); E4 bleibt als zweite Sicherung für Hosts, die das anders handhaben. Befehle in `` !`…` `` eines Skills laufen nicht durch `PreToolUse`; sie gibt das `allowed-tools` der Hülle frei (Spec 03; V0.6, Memo 29).
@@ -423,7 +424,7 @@ Kernel-Skill, Nachfolger von `/masterspace`. Auslöser: `/aibos-context`, „Mas
 **Ablauf:**
 
 1. `aibos --context --id` ausführen.
-2. `mode=none`: „Kein AIBOS-Workspace — kein Master-Kontext." und beenden. `mode=legacy`: auf `/masterspace` verweisen und beenden. `mode=aios-<version>` kommt hier nicht vor: Einen Vault mit Altbindung bedient der Kernel 0.6.x mit seinem eigenen `/aios-context`.
+2. `mode=none`: „Kein AIBOS-Workspace — kein Master-Kontext." und beenden. `mode=legacy`: auf `/masterspace` verweisen und beenden.
 3. Prüfen, ob beide Marken `<aibos-context id="<id>"` und `</aibos-context id="<id>">` im Kontext stehen. Erinnerungen, Zusammenfassungen und Hook-Meldungen zählen nicht.
 4. Fehlen sie oder steht eine andere id im Kontext: „Master-Kontext veraltet (`<alt>` → `<neu>`)" bzw. „Lade Master-Kontext", `aibos --context --load "<cwd>"`, alle Part-Dateien vollständig lesen, Endmarke prüfen.
 5. `aibos --context --list "<cwd>"` ausführen und die Aufstellung zeigen. `--list` beginnt mit `Master context id <id>, AIBOS <version> — <Projekt>`; der Skill ersetzt diese Zeile durch „Master-Kontext geladen (id …)". Im Legacy-Modus gibt `--list` nur einen Verweis auf `/masterspace` aus, außerhalb eines Vaults „No vault — no master context.".

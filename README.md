@@ -277,7 +277,7 @@ installed to `~/.aibos/versions/v<version>/doc/spec/` (with `--system`:
 
 | Spec | Content |
 |---|---|
-| `01 AIbex AIBOS v0.7 — Überblick` | definition, terms, scope, pre-releases, invariants, acceptance test |
+| `01 AIbex AIBOS v0.8 — Überblick` | definition, terms, scope, pre-releases, invariants, acceptance test |
 | `02 Master-Kontext` | projects, chain, kinds of vaults, classes, block of the kernel skills, `aibos --context`, hooks and permit, assistant of the session, consistency check |
 | `03 Skills und Assistenten` | skills, versions, registry, assistants and their assignment, GUIs, `aibos-package`, `aibos-distribution`, `aibos-memo` |
 | `04 Installation und Konfiguration` | files, formats, forwarders, the command `aibos`, changeover from AIOS 0.6 |

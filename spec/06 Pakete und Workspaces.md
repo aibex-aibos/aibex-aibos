@@ -1,12 +1,12 @@
 ---
 title: "Pakete und Workspaces"
-date: 2026-11-29
+date: 2026-12-08
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.7, pakete, workspaces]
+status: Entwurf
+tags: [spec, aibos, v0.8, pakete, workspaces]
 number: 06
 related:
-  - "Spec 01 AIbex AIBOS v0.7 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 03 Skills und Assistenten"
   - "Spec 04 Installation und Konfiguration"
@@ -19,6 +19,7 @@ related:
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Tickets, W4, W5"
   - "Memos 105, 106 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.2, aibos --ticket --paths"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Cache der Hubs, AIBOS_PRERELEASE, python:"
+  - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge, sync: auto-push"
 ---
 
 # Pakete und Workspaces
@@ -69,7 +70,7 @@ version: 0.1.0
 type: app
 description: Programmierbarer Taschenrechner mit lernenden Funktionstasten (Demo-App von AIBOS)
 requires:
-  aibos: ">=0.7,<0.8"
+  aibos: ">=0.7,<1.0"
 depends:
   skill-memo: "~=6.1"
 contents:
@@ -85,7 +86,7 @@ license: MIT
 | `version` | ja | SemVer `MAJOR.MINOR.PATCH`, optional mit Vorabkennung (`0.4.0-rc1`) |
 | `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
 | `description` | ja | ein Satz |
-| `requires` | ja | `aibos: "<bereich>"`, Bereich der AIBOS-Version, in der das Paket läuft |
+| `requires` | ja | `aibos: "<bereich>"`, Bereich der AIBOS-Version, in der das Paket läuft; ab v0.8 mit der Obergrenze `<1.0` (*Versionen und Bereiche*) |
 | `depends` | nein | Name → Bereich anderer Pakete; `aibos` ist hier nicht erlaubt, dafür gibt es `requires` |
 | `contents` | nein | `skills`, `assistants`, `commands`, `hooks` (Listen von Namen), `knowledge` (`true`), `gui` (Name eines Skills aus `skills`) |
 | `worker` | bei `type: worker` | Art, Programme, Prüfung und Bauanleitung des Arbeitspferds (Spec 07); bei anderen Typen nicht erlaubt |
@@ -146,7 +147,7 @@ Fehlende Teile einer Version zählen als `0` (`0.4` = `0.4.0`). Vorabversionen e
 
 **Version des Kernels:** Für `requires.aibos` zählt die AIBOS-Version **ohne Vorabkennung**: `0.4.0-dev` und `0.4.0-rc1` gelten als `0.4.0` (V0.4, Memo 18, L1). So lassen sich Pakete auch mit Entwicklungsständen und Release-Kandidaten holen.
 
-**Alter Schlüssel bis 0.8:** Fehlt `requires.aibos`, liest AIBOS `requires.aios`; der Bereich gilt unverändert (V0.7, Memo 10: F283). Pakete mit der Obergrenze `<0.7` lassen sich deshalb mit v0.7 nicht holen: `aibos --fetch` lehnt sie ab, ohne zu schreiben; die Konfliktliste des Resolvers nennt als Grund `<paket> <version> needs a version for AIBOS <version> (requires.aios <bereich>)` (V0.7, Memo 23: FL25).
+**Obergrenze `<1.0` (ab v0.8):** Pakete tragen in `requires.aibos` die Obergrenze `<1.0`, nicht mehr die nächste Minor-Version; bricht eine Minor-Version vor 1.0 etwas für Pakete, nennt Spec 01 das (*Bereiche bis v1.0*; V0.8, Memo 12: F469). Ein Paket mit der Obergrenze `<0.8` lässt sich mit v0.8 nicht holen; die Konfliktliste des Resolvers nennt als Grund `<paket> <version> needs a version for AIBOS <version> (requires.aibos <bereich>)`. **Kein alter Schlüssel:** `requires.aios` liest AIBOS ab v0.8 nicht mehr; ein Paket ohne `requires.aibos` besteht die *Prüfung beim Holen* nicht, mit dem Grund `<paket> <version> has no requires.aibos` (V0.8, Memo 13: F471).
 
 **Standardbereich:** Wird ein Paket ohne Bereich geholt, gilt ab Version 1.0 `~=X.Y` der höchsten Version, die zur Bindung passt (`requires.aibos`; V0.6, Memo 50, B1; `memo` 6.0.0 → `~=6.0`), darunter `~=0.Y.Z` (`app-taschenrechner` 0.1.0 → `~=0.1.0`, also `>=0.1.0,<0.2.0`). Vor 1.0 bleibt ein Paket damit in seiner Minor-Version, weil dort jede Minor-Version brechen darf (V0.4, Memo 19, L5).
 
@@ -156,7 +157,7 @@ Ein **Hub** ist ein Ort mit Paket-Repos: ein Name und eine Basis-URL. Ein Paket 
 
 Der Standard-Hub ist `aibex-aibos` (`https://github.com/aibex-aibos`). Für Tests gibt es einen zweiten Hub `aibex-hub` (V0.4, Memos 27, 28).
 
-**Alter Name bis 0.8:** Bis v0.6.6 hieß die Organisation `aibex-aios`. Bis 0.8 gilt `aibex-aios` als derselbe Hub wie `aibex-aibos`: Ein Eintrag in `hubs:`, in `lock.yaml` (`hub`, `repo`), ein `--hub` oder ein voller Paketname mit `aibex-aios` wird als `aibex-aibos` gelesen; das Umbinden auf v0.7 schreibt ihn um (Spec 04, *Umstieg auf v0.7*; V0.7, Memos 03, 09: F264, F281).
+**Alter Name:** Bis v0.6.6 hieß die Organisation `aibex-aios`; bis v0.7.3 galt `aibex-aios` als derselbe Hub wie `aibex-aibos`, und das Umbinden auf v0.7 schrieb ihn um (V0.7, Memos 03, 09: F264, F281). Ab v0.8 ist `aibex-aios` ein Name ohne Sonderregel (V0.8, Memo 13: F471; Spec 04, *Umstieg auf v0.8*).
 
 ### Hub-Liste
 
@@ -180,6 +181,8 @@ hubs:
 Die Hub-Liste ist eine **Suchliste**, keine Sperrliste. Ein voller Paketname darf jeden Hub nennen (unten).
 
 **Pflege:** `aibos --hubs` zeigt die Liste mit Herkunft (Vault, Home). `aibos --hubs add <name> [<url>] [--vault]` und `aibos --hubs remove <name> [--vault]` ändern sie in Home bzw. mit `--vault` an der Vault-Root, mit Plan und Bestätigung (Spec 01, I7); `--vault` geht auch in einem Vault, der noch nicht gebunden ist, damit eine Distribution aus einem eigenen Hub kommen kann (V0.5, Memo 64). Legt `add` die erste Hub-Liste an (es gibt noch keinen Eintrag `hubs:`), übernimmt AIBOS den Standard-Hub `aibex-aibos` an erster Stelle, damit er weiter gilt (V0.4, Memo 60). `/aibos-package` versteht Sätze wie „füge den Hub aibex-hub hinzu" (V0.4, Memo 25).
+
+**JSON (ab v0.8):** `aibos --hubs --json` gibt die wirksame Liste für Mods und Skripte als JSON aus, auf stdout und ohne weitere Ausgabe: eine Liste von Objekten in Suchreihenfolge mit `name`, `url`, `origin` (`vault`, `home`, `default` für den Standard ohne Eintrag, `env` für `AIBOS_HUBS`) und `shadowed` (`true` für einen Eintrag aus Home, den ein gleichnamiger der Vault-Root überdeckt; er steht an seiner Stelle, zählt aber nicht). Mit `add` oder `remove` ist `--json` ein Fehler (V0.8, Memo 02, Punkt 3; Memo 09: F461).
 
 ### Paket finden
 
@@ -216,7 +219,7 @@ packages:
     description: Programmierbarer Taschenrechner mit lernenden Funktionstasten
 ```
 
-Der Index dient nur der Suche: `aibos --library [<suchwort>]` listet je Hub der Hub-Liste die Pakete aus `index.yaml`; ohne Index bei GitHub-Hubs die Repos mit dem Topic **`aibos-package`** (über `gh`). Bis 0.8 tragen die Pakete des Hubs `aibex-aibos` zusätzlich das alte Topic `aios-package`, der Kernel `aibos-core` und `aios-core` (V0.7, Memo 03: F266). Ein Hub ohne beides lässt sich nicht durchsuchen, nur mit bekanntem Namen holen. `aibos --library <paket>` zeigt die Versionen eines Pakets (aus den Tags), `aibos --library <hub>/<paket>` nur die aus diesem Hub, auch außerhalb der Hub-Liste. Den Index holt AIBOS mit `git clone --depth 1` bzw. `git pull` nach `~/.aibos/hub/<hub>/`.
+Der Index dient nur der Suche: `aibos --library [<suchwort>]` listet je Hub der Hub-Liste die Pakete aus `index.yaml`; ohne Index bei GitHub-Hubs die Repos mit dem Topic **`aibos-package`** (über `gh`). Die alten Topics `aios-package` und `aios-core` liest AIBOS ab v0.8 nicht mehr (V0.8, Memo 13: F471). Ein Hub ohne beides lässt sich nicht durchsuchen, nur mit bekanntem Namen holen. `aibos --library <paket>` zeigt die Versionen eines Pakets (aus den Tags), `aibos --library <hub>/<paket>` nur die aus diesem Hub, auch außerhalb der Hub-Liste. Den Index holt AIBOS mit `git clone --depth 1` bzw. `git pull` nach `~/.aibos/hub/<hub>/`.
 
 **Zugriff aufs Netz:** Nur `aibos --fetch`, `aibos --install`, `aibos --library`, `aibos --workspace` und `aibos --contribute` greifen auf das Netz zu, und nur über `git` bzw. `gh` mit den Zugangsdaten des Users sowie über `pip` beim setup eines Arbeitspferds (Spec 07). Ohne Netz arbeitet `aibos --fetch` ohne Argument mit dem Cache, wenn alle Versionen aus `lock.yaml` dort liegen, die Bereiche in `packages:` erfüllen und mit der gebundenen Version laufen (`requires.aibos`). Passt eine gesperrte Version nicht zur Bindung, löst der Abgleich neu auf, auch wenn der Bereich gleich bleibt; das betrifft vor allem die Umstellung mit `aibos --activate` (V0.6, Memo 72, B15).
 
@@ -299,7 +302,7 @@ Ein ausgerolltes Element wirkt über die Masterspace-Kette (Spec 02, 03):
 |---|---|
 | `skills/<name>/` | Projekt-Skill wie ein Blueprint `@!Skill/<name>/` desselben Masterspace; wird registriert (Spec 03) |
 | `assistants/<name>/` | Assistent wie `@!Assistant/<name>/` desselben Masterspace; zuordnen mit `/aibos-assistant` |
-| `knowledge/` | Teil des Masterspace: Dateien darin werden nach den Klassen von Spec 02 eingeteilt, als lägen sie direkt in `@/` (K6); Pfadangaben im Master-Kontext nennen den Ort in `@!Package/<name>/knowledge/` |
+| `knowledge/` | Teil des Masterspace: Dateien darin werden nach den Klassen von Spec 02 eingeteilt, als lägen sie direkt in `@/` (K6); Pfadangaben im Master-Kontext nennen den Ort in `@!Package/<name>/knowledge/`. Liegt dasselbe Paket in mehreren Masterspaces der Kette, wirkt nur sein Wissen im nächstgelegenen (*Vorrang*; V0.8, Memo 13: F472) |
 | `commands/<name>` | aufrufbar mit `aibos --run <name> [argumente]` in Projekten, für die das Paket gilt |
 | `gui` | Oberfläche einer App; der Skill dieses Namens zeigt sie. `/aibos-gui` listet die Oberflächen ausgerollter Apps unter der Kachel *Apps* (Spec 03, *Oberflächen*) |
 
@@ -315,8 +318,8 @@ version: 1.1.0
 type: distribution
 description: Rothirsch — AIBOS mit Video-Analyse und der Assistentin Anja
 requires:
-  aibos: ">=0.7,<0.8"
-kernel: "==0.7.0"
+  aibos: ">=0.8,<1.0"
+kernel: "==0.8.0"
 depends:
   skill-video-analyse: "==0.2.1"
   assistant-anja: "==0.2.1"
@@ -389,7 +392,7 @@ Arbeitspferde sind Pakete vom Typ `worker` und stehen in Spec 07. Das Feld `work
 
 - Läuft ein Paket nicht, setzt der Plan in `packages:` den Standardbereich der höchsten Version, die passt, und holt sie. Gibt es keine solche Version, bricht die Aktivierung ab, bevor etwas geschieht, und nennt jedes Paket mit dem Hinweis auf `aibos --fetch --remove`.
 - Der Plan zeigt den Wechsel je Projekt unter der Überschrift `packages for AIBOS <version>`, mit **allen Unterschritten** des Holens wie *Holen*, Schritt 4: je Paket `<paket> X -> Y (requires.aibos)`, das setup jeder fehlenden Version eines Arbeitspferds, jede Version, die entfernt wird, mit ihrem Grund (Spec 07, *Nutzende Projekte*), und die offenen Dateien (V0.6, Memos 71, 81: B13; Spec 01, I7).
-- **Umstieg auf v0.7:** Pakete mit `requires.aios` und der Obergrenze `<0.7` laufen nicht (*Versionen und Bereiche*); der Plan wechselt sie auf ihre Version für 0.7, z. B. `skill-memo 6.0.2 -> 6.1.0 (requires.aibos)`. Fehlt sie im Hub, bricht das Umbinden ab, bevor etwas geschieht (V0.7, Memo 10: F283).
+- **Umstieg auf v0.8:** Pakete mit der Obergrenze `<0.8` laufen nicht (*Versionen und Bereiche*); der Plan wechselt sie auf ihre Version für 0.8 mit der Obergrenze `<1.0`, z. B. `skill-memo 6.1.0 -> 6.1.1 (requires.aibos)`. Fehlt sie im Hub, bricht das Umbinden ab, bevor etwas geschieht. Deshalb erscheinen die neuen Patch-Versionen der Pakete vor dem Kernel (V0.8, Memo 12: F470). Der Umstieg auf v0.7 steht in dieser Spec im Tag `v0.7.3`.
 
 Die Umstellungen von v0.3 und v0.4 stehen in dieser Spec im Tag `v0.6.6` (V0.7, Memo 16: FL9).
 
@@ -430,7 +433,7 @@ Notes
 Result: 2 open tickets (1 aibos, 1 assistant-anja)
 ```
 
-Unter dem Kopf steht der Ordner des Postfachs mit absolutem Pfad (`Mailbox: …`), solange Dateien in `@/@!Improve/` liegen auch `Mailbox until 0.8: …` (V0.7, Memos 95, 96: B68, F412). Die Spalte *File* zeigt den Namen ohne `.md`, gekürzt auf 45 Zeichen mit `…`. Eine Spalte *Element* steht nach *Package* nur, wenn ein Ticket der Liste ein `element` hat; sonst fehlt sie.
+Unter dem Kopf steht der Ordner des Postfachs mit absolutem Pfad (`Mailbox: …`; V0.7, Memos 95, 96: B68, F412). Die Spalte *File* zeigt den Namen ohne `.md`, gekürzt auf 45 Zeichen mit `…`. Eine Spalte *Element* steht nach *Package* nur, wenn ein Ticket der Liste ein `element` hat; sonst fehlt sie.
 
 **`aibos --ticket [<paket>] [--type <typ>] --paths`** (ab v0.7.2; V0.7, Memo 105: F418) gibt statt des Berichts nur die absoluten Pfade der offenen Tickets aus, eine Zeile je Ticket, in der Reihenfolge der Tabelle, ohne Kopf, *Notes* und *Result*. Die Filter wirken wie beim Bericht; Dateien, die keine Tickets sind, und Tickets mit `status` fehlen. Ohne offene Tickets ist die Ausgabe leer, mit Exit 0; außerhalb eines A/W wie oben. Die Ausgabe ist für Skills: Sie lesen jedes Ticket mit Read über diesen Pfad (Spec 02, *Freigabe*, R2) und müssen das Postfach nicht mit `ls` auflisten, wofür der Host fragt (V0.7, Memo 97: H86, H87). Als Fundort nennen die Zeile `AIBOS-TICKET` (Spec 02) und der Bericht die Option: Ist ein Name in *File* gekürzt, steht unter *Notes* `note: full paths: aibos --ticket [<package>] --paths` (V0.7, Memo 109: B70, F423).
 
@@ -439,11 +442,11 @@ Unter dem Kopf steht der Ordner des Postfachs mit absolutem Pfad (`Mailbox: …`
 /…/§AIBOS/@/@!Ticket/2026-11-22-0924 Evals vor dem Abnahmetest.md
 ```
 
-**Übergang von v0.7.0** (F393): Bis 0.8 liest AIBOS zusätzlich `<vault-root>/@/@!Improve/`, den Ordner der Pakete `skill-improve` 0.1.0 und `assistant-anja` 0.6.0. Seine Dateien gelten als Tickets; `aibos --ticket` nennt sie mit dem Ordner in *File* und unter *Notes* `note: @/@!Improve/ is the folder of AIBOS 0.7.0; move its files to @/@!Ticket/`. AIBOS verschiebt sie nicht selbst.
+**Alter Ordner:** Den Ordner `<vault-root>/@/@!Improve/` aus v0.7.0 liest AIBOS ab v0.8 nicht mehr (V0.8, Memo 13: F471); bis v0.7.3 galten seine Dateien als Tickets (V0.7, F393).
 
 ## Workspaces
 
-Ein **Workspace** ist eine Vault-Root mit `.aibos/workspace.yaml` und alle Projekte darunter (V0.4, Memo 10; V0.6, Memos 163–174). Die Vault-Root ist das **Wurzelprojekt** des Workspace (F156). Sie hat ein eigenes Repo; die Projekte liegen verschachtelt darunter, jedes mit eigenem Repo an seinem eigenen Remote, und sind im jeweils darüberliegenden Repo ausgeschlossen (Spec 05, S4). Ein Paket im Workspace liegt als Checkout an seinem Pfad (Entwickler-Site), in einem Vault als Kopie in `@!Package/` (Anwender-Site).
+Ein **Workspace** (A/W) ist ein Vault, dessen Vault-Root an AIBOS gebunden ist, mit allen Projekten darunter, gleich wie er über Rechner geführt wird (*Arten der Führung*; Spec 01, *Begriffe*; V0.8, Memos 07, 11: F459, F468). Die Workspaces eines Rechners nennt die Workspace-Liste (Spec 04, *`aibos --workspaces`*). Dieser Abschnitt regelt vor allem den **AIBOS-Drive**: eine Vault-Root mit `.aibos/workspace.yaml` und alle Projekte darunter (V0.4, Memo 10; V0.6, Memos 163–174); Datei und Befehle behalten den Namen *workspace*. Die Vault-Root ist das **Wurzelprojekt** (F156). Sie hat ein eigenes Repo; die Projekte liegen verschachtelt darunter, jedes mit eigenem Repo an seinem eigenen Remote, und sind im jeweils darüberliegenden Repo ausgeschlossen (Spec 05, S4). Ein Paket im Workspace liegt als Checkout an seinem Pfad (Entwickler-Site), in einem Vault als Kopie in `@!Package/` (Anwender-Site).
 
 Ein **Projekt des Workspace** ist ein Repo an seinem Pfad. Mit `@/` ist es zugleich ein AIBOS-Projekt. Ohne `@/` ist es ein **Fremd-Repo**, z. B. ein Paket-Repo oder das Code-Repo: kein Container, nicht Teil des Master-Kontexts, und `aibos --integrity` prüft es nur über `workspace.yaml` (V0.4, Memo 18, L2). Projekte des Workspace müssen keine Pakete sein.
 
@@ -465,10 +468,19 @@ Dazu kommt **remove**: ein Projekt mit seinen Unterprojekten aus dem Workspace e
 |---|---|---|---|
 | **Lokal-Drive** | nur auf diesem Rechner | niemand | `off` |
 | **Cloud-Drive** | auf dem Rechner und beim Cloud-Dienst (Google Drive, OneDrive, iCloud Drive, Dropbox); die Vault-Root liegt in einem **Cloud-Ordner** | der Cloud-Dienst | immer `off`; Git von Hand bleibt erlaubt |
-| **AIBOS-Drive** | auf dem Rechner und an den Git-Remotes; die Vault-Root hat eine `workspace.yaml` | AIBOS mit `attach`, `sync`, `detach`, `remove` | `auto` (Standard) oder `manual` |
+| **AIBOS-Drive** | auf dem Rechner und an den Git-Remotes; die Vault-Root hat eine `workspace.yaml` | AIBOS mit `attach`, `sync`, `detach`, `remove` | `auto` (Standard), `auto-push` (ab v0.8) oder `manual` |
 | **Netz-Drive** | nur am Server, eingebunden als Netzlaufwerk (NAS, Server über SMB, NFS, AFP, WebDAV, SSHFS) | niemand, es gibt nur eine Kopie | `off` (Empfehlung) |
 
-AIBOS erkennt den Cloud-Drive am Ort (*Schlüssel `sync:`*) und den AIBOS-Drive an der `workspace.yaml`. Einen Netz-Drive erkennt es nicht; dort wird `sync: off` empfohlen, weil Git auf einem Netzlaufwerk und mehrere Rechner auf derselben Kopie sich in die Quere kommen können. Ein Lokal-Drive ist der Rest. Ein Vault in einem anderen Sync-Ordner (z. B. Nextcloud, Synology Drive) mit `workspace.yaml` würde vom Dienst und von AIBOS zugleich abgeglichen; dort `sync: off` setzen bzw. keine `workspace.yaml` anlegen.
+**Erkennung (ab v0.8):** Die Art eines Workspace (Feld `kind` der Workspace-Liste, Spec 04) ermittelt AIBOS an der Vault-Root in dieser Reihenfolge; die erste Regel, die zutrifft, gilt (V0.8, Memos 11, 14: F467, FL128):
+
+| # | Art | `kind` | Regel |
+|---|---|---|---|
+| 1 | Cloud-Drive | `cloud` | die Vault-Root liegt in einem Cloud-Ordner (*Schlüssel `sync:`*), auch mit `workspace.yaml` und auch auf einem Netzlaufwerk |
+| 2 | Netz-Drive | `netz` | das Dateisystem der Vault-Root ist eingebunden mit einem der Typen `smbfs`, `nfs`, `afpfs`, `webdav`, `macfuse` (unter macOS nach `statfs`, unter Linux nach `/proc/mounts`; Linux nennt `cifs`, `smb3`, `nfs4`, `davfs`, `fuse.sshfs`) |
+| 3 | AIBOS-Drive | `aibos` | es gibt `<vault-root>/.aibos/workspace.yaml` |
+| 4 | Lokal-Drive | `lokal` | sonst |
+
+Auf einem Netz-Drive wird `sync: off` empfohlen, weil Git auf einem Netzlaufwerk und mehrere Rechner auf derselben Kopie sich in die Quere kommen können; AIBOS ändert den Schlüssel nicht selbst. Bis v0.7.3 erkannte AIBOS einen Netz-Drive nicht. Ein Lokal-Drive ist der Rest. Ein Vault in einem anderen Sync-Ordner (z. B. Nextcloud, Synology Drive) mit `workspace.yaml` würde vom Dienst und von AIBOS zugleich abgeglichen; dort `sync: off` setzen bzw. keine `workspace.yaml` anlegen.
 
 **Umfang ohne Pfad** (V0.6, Memo 203: B33): Ohne Pfad gilt das **Projekt des Arbeitsverzeichnisses** mit seinen Unterprojekten, also der nächste Eintrag von `workspace.yaml` an oder über dem Arbeitsverzeichnis; an der Vault-Root (oder außerhalb jedes Eintrags) ist das der ganze Workspace. Das gilt für `sync` und `detach` gleich; `attach` mit Pfad holt ausdrücklich einen Teilbaum zurück. Der Plan nennt den Umfang. Die Kernel-Skills übersetzen die Worte des Users: „Projekt" oder kein Wort ohne Pfad, „Workspace" bzw. „Vault" mit der Vault-Root als Pfad (Spec 03, *Workspaces*).
 
@@ -550,10 +562,13 @@ detached:
 | Wert | Wirkung |
 |---|---|
 | `auto` | Beim Start einer Session holt der SessionStart-Hook für das Projekt der Session neue Stände und führt sie zusammen, nur ohne lokale Änderungen und ohne Konflikt; er sichert nichts und fragt nie (Spec 02, *Hooks*; F185, F230). Die Kernel-Regel im Master-Kontext sagt Claude, nach jedem Commit sofort `/aibos-sync` für das Projekt anzubieten, damit eine Sicherung am Remote besteht (F186) |
+| `auto-push` | ab v0.8, das **stehende Ja**: wie `auto`; dazu startet Claude nach einem eigenen Commit `/aibos-sync` für die Vault-Root ohne Angebot im Hintergrund, höchstens einmal je Fragepaket bzw. Phase, und es wird ohne Frage gesichert und gepusht. Gefragt wird nur bei Commits anderer Sessions, `LARGE DELETION`, Konflikten und Geheimnissen (Spec 02, *Regel des Workspace*; Spec 03, *Workspaces*; V0.8, Memos 16, 17: F475–F479, FL130). Nur an einem AIBOS-Drive; in einem Cloud-Ordner gilt `off` |
 | `manual` | kein Holen beim Start; die Kernel-Regel nennt nur `/aibos-sync` (F187) |
 | `off` | keine Kernel-Regel; `attach` und `sync` verweigern mit Hinweis (F187) |
 
 **Standard:** `auto`, wenn die Vault-Root eine `workspace.yaml` hat, sonst `off`.
+
+**Stehendes Ja setzen** (ab v0.8; V0.8, Memo 16: FL131): `aibos --workspace sync [<pfad>] --auto-push on` schreibt `sync: auto-push` in `.aibos/config.yaml` der Vault-Root, `--auto-push off` setzt `sync: auto`; beides mit Plan und Ja (`--plan`, `--yes`) und mit einem Commit nur dieser Datei („AIBOS: sync auf auto-push gesetzt“ bzw. „… auf auto gesetzt“). Ohne `workspace.yaml` und in einem Cloud-Ordner lehnt der Befehl ab, ohne zu schreiben: `*** aibos: sync: auto-push needs an AIBOS-Drive (workspace.yaml) outside a cloud folder`. Claude setzt den Schlüssel nie selbst, nur nach Ja des Users im Chat und mit Plan. Der User kann ihn auch von Hand eintragen.
 
 **Cloud-Ordner** (Cloud-Drive, *Arten der Führung*): Liegt die Vault-Root unter `~/Library/CloudStorage/` (Google Drive, OneDrive u. a.), unter `~/Library/Mobile Documents/` (iCloud Drive) oder unter `~/Dropbox/`, gilt `off`, auch wenn etwas anderes eingetragen ist; der Master-Kontext sagt das in einer Zeile. Dort repliziert der Cloud-Dienst, und ein Abgleich über Git-Remotes käme ihm in die Quere (V0.6, Memo 169). Git selbst bleibt erlaubt: Commit, Push und Pull von Hand bzw. auf Wunsch des Users (F188).
 
@@ -564,6 +579,7 @@ detached:
 | `aibos --workspace attach <repo> [<vault-ordner>]` | Workspace an diesen Rechner anbinden: Vault-Root klonen, dann `sync` |
 | `aibos --workspace attach <pfad>` | ausgelagerten Teilbaum zurückholen bzw. ein entferntes Projekt wieder aufnehmen (*remove*) |
 | `aibos --workspace sync [<pfad>] [--group <g>… \| --only]` | Projektbaum mit den Remotes abgleichen; mit `--only` nur das eine Projekt ohne Unterprojekte |
+| `aibos --workspace sync [<pfad>] --auto-push on\|off` | stehendes Ja setzen bzw. zurücknehmen (*Schlüssel `sync:`*; ab v0.8) |
 | `aibos --workspace remove <pfad>` | Projekt mit seinen Unterprojekten aus dem Workspace entfernen (*remove*) |
 | `aibos --workspace history <pfad> [--deleted]` | frühere Fassungen und gelöschte Dateien zeigen (*Zurückholen*) |
 | `aibos --workspace restore <pfad> [--at <zeit>]` | Datei oder Projekt auf eine frühere Fassung zurückholen (*Zurückholen*) |
@@ -586,7 +602,7 @@ Die Befehle `init` und `update` aus v0.4 gehen in `attach` und `sync` auf (F163)
 3. **Kernel:** Ist die Version aus `aibos:` der geklonten `config.yaml` nicht installiert, nimmt der Plan `aibos --install v<version>` aus dem Klon unter `~/.aibos/repo` auf (Spec 04); fehlt der Klon, bricht `attach` vor Schritt 2 mit dem Befehl zum Installieren ab.
 4. **sync** für den ganzen Workspace, im selben Plan. Bindet die Vault-Root eine andere Version als die aufrufende, übergibt `attach` den sync an die gebundene (`aibos --workspace sync --yes` im Klon); eine gebundene Version vor 0.6.4 kennt den sync nicht, dann läuft er mit Warnung in der aufrufenden (V0.6, Memo 199: H30).
 
-Der Plan zeigt alle Schritte; ein Ja. Danach ist der Rechner ohne `aibos --activate` bereit: Die Bindung reist in `config.yaml` mit, und der SessionStart-Hook registriert die Hüllen in jedem Projekt beim ersten Chat (Spec 02, *Hooks*). Im allerersten Chat ist `/aibos-sync` deshalb noch kein Slash-Befehl; der Wunsch in Worten wirkt über den Block der Kernel-Skills (V0.6, Memo 167).
+Der Plan zeigt alle Schritte; ein Ja. Ab v0.8 trägt `attach` die neue Vault-Root in `~/.aibos/workspaces.yaml` ein (Spec 04, *`aibos --workspaces`*; V0.8, Memo 10: F465). Danach ist der Rechner ohne `aibos --activate` bereit: Die Bindung reist in `config.yaml` mit, und der SessionStart-Hook registriert die Hüllen in jedem Projekt beim ersten Chat (Spec 02, *Hooks*). Im allerersten Chat ist `/aibos-sync` deshalb noch kein Slash-Befehl; der Wunsch in Worten wirkt über den Block der Kernel-Skills (V0.6, Memo 167).
 
 #### sync — Projektbaum abgleichen
 
@@ -594,10 +610,12 @@ Der Plan zeigt alle Schritte; ein Ja. Danach ist der Rechner ohne `aibos --activ
 
 1. **Klonen, was fehlt:** Projekte aus `workspace.yaml`, deren Pfad fehlt, nach *Klonen*, Eltern vor Kindern. Ein fehlender Projektordner wird immer neu geklont; soll ein Projekt nicht zurückkommen, wird es mit `remove` aus dem Workspace entfernt, auf diesem Rechner allein hilft `detach`. **Entfernt auf einem anderen Rechner:** Liegt ein Ordner an einem Pfad aus `removed` noch auf diesem Rechner, nimmt `sync` „remove <pfad> (removed on another computer)" in den Plan auf und entfernt ihn nach der *Prüfung* von `detach` wie `remove` (Papierkorb, ohne Commit, weil `workspace.yaml` schon stimmt). Besteht er die Prüfung nicht, bleibt er stehen; der Plan nennt die Hindernisse, und `sync` sichert, holt und pusht ihn nicht mehr (V0.6, Memo 226: F241). Als entfernt gelten die Pfade aus `removed` der eigenen `workspace.yaml` und der am Upstream der Vault-Root (nach `git fetch` beim Planen), damit ein Rechner das Entfernen schon in dem sync übernimmt, der es holt (V0.6, Memo 235: F258). Hat die `workspace.yaml` lokal ungepushte Änderungen, gilt für die Pfade, die sie in `projects` führt, der lokale Stand: Ein mit `attach <pfad>` wieder aufgenommenes Projekt wird vor dem Push nicht erneut entfernt (V0.6, Memo 238: B37). Auch die Hinweise aus Schritt 5 übergehen diese Pfade (H44). Scheitert ein Klon (z. B. ein Remote, das es auf diesem Rechner nicht gibt), nennt der Bericht das Projekt mit Grund (`not cloned`), überspringt seine Unterprojekte und macht mit den übrigen weiter (V0.6, Memo 194: B30).
 2. **Sichern** (F225): In jedem vorhandenen Repo mit Upstream, dessen `revision` ein Zweig ist und das diesen Zweig ausgecheckt hat, übernimmt `sync` alle lokalen Änderungen (neue, geänderte, gelöschte Dateien; Ausgeschlossenes nach `.gitignore` bleibt draußen) in einen Commit „AIBOS: gesichert von `<benutzer>@<Rechner>` am `<JJJJ-MM-TT hh:mm>`" (H38). **Geheimnisse** (Dateien unter `@Secret/` und mit den Namen `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa*`, `id_ed25519*`) nimmt es nicht auf; sie bleiben lokal, und der Bericht nennt sie als „nicht gesichert (Geheimnis)". **Große Löschung** (F228): Fehlen in einem Repo mehr als 10 getrackte Dateien, oder fehlen alle getrackten Dateien unter `@/` oder `.aibos/`, fragt `sync` einmal für dieses Repo: „Löschen übernehmen" oder „wiederherstellen" (Standard). Wiederherstellen holt die gelöschten Dateien aus dem letzten Commit zurück; die übrigen Änderungen werden gesichert. Ohne Frage (`--yes`, kein Terminal, Hook) gilt wiederherstellen.
-3. **Holen und zusammenführen** (F226, F227). Bringt das Zusammenführen an der Vault-Root eine `workspace.yaml` mit Projekten, die hier fehlen (von einem anderen Rechner eingetragen oder wieder aufgenommen), klont `sync` sie im selben Lauf und macht sie lauffähig wie in Schritt 4 (V0.6, Memo 238: B38). Im Einzelnen: `git fetch --tags origin` für jedes Repo mit Upstream, auch die Vault-Root. Ist `revision` ein Zweig, führt `sync` `origin/<zweig>` zusammen: per fast-forward, sonst mit einem Merge-Commit „AIBOS: zusammengeführt auf `<benutzer>@<Rechner>`". Haben beide Seiten dieselbe Datei geändert, gilt die Fassung des Remote; die lokale bleibt daneben als `<Name> (Konflikt <benutzer>@<Rechner> <JJJJ-MM-TT>).<Endung>` und wird im selben Commit gesichert. Ist eine Datei auf einer Seite gelöscht und auf der anderen geändert, bleibt die geänderte Fassung. Der Bericht nennt jede Konfliktkopie. Ist `revision` ein Tag oder Commit (fester Stand), wird nichts gesichert; enthält der ausgecheckte Zweig den Stand nicht, setzt `sync` ihn per fast-forward darauf, lokale Änderungen nennt der Bericht. Unverändert bleibt ein Repo mit anderem ausgecheckten Zweig oder mit einem `origin`, das auf ein anderes Repo als `workspace.yaml` zeigt (F160), ebenso ein Ordner am Pfad, der kein Git-Repo ist; der Bericht nennt den Grund in Alltagssprache (H35). **Gleiche Repos** (B40; V0.7, Memo 07: F278): Zwei Adressen nennen dasselbe Repo, wenn sie sich nur in der Form (`git@github.com:<owner>/<repo>` und `https://github.com/<owner>/<repo>`), in der Endung `.git` oder, bis 0.8, in der Organisation `aibex-aios` bzw. `aibex-aibos` unterscheiden. Dieser Vergleich gilt in Schritt 3, in Schritt 5 und überall, wo AIBOS ein `origin` mit `workspace.yaml` vergleicht.
+3. **Holen und zusammenführen** (F226, F227). Bringt das Zusammenführen an der Vault-Root eine `workspace.yaml` mit Projekten, die hier fehlen (von einem anderen Rechner eingetragen oder wieder aufgenommen), klont `sync` sie im selben Lauf und macht sie lauffähig wie in Schritt 4 (V0.6, Memo 238: B38). Im Einzelnen: `git fetch --tags origin` für jedes Repo mit Upstream, auch die Vault-Root. Ist `revision` ein Zweig, führt `sync` `origin/<zweig>` zusammen: per fast-forward, sonst mit einem Merge-Commit „AIBOS: zusammengeführt auf `<benutzer>@<Rechner>`". Haben beide Seiten dieselbe Datei geändert, gilt die Fassung des Remote; die lokale bleibt daneben als `<Name> (Konflikt <benutzer>@<Rechner> <JJJJ-MM-TT>).<Endung>` und wird im selben Commit gesichert. Ist eine Datei auf einer Seite gelöscht und auf der anderen geändert, bleibt die geänderte Fassung. Der Bericht nennt jede Konfliktkopie. Ist `revision` ein Tag oder Commit (fester Stand), wird nichts gesichert; enthält der ausgecheckte Zweig den Stand nicht, setzt `sync` ihn per fast-forward darauf, lokale Änderungen nennt der Bericht. Unverändert bleibt ein Repo mit anderem ausgecheckten Zweig oder mit einem `origin`, das auf ein anderes Repo als `workspace.yaml` zeigt (F160), ebenso ein Ordner am Pfad, der kein Git-Repo ist; der Bericht nennt den Grund in Alltagssprache (H35). **Gleiche Repos** (B40; V0.7, Memo 07: F278): Zwei Adressen nennen dasselbe Repo, wenn sie sich nur in der Form (`git@github.com:<owner>/<repo>` und `https://github.com/<owner>/<repo>`) oder in der Endung `.git` unterscheiden; `aibex-aios` und `aibex-aibos` sind ab v0.8 verschiedene Organisationen (V0.8, Memo 13: F471). Dieser Vergleich gilt in Schritt 3, in Schritt 5 und überall, wo AIBOS ein `origin` mit `workspace.yaml` vergleicht.
 4. **Lauffähig machen:** für jedes in Schritt 1 geklonte Projekt mit `@/` den Abgleich der Pakete und Arbeitspferde mit `lock.yaml` (wie `aibos --fetch` ohne Argument) und die Registrierung (wie `aibos --register`) (F158). Git hält keinen leeren Ordner: Enthält `@/` keine getrackte Datei, fehlt es im Klon. Ein Klon ohne `@/`, dessen `.gitignore` die Zeile `.aibos/registry` der Vorlage enthält und der kein Paket-Repo ist, gilt deshalb als Projekt; `sync` legt `@/` an und nennt das im Bericht. Der Bericht zeigt den Abgleich der Pakete und die Registrierung mit je einer Zeile je Projekt, ohne die Liste der einzelnen Skills (V0.6, Memo 199: B32, H31; Memo 202: H33).
 5. **Manifest nachführen:** Repos unter dem Wurzelprojekt mit `origin`, die in `workspace.yaml` fehlen, nicht ausgelagert sind und an keinem Pfad aus `removed` liegen, werden eingetragen: `name` aus der URL, `remote`, wenn die URL nach dem Vergleich *Gleiche Repos* (Schritt 3) mit der Basis eines Eintrags in `remotes` beginnt, sonst `repo`; `revision` der ausgecheckte Zweig; `path` relativ zum Wurzelprojekt (F176). AIBOS committet im Wurzelprojekt `workspace.yaml` („AIBOS: workspace.yaml nachgeführt"). Repos ohne Remote, Repos ohne Upstream, Kollisionen und Abweichungen vom Namensschema nennt der Bericht als Hinweis (*Namensschema am Remote*).
 6. **Pushen:** jedes Repo mit Upstream und ausgehenden Commits, das Schritt 3 nicht ausgenommen hat: `git push origin <zweig>` für den ausgecheckten Zweig, nie Tags, nie `--force` (F159). Vorher prüft AIBOS die ausgehenden Commits auf Geheimnisse (Namen wie in Schritt 2); ein Treffer, etwa ein früher von Hand committetes `.env`, hält den Push dieses Repos an, mit Datei und Commit im Bericht; die übrigen Repos laufen weiter (F172). **Erster Push** (B41; V0.7, Memo 07: F278): Steht ein Repo in `workspace.yaml`, hat es ein `origin`, aber keinen Upstream, und fehlt sein ausgecheckter Zweig am Server, nimmt `sync` `first push of <zweig>` in den Plan und pusht nach Ja mit `git push -u origin <zweig>`, mit derselben Prüfung auf Geheimnisse; das Sichern in Schritt 2 gilt dann auch für dieses Repo.
+
+**Parallel** (ab v0.8; V0.8, Memo 16: F477): Das Holen in Schritt 3 (`git fetch`) und das Pushen in Schritt 6 laufen für bis zu 4 Repos zugleich, ebenso das `git fetch` beim Planen. Klonen, Sichern, Zusammenführen und Konfliktkopien laufen der Reihe nach, Eltern vor Kindern. Plan und Bericht bleiben in der Reihenfolge der Projekte, unabhängig davon, welches Repo zuerst fertig ist. Scheitert ein Repo, laufen die übrigen weiter wie bisher. Die Dauer vorher und nachher misst die Abnahme (Probe P23: Plan für AA etwa 5 s, V0.8, Memo 18).
 
 **Neuer Workspace:** Läuft sync an einer Vault-Root ohne `workspace.yaml`, legt es sie im selben Plan an: `remotes` mit der Basis des `origin` der Vault-Root, wenn sie bei GitHub liegt (`<owner>: https://github.com/<owner>`), `projects` mit allen Repos mit Remote wie in Schritt 5; Commit nur dieser Datei („AIBOS: workspace.yaml angelegt"); danach die Schritte 2, 3 und 6 für die Vault-Root und diese Projekte. Unterhalb der Vault-Root und bei `sync: off` legt sync nichts an (V0.6, Memo 194: B29).
 
@@ -638,7 +656,7 @@ Dazu ein Eintrag in `workspace.local.yaml`.
 
 **Zurückholen:** `aibos --workspace attach <pfad>` für einen Pfad aus `removed` nimmt das Projekt wieder auf (*remove*). Sonst prüft es, dass `<pfad>` in `workspace.local.yaml` steht und der Ordner nur den Platzhalter enthält, entfernt den Platzhalter, klont das Projekt und seine Unterprojekte aus `workspace.yaml` (Eltern vor Kindern), führt für sie die Schritte 3 und 4 von `sync` aus und entfernt den Eintrag.
 
-**Workspace lösen:** `aibos --workspace detach` an der Vault-Root bzw. mit ihrem Pfad prüft wie oben alle Repos des Workspace einschließlich der Vault-Root und legt danach den Vault-Ordner in den Papierkorb (F174). Installation, Hooks und andere Vaults bleiben.
+**Workspace lösen:** `aibos --workspace detach` an der Vault-Root bzw. mit ihrem Pfad prüft wie oben alle Repos des Workspace einschließlich der Vault-Root und legt danach den Vault-Ordner in den Papierkorb (F174). Ab v0.8 trägt es die Vault-Root aus `~/.aibos/workspaces.yaml` aus (Spec 04, *`aibos --workspaces`*; V0.8, Memo 10: F465). Installation, Hooks und andere Vaults bleiben.
 
 #### remove — aus dem Workspace entfernen
 
@@ -727,10 +745,10 @@ Zusätzlich zu Spec 01 (I1–I9):
 | P3 | Skripte und Installationen eines Pakets (setup und remove von Arbeitspferden, Befehle) laufen nie ohne Bestätigung, außer `aibos --run` mit einem Befehl, den der User selbst aufruft; der Plan zeigt bei `kind: python` die Pakete, bei Skripten den Inhalt (Spec 07). |
 | P4 | `aibos --workspace` ändert nie die Geschichte (kein Rebase, kein Zurücksetzen eines Zweigs) und verwirft nie Änderungen: `sync` sichert sie (Drive-Modell, Memo 204), `restore` legt Überschriebenes vorher in den Papierkorb. Es pusht nur den ausgecheckten Zweig, nie Tags, nie mit `--force`, und nie ein Repo mit Geheimnissen in den ausgehenden Commits. `detach` entfernt nur nach der Prüfung und nur in den Papierkorb. |
 | P5 | `aibos --contribute` schreibt nur in einen neuen Zweig; es pusht nie auf den Standardzweig. |
-| P6 | `@Data/<paket>/` wird von keinem Befehl außer dem Paket selbst geändert; `--remove` lässt ihn stehen. Das Postfach `@/@!Ticket/` (und bis 0.8 `@/@!Improve/`) liest AIBOS nur; es schreibt, verschiebt und löscht dort nichts. |
+| P6 | `@Data/<paket>/` wird von keinem Befehl außer dem Paket selbst geändert; `--remove` lässt ihn stehen. Das Postfach `@/@!Ticket/` liest AIBOS nur; es schreibt, verschiebt und löscht dort nichts. |
 | P7 | `aibos --deploy` kopiert nichts; es ändert nur `only` in `packages:`. |
 | P8 | Ein Plan mit „alles oder nichts" legt vor dem ersten Schreiben eine Sicherung unter `.aibos/backup/` an und löscht sie erst nach Erfolg (Spec 01, I11). |
 
 ## Entschiedene Festlegungen
 
-Die beim Schreiben getroffenen Festlegungen sind entschieden: S1–S9 in V0.4, Memo 17 (S9 als „jedes Projekt ist in sich vollständig"), L1–L6 und Q1–Q7 in den Memos 18–20, Hubs und Hub-Liste in den Memos 21, 22, 25 und 26, holen und ausrollen mit H1–H5 in den Memos 23–26, die Wissenspakete in Memo 27. Für v0.5: Arbeitspferde und Paket laden in V0.5, Memos 15–22 und 28–33, Distributionen in den Memos 25–28 und 34, Paketnamen und Umstellung in den Memos 05, 30 und 35, `@Data/` in Memo 07, Skizze in Memo 37. Für v0.6.4: Workspaces mit attach, sync, detach, Namensschema, `workspace.local.yaml` und Schlüssel `sync:` in V0.6, Memos 163–174 (F155–F189), Skizze in Memo 171.
+Für v0.8: Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge und `sync: auto-push` in V0.8, Memos 07–17 (F457–F479, FL128–FL131). Die beim Schreiben getroffenen Festlegungen sind entschieden: S1–S9 in V0.4, Memo 17 (S9 als „jedes Projekt ist in sich vollständig"), L1–L6 und Q1–Q7 in den Memos 18–20, Hubs und Hub-Liste in den Memos 21, 22, 25 und 26, holen und ausrollen mit H1–H5 in den Memos 23–26, die Wissenspakete in Memo 27. Für v0.5: Arbeitspferde und Paket laden in V0.5, Memos 15–22 und 28–33, Distributionen in den Memos 25–28 und 34, Paketnamen und Umstellung in den Memos 05, 30 und 35, `@Data/` in Memo 07, Skizze in Memo 37. Für v0.6.4: Workspaces mit attach, sync, detach, Namensschema, `workspace.local.yaml` und Schlüssel `sync:` in V0.6, Memos 163–174 (F155–F189), Skizze in Memo 171.
