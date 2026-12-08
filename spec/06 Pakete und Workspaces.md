@@ -2,7 +2,7 @@
 title: "Pakete und Workspaces"
 date: 2026-12-08
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.8, pakete, workspaces]
 number: 06
 related:

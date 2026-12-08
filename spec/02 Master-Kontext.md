@@ -2,7 +2,7 @@
 title: "Master-Kontext"
 date: 2026-12-08
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.8, master-kontext]
 number: 02
 related:

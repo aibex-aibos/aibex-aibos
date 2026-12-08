@@ -2,7 +2,7 @@
 title: "Installation und Konfiguration"
 date: 2026-12-08
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.8, installation, konfiguration]
 number: 04
 related:

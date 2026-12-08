@@ -2,7 +2,7 @@
 title: "AIbex AIBOS v0.8 — Überblick"
 date: 2026-12-08
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.8]
 number: 01
 related:

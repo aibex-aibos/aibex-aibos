@@ -2,7 +2,7 @@
 title: "Skills und Assistenten"
 date: 2026-12-08
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.8, skills, assistenten]
 number: 03
 related:
