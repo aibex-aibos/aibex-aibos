@@ -77,7 +77,7 @@
    sed -i.bak 's/knowledge-orion: "~=0.1.1"/knowledge-orion: {range: "~=0.1.1", only: [nichts]}/' "$D/.aibos/config.yaml"; rm "$D/.aibos/config.yaml.bak"
    OUT="$(at "$G" "$SRC/bin/aibos" --context)"
    [ "$(printf '%s' "$OUT" | grep -c 'Sterne.md')" == "0" ] && ok || fail "H3: knowledge not deployed, not in the context"
-   sed -i.bak 's/knowledge-orion: {range: "~=0.1.0", only: \[nichts\]}/knowledge-orion: "~=0.1.0"/' "$D/.aibos/config.yaml"; rm "$D/.aibos/config.yaml.bak"
+   sed -i.bak 's/knowledge-orion: {range: "~=0.1.1", only: \[nichts\]}/knowledge-orion: "~=0.1.1"/' "$D/.aibos/config.yaml"; rm "$D/.aibos/config.yaml.bak"
 
 #===============================================================================
 # precedence: local blueprint before the package in the same masterspace, nearest masterspace
@@ -101,4 +101,28 @@
    at "$G" "$SRC/bin/aibos" --register --yes >/dev/null
    [ -f "$G/.aibos/registry" ] && [ ! -e "$G/.aibos/manifest" ] && ok || fail "manifest of v0.3 replaced by the registry"
    assert_eq "$(ls "$G/.claude/skills" | grep -v -e '^aibos-' -e '^gui$' | tr '\n' ' ')" "memo taschenrechner taschenrechner-gui " "skills of the old manifest stay managed"
+   unset AIBOS_HUBS
+
+#===============================================================================
+# v0.8: knowledge of a package that lies in several masterspaces of the chain comes only from the
+# nearest one (spec 02, K6; spec 06, Paket laden; V0.8, memo 13: F472)
+#===============================================================================
+
+   export AIBOS_HUBS="aibex-aibos=file://$SANDBOX/hubs/aibex-aibos"
+   assert_contains "$(cat "$D/.aibos/config.yaml")" 'knowledge-orion: "~=0.1.1"' "H3: only: removed again at the vault root"
+   A "$G" --fetch knowledge-orion --yes >/dev/null
+   [ -d "$G/@/@!Package/knowledge-orion/knowledge" ] && ok || fail "F472: knowledge-orion also in G-Garten"
+   mk "$D/@/@!Package/knowledge-orion/knowledge/Probe-Root.md" $'# Regel aus der Vault-Root\n\nWURZELTEXT\n'
+   mk "$G/@/@!Package/knowledge-orion/knowledge/Probe-Garten.md" $'# Regel aus G-Garten\n\nGARTENTEXT\n'
+   OUT="$(at "$G" "$SRC/bin/aibos" --context)"
+   assert_contains "$OUT" "GARTENTEXT" "F472: in G-Garten the knowledge of its own copy"
+   assert_not_contains "$OUT" "WURZELTEXT" "F472: in G-Garten not the knowledge of the copy at the vault root"
+   assert_eq "$(printf '%s' "$OUT" | grep -c 'Sterne.md — Die 20 hellsten Sterne')" "1" "F472: an available file of the package only once"
+   assert_contains "$OUT" "$G/@/@!Package/knowledge-orion/knowledge/@@Orion/Sterne.md" "F472: the path of the nearest copy"
+   OUT="$(at "$D" "$SRC/bin/aibos" --context)"
+   assert_contains "$OUT" "WURZELTEXT" "F472: at the vault root the knowledge of its copy"
+   assert_not_contains "$OUT" "GARTENTEXT" "F472: at the vault root not that of G-Garten"
+   ID1="$(at "$G" "$SRC/bin/aibos" --context --id)"
+   mk "$D/@/@!Package/knowledge-orion/knowledge/Probe-Root.md" $'# Regel aus der Vault-Root\n\nGEAENDERT\n'
+   assert_eq "$(at "$G" "$SRC/bin/aibos" --context --id)" "$ID1" "F472: the copy at the vault root does not count for the id in G-Garten"
    unset AIBOS_HUBS

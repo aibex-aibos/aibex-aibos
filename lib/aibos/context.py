@@ -102,9 +102,16 @@ class Context:
         self.vault = self.cfg.vault
         self.masterspaces = chain(self.cwd) if self.vault else []
         self.loaded, self.available, self.hidden = [], [], []
-        for ms in self.masterspaces:
+        pkgs = [list(elements.packages(ms)) for ms in self.masterspaces]
+        nearest = {}                                # K6, F472: a package counts only in the nearest masterspace
+        for i, ps in enumerate(pkgs):
+            for p in ps:
+                nearest[p.dir.name] = i
+        for i, ms in enumerate(self.masterspaces):
             found = classify(ms)
-            for p in elements.packages(ms):         # K6: knowledge of deployed packages, after @/
+            for p in pkgs[i]:                       # K6: knowledge of deployed packages, after @/
+                if nearest.get(p.dir.name) != i:
+                    continue
                 if (p.dir / "knowledge").is_dir() and p.deployed("knowledge"):
                     k = classify(p.dir / "knowledge")
                     for cls in (LOAD, AVAILABLE, HIDDEN):
