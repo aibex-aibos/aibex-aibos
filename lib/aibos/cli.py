@@ -3,9 +3,9 @@
 import subprocess
 import sys
 
-from . import activate, aibosinit, assign, contribute, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, ticket, ui, worker, workspace
+from . import activate, aibosinit, assign, contribute, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, ticket, ui, worker, workspace, workspaces
 
-USAGE = ("usage: aibos --prepare [--dev] | --install [v<version>] [--system] | --install distribution-<name> [<vault>] | --versions | --vaults | --remove-version v<version>"
+USAGE = ("usage: aibos --prepare [--dev] | --install [v<version>] [--system] | --install distribution-<name> [<vault>] | --versions | --vaults [--prune] | --workspaces [add <path> | remove <path> | --scan | --prune] [--json] | --remove-version v<version>"
          " | --uninstall | --activate v<version> [<vault-root>] | --deactivate [<vault-root>] | --config [<path>]"
          " | --register [<path>] | --init [<path>] [--assistant <value>] [--name <name>] [--accept-name]"
          " | --integrity [<path>] | --ticket [<package>] [--type <type>] [--paths] | --mod [install <mod> [--to <project>] | uninstall <mod>] | --assistant <name|none|inherit> [--to <project>] [--session <id>]"
@@ -67,6 +67,10 @@ def main(argv):
             return install.versions()
         if cmd == "--vaults" and not args:
             return install.vaults()
+        if cmd == "--vaults" and args == ["--prune"]:
+            return install.prune_vaults()
+        if cmd == "--workspaces":
+            return workspaces.command(args)
         if cmd == "--remove-version" and len(args) == 1:
             return install.remove_version(args[0])
         if cmd == "--uninstall" and not args:

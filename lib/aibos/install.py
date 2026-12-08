@@ -848,6 +848,26 @@ def vaults():
     return 0
 
 
+def prune_vaults():
+    """aibos --vaults --prune: remove the markers of sessions whose cwd lies in a vault that no
+    longer exists (spec 04, aibos --vaults; V0.8, memos 04, 10: F466). Other sources stay."""
+    from . import config
+    plan = Plan()
+    for f in sorted((paths.user_dir() / "sessions").glob("*.yaml")):
+        m = re.search(r'^cwd:\s*"?(.*?)"?\s*$', f.read_text(encoding="utf-8", errors="replace"), re.M)
+        if not m or not m.group(1):
+            continue
+        v = config.vault_root(m.group(1))
+        if v is not None and not v.is_dir():
+            plan.add(f"remove the marker {f.name} of the session (vault {v} is missing)", f.unlink)
+    if not plan:
+        say("=> no marker in a missing vault: nothing to do")
+        return 0
+    say("=> markers of sessions in missing vaults")
+    confirm(plan, "remove them?", "nothing removed")
+    return 0
+
+
 def bound_vaults(version):
     """Vault roots from aibos --vaults that are bound to version (without v)."""
     return [v for v in sorted(find_vaults(), key=str) if binding(v) in (f"aibos {version}", f"alt {version}")]

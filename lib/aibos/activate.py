@@ -7,7 +7,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import aibosinit, config, install, legacy, migrate, paths, semver
+from . import aibosinit, config, install, legacy, migrate, paths, semver, workspaces
 from .ui import Abort, Plan, confirm, extra, say, warn
 
 
@@ -251,7 +251,8 @@ def activate(version, path=None):
     templates = config.is_aibos(tag[1:]) and plan_templates(p, plan)
     pins = pin_notes(p) if config.vault_root(p) == p else []
     workers = install.plan_worker_forwarders(plan, Path(__file__).resolve().parents[2])   # v0.7.3: H92, F444
-    if not bound and not registers and not templates and not workers:
+    listing = workspaces.plan_add(plan, p, " (workspace list)")   # v0.8: F465
+    if not bound and not registers and not templates and not workers and not listing:
         say(f"=> {effective(p)}, nothing to do")
         for note in pins:
             say(f"   {note}")
@@ -291,6 +292,7 @@ def deactivate(path=None):
     plan.add(f"remove aibos: {data['aibos']} from {file}"
              + (f" ({', '.join(left)} stay)" if left else " (the file is then empty and removed)"),
              lambda: config.drop_aibos(file))
+    workspaces.plan_drop(plan, p, " (workspace list)")   # v0.8: F465
     say(f"=> deactivate AIBOS for {p}")
     if not confirm(plan, "deactivate?", "deactivation cancelled"):
         return 1

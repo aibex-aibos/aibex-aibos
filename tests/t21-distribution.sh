@@ -106,6 +106,9 @@
    OUT="$(cd "$V" && "$S/bin/aibos" --fetch "skill-test-nutzer>=0.2" --plan 2>&1)"
    assert_not_contains "$OUT" "note: distribution-demo" "W4: no note when no version exists at all (first round)"
    OUT="$(cd "$V" && "$S/bin/aibos" --activate v0.6.0 "$V" --plan 2>&1)"
+   assert_contains "$OUT" "to $HOME/.aibos/workspaces.yaml (workspace list)" "v0.8: bound by a distribution, not listed: --activate lists it (F465)"
+   (cd "$V" && "$S/bin/aibos" --workspaces add "$V" --yes >/dev/null 2>&1)
+   OUT="$(cd "$V" && "$S/bin/aibos" --activate v0.6.0 "$V" --plan 2>&1)"
    assert_contains "$OUT" "note: distribution-demo 1.0.1 pins skill-test-nutzer ==0.1.0, test-befehl ==0.1.0" "W4: --activate --plan lists what a distribution pins"
    assert_contains "$OUT" "note: distribution-sammlung 1.0.0 pins test-befehl ==0.1.0" "W4: also a distribution without kernel:"
    assert_contains "$OUT" "note: distribution-pin 0.1.0 pins test-pin ==0.1.0" "W4: every distribution of the vault root"

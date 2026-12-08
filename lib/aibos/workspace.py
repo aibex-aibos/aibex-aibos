@@ -1203,6 +1203,8 @@ def attach(repo, folder=None):
         if r.returncode:
             raise Abort(f"cannot clone {repo}: {r.stderr.strip()}")
         report(".", "cloned", repo)
+        from . import workspaces                   # v0.8: the workspace list (F465)
+        workspaces.add_entry(Path(os.path.realpath(target)))
         if not (target / FILE).is_file():
             raise Abort(f"{repo} has no {FILE}; the vault root is cloned, nothing else")
         cfg = config.load(target)
@@ -1234,6 +1236,7 @@ def attach(repo, folder=None):
         unchanged_line()
 
     plan.add(f"clone {repo} -> {target} (vault root)", run)
+    plan.add(f"add {target} to {paths.user_dir() / 'workspaces.yaml'} (workspace list)")
     plan.add("install the bound kernel version if it is missing (aibos --install), hand over to it")
     plan.add("then sync: clone the projects of workspace.yaml, parents before children; reconcile "
              "packages and workhorses; register the skills")
@@ -1687,6 +1690,8 @@ def detach_all(root):
         target = to_trash(root)
         report(".", "detached", f"moved to {target}")
     plan.add(f"move the vault {root} to the trash (~/.Trash), checked: nothing is lost", run)
+    from . import workspaces                       # v0.8: the workspace list (F465)
+    workspaces.plan_drop(plan, Path(os.path.realpath(root)), " (workspace list)")
     plan.add("the installation, the hooks and other vaults stay")
     if ui.MODE != "yes":
         say(f"=> detach the workspace {root} from this machine")

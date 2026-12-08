@@ -77,6 +77,7 @@ YAML
    assert_contains "$(A "$U" --workspace attach "file://$RM/root" "$U/W")" "starts with §" "vault folder needs §"
    OUT="$(A "$U" --workspace attach "file://$RM/root" "$V" --plan)"
    assert_contains "$OUT" "clone file://$RM/root -> $V (vault root)" "plan of attach"
+   assert_contains "$OUT" "add $V to $HOME/.aibos/workspaces.yaml (workspace list)" "v0.8: plan of attach names the workspace list (F465)"
    [ ! -e "$V" ] && ok || fail "--plan clones nothing"
    C="$HOME/Library/CloudStorage/GoogleDrive-x"; mkdir -p "$C"
    assert_contains "$(A "$C" --workspace attach "file://$RM/root" "$C/§W" --yes)" "cloud folder (CloudStorage)" "attach into a cloud folder refused"
@@ -87,6 +88,7 @@ YAML
    assert_contains "$OUT" "libs/lib-b: cloned (v1.0)" "lib-b cloned"
    assert_contains "$OUT" "docs: cloned (main)" "docs cloned"
    assert_contains "$OUT" "workspace $V attached" "attach done"
+   assert_contains "$(cat "$HOME/.aibos/workspaces.yaml")" "  - $(cd "$V" && pwd -P)" "v0.8: attach adds the vault root to the workspace list (F465)"
    assert_eq "$(git -C "$V/libs/lib-a/sub" rev-parse --abbrev-ref HEAD)" "main" "sub is a clone of its own"
    assert_eq "$(git -C "$V/libs/lib-a" status --porcelain)" "" "lib-a clean: sub excluded there"
    assert_eq "$(git -C "$V/libs/lib-b" rev-parse --abbrev-ref HEAD)" "ws/v1.0" "tag as branch ws/<revision>"
@@ -263,8 +265,11 @@ YAML
    V2="$U/§W2"
    A "$U" --workspace attach "file://$RM/root" "$V2" --yes >/dev/null
    assert_dir "$V2/libs/lib-b/.git"
+   V2P="$(cd "$V2" && pwd -P)"
+   assert_contains "$(A "$V2" --workspace detach --plan)" "remove $V2P from $HOME/.aibos/workspaces.yaml (workspace list)" "v0.8: plan of detach names the workspace list"
    OUT="$(A "$V2" --workspace detach --yes)"
    assert_contains "$OUT" "workspace §W2 detached" "detach of the workspace, ws/<tag> counts as on the remote"
+   assert_not_contains "$(cat "$HOME/.aibos/workspaces.yaml")" "§W2" "v0.8: detach of the workspace removes the entry (F465)"
    [ ! -e "$V2" ] && ok || fail "the vault is gone"
    assert_contains "$(ls "$HOME/.Trash")" "§W2 20" "the vault in the trash"
 
