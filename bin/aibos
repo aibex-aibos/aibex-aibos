@@ -45,6 +45,7 @@
       echo '          aibos --workspace attach <repo> [<vault-folder>] # bind a workspace to this machine'
       echo '          aibos --workspace sync | status | freeze [<path>] [--group <g>] # projects of a workspace'
       echo '          aibos --workspace sync [<path>] --only  # one project without its subprojects'
+      echo '          aibos --workspace sync [<path>] --auto-push on|off # the standing yes (sync: auto-push)'
       echo '          aibos --workspace remove <path>      # remove a project from the workspace'
       echo '          aibos --workspace history | restore <path> [--at <time>] # earlier versions'
       echo '          aibos --skill <name> [--session <id>] # body of an AIBOS skill'

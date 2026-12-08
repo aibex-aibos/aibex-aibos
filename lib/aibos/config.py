@@ -34,7 +34,8 @@ INLINE_LIMIT = 9000
 ASSISTANT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 RESERVED = ("none", "inherit")                     # values of assistant:, never names of assistants
 ROOT_ONLY = ("aibos", "legacy")                     # keys that count only at the vault root (I14)
-SYNC_VALUES = ("auto", "manual", "off")            # key sync: (spec 06, Schlüssel sync:; V0.6, memo 174)
+SYNC_VALUES = ("auto-push", "auto", "manual", "off")   # key sync: (spec 06, Schlüssel sync:; V0.6, memo 174;
+                                                    # auto-push from v0.8, V0.8, memo 16: FL130)
 AIBOS = (0, 6)                                     # a binding from 0.6 (also 0.6.0-dev) makes an A/W
 
 

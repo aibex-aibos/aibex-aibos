@@ -145,7 +145,7 @@ YAML
    assert_contains "$(A "$V" --workspace sync --yes)" "sync is off" "sync: off refused"
    assert_contains "$(A "$V" --workspace status)" "sync: off" "status names sync: off"
    printf 'aibos: %s\nsync: sometimes\n' "$VER" > "$V/.aibos/config.yaml"
-   assert_contains "$(A "$V" --config)" "sync: sometimes is not one of auto, manual, off" "invalid sync: warned"
+   assert_contains "$(A "$V" --config)" "sync: sometimes is not one of auto-push, auto, manual, off" "invalid sync: warned"
    printf 'aibos: %s\n' "$VER" > "$V/.aibos/config.yaml"
    assert_contains "$(A "$V" --workspace status)" "sync: auto" "default with workspace.yaml: auto"
    printf 'schema: 1\ndetached:\n  - path: docs\n    since: 2026-11-05\n' > "$V/.aibos/workspace.local.yaml"

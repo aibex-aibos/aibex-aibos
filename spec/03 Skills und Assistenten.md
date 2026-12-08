@@ -179,8 +179,8 @@ Die drei Handgriffe eines Workspace (Spec 06, *Workspaces*) und das Zurückholen
 |---|---|
 | 1 | Die Hauptsession übergibt dem Subagenten den Pfad, den absoluten Pfad des Weiterleiters und die Kennungen der Commits, die sie in dieser Session selbst gemacht hat |
 | 2 | Der Subagent führt `aibos --workspace sync <pfad> --plan` aus |
-| 3 | Er prüft den Plan: Jeder ausgehende Commit muss unter den übergebenen Kennungen sein; der Plan darf weder `LARGE DELETION` noch einen Konflikt noch ein Geheimnis nennen |
-| 4 | Ist alles erfüllt, führt er `aibos --workspace sync <pfad> --yes` aus und meldet das Ergebnis in einem Satz |
+| 3 | Er prüft den Plan: Jeder ausgehende Commit muss unter den übergebenen Kennungen sein; der Plan darf weder `LARGE DELETION` noch ein Geheimnis nennen |
+| 4 | Ist alles erfüllt, führt er `aibos --workspace sync <pfad> --yes` aus und meldet das Ergebnis in einem Satz. Konflikte zeigt erst das Zusammenführen: Konfliktkopien und angehaltene oder gescheiterte Pushes aus dem Bericht meldet er mit Pfad (V0.8, Memo 26: FL160) |
 | 5 | Sonst führt er nichts aus und meldet den Grund; die Hauptsession stellt die Frage wie im *Ablauf* oben |
 
 Ohne Subagenten im Host (oder headless) läuft derselbe Ablauf im Vordergrund. Den Schlüssel setzt Claude nie selbst, nur nach Ja des Users mit `aibos --workspace sync --auto-push on` und Plan (V0.8, Memo 16: FL131). Probe: Ein Subagent darf den Plan ohne Rückfrage des Hosts ausführen (V0.8, Memo 18: P24).

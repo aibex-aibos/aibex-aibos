@@ -213,6 +213,10 @@ def kernel_skills_block(cwd=None):
 
 
 WORKSPACE_TEXT = {                                  # spec 02, Regel des Workspace (V0.6, memo 174)
+    "auto-push": ("This vault is an AIBOS workspace with sync: auto-push (standing yes). After a commit of your "
+                  "own, start /aibos-sync for the vault root in the background without offering it, at most once "
+                  "per question package or phase; the sync asks only about commits of other sessions, large "
+                  "deletions, conflicts and secrets. Name commits that are not pushed when you finish."),   # v0.8, FL130
     "auto": ("This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the "
              "project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not "
              "pushed when you finish."),
@@ -244,7 +248,7 @@ def workspace_block(ctx):
     root, mode, cloud = info
     if cloud:
         text = WORKSPACE_TEXT["cloud"].format(cloud=cloud)
-    elif mode in ("auto", "manual"):
+    elif mode in ("auto-push", "auto", "manual"):
         text = WORKSPACE_TEXT[mode]
     else:
         return ""
@@ -270,10 +274,11 @@ def detached_message(ctx):
 
 
 def sync_message(ctx):
-    """With sync: auto, fetch and merge the project of the session, never save (F185, F189, F230)."""
+    """With sync: auto or auto-push, fetch and merge the project of the session, never save (F185,
+    F189, F230)."""
     from . import workspace
     info = workspace_info(ctx)
-    if info is None or info[1] != "auto" or info[2] or ctx.project is None:
+    if info is None or info[1] not in ("auto", "auto-push") or info[2] or ctx.project is None:
         return None
     d = Path(ctx.project)
     try:

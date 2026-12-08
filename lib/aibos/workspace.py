@@ -17,6 +17,7 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -26,9 +27,11 @@ from .ui import Abort, Plan, say, warn
 FILE = Path(".aibos") / "workspace.yaml"
 LOCAL = Path(".aibos") / "workspace.local.yaml"
 LOCAL_HEAD = "# written by AIBOS (workspace), do not edit\n"
+PARALLEL = 4                                        # v0.8: fetch and push four repos at once (F477)
+AUTO_PUSH_REFUSED = "sync: auto-push needs an AIBOS-Drive (workspace.yaml) outside a cloud folder"
 CLOUD = ("Library/CloudStorage", "Library/Mobile Documents", "Dropbox")   # spec 06, Schlüssel sync:
 USAGE = ("usage: aibos --workspace attach <repo> [<vault-folder>] | attach <path> | sync [<path>] [--group <g> | --only]"
-         " [--accept-deletion <path>] | history <path> [--deleted] | restore <path> [--at <time>]"
+         " [--accept-deletion <path>] | sync [<path>] --auto-push on|off | history <path> [--deleted] | restore <path> [--at <time>]"
          " | detach [<path>] | remove <path> | status [<path>] | freeze [<path>]")
 
 
@@ -283,7 +286,7 @@ def cloud_folder(path):
 
 
 def sync_mode(root, cfg=None):
-    """(mode, reason) for the vault root: auto, manual or off (F183, F188)."""
+    """(mode, reason) for the vault root: auto-push, auto, manual or off (F183, F188; v0.8: FL130)."""
     cloud = cloud_folder(root)
     if cloud:
         return "off", f"the vault lies in a cloud folder ({cloud})"
@@ -410,7 +413,24 @@ def resolve(d):
     return copies
 
 
-def update(item, d, copies=True):
+def fetch(d):
+    return git(d, "fetch", "-q", "--tags", "origin")
+
+
+def prefetch(targets, root, fetched):
+    """v0.8 (F477): git fetch for up to PARALLEL repos at once, before the merges, which run one
+    after the other; only repos that update() would fetch (no conflict with workspace.yaml)."""
+    dirs = []
+    for item in targets:
+        d = root if item.path == "." else root / item.path
+        if (d / ".git").exists() and not conflict(item, d):
+            dirs.append(d)
+    with ThreadPoolExecutor(PARALLEL) as ex:
+        for d, r in zip(dirs, ex.map(fetch, dirs)):
+            fetched[d] = r
+
+
+def update(item, d, copies=True, fetched=None):
     """Bring d to the revision of item (spec 06, sync, step 3): fast-forward, else merge; with
     copies a conflict becomes a conflict copy (F226, F227), without (hook, F230) the merge is
     given up. (state, reason) with state ok, moved or kept."""
@@ -419,7 +439,7 @@ def update(item, d, copies=True):
         return "kept", why
     if git(d, "status", "--porcelain", "--untracked-files=no").stdout.strip():
         return "kept", "local changes that are not saved yet"
-    r = git(d, "fetch", "-q", "--tags", "origin")
+    r = fetched.pop(d) if fetched and d in fetched else fetch(d)
     if r.returncode:
         return "kept", f"fetch failed: {(r.stderr or r.stdout).strip()}"
     branch = kind(d, item.revision) == "branch"
@@ -582,8 +602,10 @@ def sync_steps(plan, root, targets, kept, accept=()):
         if text:
             plan.add(text, lambda item=item, d=d: save(item, d, accept))
 
+    fetched = {}
+
     def upd(item, d):
-        st, why = update(item, d)
+        st, why = update(item, d, fetched=fetched)
         if st == "kept":
             kept[item.path] = why
         report(item.path, st, why)
@@ -591,6 +613,7 @@ def sync_steps(plan, root, targets, kept, accept=()):
     if names:                                       # H36: one line for all, names only for a few
         plan.add(f"fetch and merge {len(names)} project{'s' if len(names) != 1 else ''}"
                  + (f": {', '.join(names)}" if len(names) <= 5 else ""))
+        plan.add(None, lambda: prefetch(targets, root, fetched))
     for item in targets:
         d = root if item.path == "." else root / item.path
         plan.add(None, lambda item=item, d=d: upd(item, d))
@@ -899,10 +922,9 @@ def first_push_due(item, d):
 
 def first_push(path, d, kept):
     """B41: git push -u origin <branch>, never tags or --force, after the check for secrets over
-    all commits of the branch."""
+    all commits of the branch. A job for run_pushes: ("report", state, why) or ("push", args, text)."""
     if path in kept:
-        report(path, "not pushed", kept[path])
-        return
+        return "report", "not pushed", kept[path]
     out = git(d, "log", "--format=%x00%h", "--name-only", "HEAD").stdout
     hits, sha = [], ""
     for line in out.splitlines():
@@ -911,43 +933,56 @@ def first_push(path, d, kept):
         elif line and SECRET.search(line):
             hits.append((line, sha))
     if hits:
-        report(path, "push stopped", "secret-like files: " + ", ".join(f"{f} in {s}" for f, s in hits))
-        return
+        return "report", "push stopped", "secret-like files: " + ", ".join(f"{f} in {s}" for f, s in hits)
     branch = git(d, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    r = git(d, "push", "-q", "-u", "origin", branch)
-    if r.returncode:
-        report(path, "push failed", (r.stderr or r.stdout).strip())
-        return
-    report(path, "pushed", f"first push of {branch}, upstream origin/{branch}")
+    return "push", ("push", "-q", "-u", "origin", branch), f"first push of {branch}, upstream origin/{branch}"
 
 
 def push(path, d, kept):
+    """A job for run_pushes, or None when nothing goes out (F159, F172)."""
     if path in kept:
-        report(path, "not pushed", kept[path])
-        return
+        return "report", "not pushed", kept[path]
     ahead = outgoing(d)
     if not ahead:
-        return
+        return None
     hits = secrets(d)
     if hits:
-        report(path, "push stopped", "secret-like files: " + ", ".join(f"{f} in {s}" for f, s in hits))
-        return
+        return "report", "push stopped", "secret-like files: " + ", ".join(f"{f} in {s}" for f, s in hits)
     branch = git(d, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
-    r = git(d, "push", "-q", "origin", branch)
-    if r.returncode:
-        report(path, "push failed", (r.stderr or r.stdout).strip())
-        return
-    report(path, "pushed", f"{len(ahead)} commit{'s' if len(ahead) != 1 else ''} to origin/{branch}")
+    return "push", ("push", "-q", "origin", branch), \
+        f"{len(ahead)} commit{'s' if len(ahead) != 1 else ''} to origin/{branch}"
+
+
+def run_pushes(jobs):
+    """v0.8 (F477): the pushes of step 6 for up to PARALLEL repos at once; the report keeps the
+    order of the projects, a failed push does not stop the others."""
+    todo = [(d, job[1]) for path, d, job in jobs if job and job[0] == "push"]
+    with ThreadPoolExecutor(PARALLEL) as ex:
+        done = dict(zip([d for d, _ in todo], ex.map(lambda t: git(t[0], *t[1]), todo)))
+    for path, d, job in jobs:
+        if not job:
+            continue
+        if job[0] == "report":
+            report(path, job[1], job[2])
+            continue
+        r = done[d]
+        if r.returncode:
+            report(path, "push failed", (r.stderr or r.stdout).strip())
+        else:
+            report(path, "pushed", job[2])
+    jobs.clear()
 
 
 def push_steps(plan, root, targets, kept):
-    """Step 5 of sync: one action per repo; the plan names the outgoing commits."""
+    """Step 6 of sync: one line per repo, the plan names the outgoing commits; the checks run one
+    after the other, the pushes together at the end (run_pushes)."""
+    jobs = []
     for item in targets:
         d = root if item.path == "." else root / item.path
         if first_push_due(item, d):                # B41
             branch = git(d, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
             plan.add(f"first push of {branch} in {item.path} (git push -u origin {branch})",
-                     lambda item=item, d=d: first_push(item.path, d, kept))
+                     lambda item=item, d=d: jobs.append((item.path, d, first_push(item.path, d, kept))))
             continue
         ahead = outgoing(d)
         if ahead is None and item.path != ".":
@@ -959,9 +994,10 @@ def push_steps(plan, root, targets, kept):
             text = f"push {item.path}: {len(lines)} commit(s)" + (" and the saved changes" if saves else "")
         else:                                       # H36: no line without commits; H39: but after
             text = f"push {item.path} after saving" if saves else None   # saving a push follows
-        plan.add(text, lambda item=item, d=d: push(item.path, d, kept))
+        plan.add(text, lambda item=item, d=d: jobs.append((item.path, d, push(item.path, d, kept))))
         for line in lines:
             plan.add(line)
+    plan.add(None, lambda: run_pushes(jobs))
 
 
 def try_clone(item, d, cloned, failed):
@@ -1098,6 +1134,42 @@ def do_sync(path=None, groups=(), accept=(), only=False):
     unchanged_line()
     report_notes(plan)
     say(f"=> workspace {root.name} synchronized")
+    return 0
+
+
+def auto_push(path, on):
+    """aibos --workspace sync [<path>] --auto-push on|off: the standing yes (spec 06, Schlüssel
+    sync:; V0.8, memo 16: FL131). Writes sync: auto-push or auto in config.yaml of the vault root
+    and commits only this file; only at an AIBOS-Drive outside a cloud folder."""
+    start = Path(os.path.realpath(path or paths.cwd()))
+    root = find_root(start)
+    if root is None or cloud_folder(root):
+        print(f"*** aibos: {AUTO_PUSH_REFUSED}", file=sys.stderr)
+        return 1
+    activated(root)
+    file = root / ".aibos" / "config.yaml"
+    cur = config.read(file).get("sync") if file.is_file() else None
+    want = "auto-push" if on else "auto"
+    if (on and cur == "auto-push") or (not on and cur != "auto-push"):
+        say(f"=> sync: {cur or sync_mode(root)[0]} in {root}, nothing to do")
+        return 0
+    rel = file.relative_to(root).as_posix()
+    msg = f"AIBOS: sync auf {want} gesetzt"
+
+    def run():
+        config.set_key(file, "sync", want)
+        git(root, "add", "--", rel)
+        r = git(root, "commit", "-q", "-m", msg, "--", rel)
+        if r.returncode:
+            raise Abort(f"commit of {rel} failed: {(r.stderr or r.stdout).strip()}")
+    plan = Plan()
+    plan.add(f"{file}: sync: {want}" + (" (standing yes: own work is saved and pushed without a question)"
+                                         if on else ""), run)
+    plan.add(f"commit {rel} in {root}: \"{msg}\"")
+    if ui.MODE != "yes":
+        say(f"=> standing yes {'on' if on else 'off'} for the workspace {root}")
+    ui.confirm(plan, "go on?", "cancelled")
+    say(f"=> sync: {want} in {root}")
     return 0
 
 
@@ -1369,6 +1441,12 @@ def command(args):
             opts["only"] = True
             i += 1
             continue
+        if args[i] == "--auto-push" and i + 1 < len(args) and args[i + 1] in ("on", "off"):
+            opts["auto_push"] = args[i + 1] == "on"
+            i += 2
+            continue
+        if args[i] == "--auto-push":
+            raise Abort(USAGE)
         rest.append(args[i])
         i += 1
     if sub == "attach" and 1 <= len(rest) <= 2 and not groups:
@@ -1381,6 +1459,12 @@ def command(args):
         return detach(rest[0] if rest else None)
     if sub == "remove" and len(rest) == 1 and not groups:
         return remove(rest[0])
+    if sub == "sync" and len(rest) <= 1 and "auto_push" in opts:
+        if groups or accept or opts.get("only"):
+            raise Abort(USAGE)
+        return auto_push(rest[0] if rest else None, opts["auto_push"])
+    if "auto_push" in opts:
+        raise Abort(USAGE)
     if sub == "sync" and len(rest) <= 1:
         return do_sync(rest[0] if rest else None, groups, accept, opts.get("only", False))
     if sub == "history" and len(rest) == 1 and not groups:
