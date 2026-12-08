@@ -11,7 +11,7 @@ USAGE = ("usage: aibos --prepare [--dev] | --install [v<version>] [--system] | -
          " | --integrity [<path>] | --ticket [<package>] [--type <type>] [--paths] | --mod [install <mod> [--to <project>] | uninstall <mod>] | --assistant <name|none|inherit> [--to <project>] [--session <id>]"
          " | --gui [--session <id>] [--html] [--aibos] [--apps] [--skill <surface>]"
          " | --skill <name> [--session <id>] | --library [<word>|<package>]"
-         " | --hubs [add <name> [<url>] | remove <name>] [--vault]"
+         " | --hubs [add <name> [<url>] | remove <name>] [--vault] [--json]"
          " | --fetch [[<hub>/]<package>[<range>] [--hub <hub>] [--from <repo>]] [--to <project>]"
          " | --fetch --upgrade [<package>] | --fetch --remove <package>"
          " | --worker [<package> setup] [--to <project>] | --run <command> [args]"

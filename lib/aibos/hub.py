@@ -85,6 +85,29 @@ def covered(cfg=None):
                   if n in vault)
 
 
+def listing(cfg=None):
+    """The hub list for aibos --hubs --json (spec 06, Hub-Liste, JSON): objects in search order
+    with name, url, origin (vault, home, default, env) and shadowed; an entry of home covered by
+    one of the same name of the vault root stays at its place with shadowed true."""
+    env = legacy.env("AIBOS_HUBS")
+    if env is not None and env.strip():
+        return [{"name": h.name, "url": h.url, "origin": "env", "shadowed": False} for h in hub_list()]
+    cfg = cfg or config.load(paths.cwd())
+    out, seen = [], {}
+    for level in ("vault", "home"):
+        for file, lvl, raw in cfg.hub_entries:
+            if lvl != level:
+                continue
+            for name, url in entries(raw):
+                if name in seen:
+                    if seen[name] == "vault" and level == "home":
+                        out.append({"name": name, "url": url, "origin": level, "shadowed": True})
+                    continue
+                seen[name] = level
+                out.append({"name": name, "url": url, "origin": level, "shadowed": False})
+    return out or [{"name": DEFAULT, "url": github(DEFAULT), "origin": "default", "shadowed": False}]
+
+
 def git(*args, cwd=None):
     return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
 
@@ -312,9 +335,16 @@ def write(file, name, url, remove=False):
 
 
 def command(args):
-    """aibos --hubs [add <name> [<url>] | remove <name>] [--vault]."""
+    """aibos --hubs [add <name> [<url>] | remove <name>] [--vault] [--json]."""
     vault = "--vault" in args
-    args = [a for a in args if a != "--vault"]
+    as_json = "--json" in args
+    args = [a for a in args if a not in ("--vault", "--json")]
+    if not args and as_json:
+        print(json.dumps(listing(), ensure_ascii=False))
+        return 0
+    if as_json:
+        raise Abort("usage: aibos --hubs [add <name> [<url>] | remove <name>] [--vault] [--json]"
+                    " (--json only when showing)")
     if not args:
         cfg = config.load(paths.cwd())
         hidden = covered(cfg)
@@ -324,7 +354,7 @@ def command(args):
             say(f"(home: {name} covered by the vault root)")
         return 0
     if args[0] not in ("add", "remove") or len(args) not in (2, 3) or (args[0] == "remove" and len(args) != 2):
-        raise Abort("usage: aibos --hubs [add <name> [<url>] | remove <name>] [--vault]")
+        raise Abort("usage: aibos --hubs [add <name> [<url>] | remove <name>] [--vault] [--json]")
     name = args[1]
     if not re.match(r"^[A-Za-z0-9][A-Za-z0-9._-]*$", name):
         raise Abort(f"{name} is not a hub name")

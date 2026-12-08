@@ -53,6 +53,27 @@ aibex-hub           https://github.com/aibex-hub  (home)
    assert_eq "$(AIBOS_HUBS="x=file:///x y" HL "$D")" "x=file:///x(AIBOS_HUBS) y=https://github.com/y(AIBOS_HUBS)" "AIBOS_HUBS replaces both lists"
 
 #===============================================================================
+# aibos --hubs --json (v0.8, spec 06, Hub-Liste, JSON; V0.8, memo 09: F461)
+#===============================================================================
+
+   J() { local d="$1"; shift; (cd "$d" && "$SRC/bin/aibos" --hubs --json "$@" 2>/dev/null); }
+   JE() { local d="$1"; shift; (cd "$d" && "$SRC/bin/aibos" --hubs --json "$@" 2>&1 >/dev/null); }
+   assert_eq "$(J "$D")" '[{"name": "aibex-aibos", "url": "https://github.com/aibex-aibos", "origin": "vault", "shadowed": false}, {"name": "firma", "url": "https://git.example.com/vault", "origin": "vault", "shadowed": false}, {"name": "aibex-hub", "url": "https://github.com/aibex-hub", "origin": "home", "shadowed": false}, {"name": "firma", "url": "https://git.example.com/home", "origin": "home", "shadowed": true}]' "--json: search order, origin, shadowed entry of home at its place"
+   assert_eq "$(JE "$D")" "" "--json: nothing on stderr"
+   assert_eq "$(J "$D/P-Projekt")" "$(J "$D")" "--json: same list in a project"
+   assert_eq "$(J "$D" --vault)" "$(J "$D")" "--json --vault: shows the same list"
+   assert_eq "$(AIBOS_HUBS="x=file:///x y" J "$D")" '[{"name": "x", "url": "file:///x", "origin": "env", "shadowed": false}, {"name": "y", "url": "https://github.com/y", "origin": "env", "shadowed": false}]' "--json: AIBOS_HUBS as origin env"
+   mv "$HOME/.aibos/config.yaml" "$SANDBOX/home-config.yaml"; mk "$D/.aibos/config.yaml" $'aibos: 0.4.0\n'
+   assert_eq "$(J "$D")" '[{"name": "aibex-aibos", "url": "https://github.com/aibex-aibos", "origin": "default", "shadowed": false}]' "--json: the default without entry"
+   assert_eq "$(J "$SANDBOX")" '[{"name": "aibex-aibos", "url": "https://github.com/aibex-aibos", "origin": "default", "shadowed": false}]' "--json: outside a vault"
+   mv "$SANDBOX/home-config.yaml" "$HOME/.aibos/config.yaml"
+   assert_eq "$(J "$D")" '[{"name": "aibex-hub", "url": "https://github.com/aibex-hub", "origin": "home", "shadowed": false}, {"name": "firma", "url": "https://git.example.com/home", "origin": "home", "shadowed": false}]' "--json: home only"
+   assert_contains "$(A "$D" --hubs add x --json --yes)" "--json only when showing" "--json with add: error"
+   assert_contains "$(A "$D" --hubs remove firma --json --yes)" "--json only when showing" "--json with remove: error"
+   assert_eq "$(cat "$HOME/.aibos/config.yaml")" $'hubs:\n  - aibex-hub\n  - firma: https://git.example.com/home' "--json with add/remove: nothing written"
+   mk "$D/.aibos/config.yaml" $'aibos: 0.4.0\nhubs:\n  - aibex-aibos\n  - firma: https://git.example.com/vault\n'
+
+#===============================================================================
 # aibos --hubs add / remove: plan, home or vault root, idempotent
 #===============================================================================
 

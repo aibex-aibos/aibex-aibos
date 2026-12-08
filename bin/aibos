@@ -32,6 +32,7 @@
       echo '                       [--apps] [--skill <surface>] # surfaces of deployed apps'
       echo '          aibos --library [<word>|<package>]   # search the packages of the hub list'
       echo '          aibos --hubs [add <name> [<url>] | remove <name>] [--vault] # the hub list'
+      echo '          aibos --hubs --json                  # the hub list as JSON (for mods)'
       echo '          aibos --fetch [<hub>/]<package>[<range>] # fetch, deploy and register a package'
       echo '                       [--hub <hub>] [--from <repo>] [--to <project>]'
       echo '          aibos --fetch [--upgrade [<package>] | --remove <package>] # sync with lock.yaml'
