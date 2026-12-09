@@ -618,6 +618,8 @@ Ein Rechner mit dem Prototyp von `aios` (Kopie nach `~/bin`, Konfiguration in `~
 
 v0.8 beendet alle Übergänge aus v0.7 auf einmal (V0.8, Memo 13: F471). Ein Rechner steigt mit einem Befehl um; die Vaults bleiben, wie v0.7 sie umgestellt hat, und werden wie gewohnt mit `aibos --activate v0.8.<n>` umgebunden.
 
+**Aus dem Klon:** Der Umstieg läuft mit `<klon>/bin/aibos --install v0.8.<n>` nach `git -C <klon> pull`. Über den Weiterleiter liefe `aibos --install` mit dem höchsten installierten Kernel, also mit v0.7.3, der den Umstieg nicht kennt: Er installiert v0.8, lässt aber Verweis, Alias und Fundstellen stehen; erst der nächste `aibos --install` mit v0.8 holt den Umstieg nach (V0.8, Memos 31, 32: B76, F485).
+
 **`aibos --install v0.8.<n>`** zeigt auf einem Rechner mit Verweis `~/.aios` oder Alias `~/.aibos/bin/aios` den Umstieg als **eigenen ersten Plan** mit eigenem Ja, der mit `(then: the plan of the installation in ~/.aibos)` endet; mit `--plan` erscheint nur er, mit `--yes` laufen beide (Vorbild: Umstieg auf v0.7, V0.7, Memos 25, 26: FL30, FL32):
 
 | # | Schritt | Wirkung |

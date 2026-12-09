@@ -87,6 +87,13 @@ the same workspace follows the changed-over state of the remote. Until AIBOS 0.8
 the old names keep working: the link `~/.aios`, the alias `aios`, the variables
 `AIOS_*` (spec 04, *Umstieg auf v0.7*).
 
+**Changeover to AIbex AIBOS 0.8:** run it from the clone, not through the
+forwarder: `git -C ~/git/AIbex/aibex-aibos pull`, then
+`~/git/AIbex/aibex-aibos/bin/aibos --install v0.8.0`. Its first plan rewrites
+the places of `~/.aios` to `~/.aibos` and removes the link `~/.aios` and the
+alias `aios`; then the plan of the installation follows. Vaults bound with
+`aios:` must be changed over with v0.7.3 first (spec 04, *Umstieg auf v0.8*).
+
 A **distribution** installs the kernel, its workhorses and its packages into a
 vault in one plan, e.g. Rothirsch with the video analysis and the assistant Anja:
 
