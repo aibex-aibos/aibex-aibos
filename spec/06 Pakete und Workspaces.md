@@ -1,12 +1,12 @@
 ---
 title: "Pakete und Workspaces"
-date: 2026-12-08
+date: 2026-12-12
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.8, pakete, workspaces]
+status: Entwurf
+tags: [spec, aibos, v0.9, pakete, workspaces]
 number: 06
 related:
-  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.9 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 03 Skills und Assistenten"
   - "Spec 04 Installation und Konfiguration"
@@ -20,6 +20,7 @@ related:
   - "Memos 105, 106 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.2, aibos --ticket --paths"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Cache der Hubs, AIBOS_PRERELEASE, python:"
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge, sync: auto-push"
+  - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, trust.sync statt sync: auto-push"
 ---
 
 # Pakete und Workspaces
@@ -468,7 +469,7 @@ Dazu kommt **remove**: ein Projekt mit seinen Unterprojekten aus dem Workspace e
 |---|---|---|---|
 | **Lokal-Drive** | nur auf diesem Rechner | niemand | `off` |
 | **Cloud-Drive** | auf dem Rechner und beim Cloud-Dienst (Google Drive, OneDrive, iCloud Drive, Dropbox); die Vault-Root liegt in einem **Cloud-Ordner** | der Cloud-Dienst | immer `off`; Git von Hand bleibt erlaubt |
-| **AIBOS-Drive** | auf dem Rechner und an den Git-Remotes; die Vault-Root hat eine `workspace.yaml` | AIBOS mit `attach`, `sync`, `detach`, `remove` | `auto` (Standard), `auto-push` (ab v0.8) oder `manual` |
+| **AIBOS-Drive** | auf dem Rechner und an den Git-Remotes; die Vault-Root hat eine `workspace.yaml` | AIBOS mit `attach`, `sync`, `detach`, `remove` | `auto` (Standard) oder `manual`; ob ohne Rückfrage gesichert wird, sagt ab v0.9 `trust.sync` (Spec 02, *Dialog-Stil*) |
 | **Netz-Drive** | nur am Server, eingebunden als Netzlaufwerk (NAS, Server über SMB, NFS, AFP, WebDAV, SSHFS) | niemand, es gibt nur eine Kopie | `off` (Empfehlung) |
 
 **Erkennung (ab v0.8):** Die Art eines Workspace (Feld `kind` der Workspace-Liste, Spec 04) ermittelt AIBOS an der Vault-Root in dieser Reihenfolge; die erste Regel, die zutrifft, gilt (V0.8, Memos 11, 14: F467, FL128):
@@ -562,13 +563,13 @@ detached:
 | Wert | Wirkung |
 |---|---|
 | `auto` | Beim Start einer Session holt der SessionStart-Hook für das Projekt der Session neue Stände und führt sie zusammen, nur ohne lokale Änderungen und ohne Konflikt; er sichert nichts und fragt nie (Spec 02, *Hooks*; F185, F230). Die Kernel-Regel im Master-Kontext sagt Claude, nach jedem Commit sofort `/aibos-sync` für das Projekt anzubieten, damit eine Sicherung am Remote besteht (F186) |
-| `auto-push` | ab v0.8, das **stehende Ja**: wie `auto`; dazu startet Claude nach einem eigenen Commit `/aibos-sync` für die Vault-Root ohne Angebot im Hintergrund, höchstens einmal je Fragepaket bzw. Phase, und es wird ohne Frage gesichert und gepusht. Gefragt wird nur bei Commits anderer Sessions, `LARGE DELETION`, Konflikten und Geheimnissen (Spec 02, *Regel des Workspace*; Spec 03, *Workspaces*; V0.8, Memos 16, 17: F475–F479, FL130). Nur an einem AIBOS-Drive; in einem Cloud-Ordner gilt `off` |
+| `auto-push` | v0.8; ab v0.9 im Übergang bis v0.10 gelesen als `sync: auto` mit `trust.sync: auto`, mit Hinweis zur Umstellung (Spec 02, *Dialog-Stil*; V0.9, Memo 06: FL176). Das stehende Ja ist jetzt `trust.sync: auto` im Dialog-Stil: Claude startet `/aibos-sync` nach einem eigenen Commit als Batch im Subagenten (Spec 03, *Workspaces*) |
 | `manual` | kein Holen beim Start; die Kernel-Regel nennt nur `/aibos-sync` (F187) |
 | `off` | keine Kernel-Regel; `attach` und `sync` verweigern mit Hinweis (F187) |
 
 **Standard:** `auto`, wenn die Vault-Root eine `workspace.yaml` hat, sonst `off`.
 
-**Stehendes Ja setzen** (ab v0.8; V0.8, Memo 16: FL131): `aibos --workspace sync [<pfad>] --auto-push on` schreibt `sync: auto-push` in `.aibos/config.yaml` der Vault-Root, `--auto-push off` setzt `sync: auto`; beides mit Plan und Ja (`--plan`, `--yes`) und mit einem Commit nur dieser Datei („AIBOS: sync auf auto-push gesetzt“ bzw. „… auf auto gesetzt“). Ohne `workspace.yaml` und in einem Cloud-Ordner lehnt der Befehl ab, ohne zu schreiben: `*** aibos: sync: auto-push needs an AIBOS-Drive (workspace.yaml) outside a cloud folder`. `<pfad>` darf unter der Vault-Root liegen; der Schlüssel gilt immer an der Vault-Root. `--auto-push off` ändert nur `auto-push`; bei `manual` oder `off` gibt es nichts zu tun. `--auto-push` geht nicht zusammen mit `--only`, `--group` oder `--accept-deletion` (V0.8, Memo 26: FL156, FL157). Claude setzt den Schlüssel nie selbst, nur nach Ja des Users im Chat und mit Plan. Der User kann ihn auch von Hand eintragen.
+**Stehendes Ja setzen** (ab v0.8; V0.8, Memo 16: FL131; ab v0.9 V0.9, Memo 06: FL178): `aibos --workspace sync [<pfad>] --auto-push on` schreibt `trust.sync: auto` in `settings:` von `@/@Style/style.md` der Vault-Root, `--auto-push off` schreibt `trust.sync: ask`; fehlt die Datei, legt der Befehl sie mit `settings:` und einem Satz Erklärung an. Steht in `config.yaml` noch `sync: auto-push`, setzt derselbe Plan dort `sync: auto`. Beides mit Plan und Ja (`--plan`, `--yes`) und mit einem Commit nur dieser Dateien („AIBOS: trust.sync auf auto gesetzt“ bzw. „… auf ask gesetzt“). Ohne `workspace.yaml` und in einem Cloud-Ordner lehnt der Befehl ab, ohne zu schreiben: `*** aibos: trust.sync: auto needs an AIBOS-Drive (workspace.yaml) outside a cloud folder`. `<pfad>` darf unter der Vault-Root liegen; der Wert gilt an der Vault-Root, ein tieferes `style.md` kann ihn überstimmen. Bei `manual` oder `off` gibt es nichts zu tun. `--auto-push` geht nicht zusammen mit `--only`, `--group` oder `--accept-deletion` (V0.8, Memo 26: FL156, FL157). Claude setzt den Wert nie selbst, nur nach Ja des Users im Chat und mit Plan. Der User kann ihn auch von Hand eintragen.
 
 **Cloud-Ordner** (Cloud-Drive, *Arten der Führung*): Liegt die Vault-Root unter `~/Library/CloudStorage/` (Google Drive, OneDrive u. a.), unter `~/Library/Mobile Documents/` (iCloud Drive) oder unter `~/Dropbox/`, gilt `off`, auch wenn etwas anderes eingetragen ist; der Master-Kontext sagt das in einer Zeile. Dort repliziert der Cloud-Dienst, und ein Abgleich über Git-Remotes käme ihm in die Quere (V0.6, Memo 169). Git selbst bleibt erlaubt: Commit, Push und Pull von Hand bzw. auf Wunsch des Users (F188).
 
@@ -579,7 +580,7 @@ detached:
 | `aibos --workspace attach <repo> [<vault-ordner>]` | Workspace an diesen Rechner anbinden: Vault-Root klonen, dann `sync` |
 | `aibos --workspace attach <pfad>` | ausgelagerten Teilbaum zurückholen bzw. ein entferntes Projekt wieder aufnehmen (*remove*) |
 | `aibos --workspace sync [<pfad>] [--group <g>… \| --only]` | Projektbaum mit den Remotes abgleichen; mit `--only` nur das eine Projekt ohne Unterprojekte |
-| `aibos --workspace sync [<pfad>] --auto-push on\|off` | stehendes Ja setzen bzw. zurücknehmen (*Schlüssel `sync:`*; ab v0.8) |
+| `aibos --workspace sync [<pfad>] --auto-push on\|off` | stehendes Ja setzen bzw. zurücknehmen: `trust.sync` in `@/@Style/style.md` der Vault-Root (*Schlüssel `sync:`*; ab v0.8, Ziel ab v0.9) |
 | `aibos --workspace remove <pfad>` | Projekt mit seinen Unterprojekten aus dem Workspace entfernen (*remove*) |
 | `aibos --workspace history <pfad> [--deleted]` | frühere Fassungen und gelöschte Dateien zeigen (*Zurückholen*) |
 | `aibos --workspace restore <pfad> [--at <zeit>]` | Datei oder Projekt auf eine frühere Fassung zurückholen (*Zurückholen*) |
@@ -751,4 +752,4 @@ Zusätzlich zu Spec 01 (I1–I9):
 
 ## Entschiedene Festlegungen
 
-Für v0.8: Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge und `sync: auto-push` in V0.8, Memos 07–17 (F457–F479, FL128–FL131). Die beim Schreiben getroffenen Festlegungen sind entschieden: S1–S9 in V0.4, Memo 17 (S9 als „jedes Projekt ist in sich vollständig"), L1–L6 und Q1–Q7 in den Memos 18–20, Hubs und Hub-Liste in den Memos 21, 22, 25 und 26, holen und ausrollen mit H1–H5 in den Memos 23–26, die Wissenspakete in Memo 27. Für v0.5: Arbeitspferde und Paket laden in V0.5, Memos 15–22 und 28–33, Distributionen in den Memos 25–28 und 34, Paketnamen und Umstellung in den Memos 05, 30 und 35, `@Data/` in Memo 07, Skizze in Memo 37. Für v0.6.4: Workspaces mit attach, sync, detach, Namensschema, `workspace.local.yaml` und Schlüssel `sync:` in V0.6, Memos 163–174 (F155–F189), Skizze in Memo 171.
+Für v0.9: `trust.sync` statt `sync: auto-push` in V0.9, Memos 01, 06 (FL176, FL178). Für v0.8: Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge und `sync: auto-push` in V0.8, Memos 07–17 (F457–F479, FL128–FL131). Die beim Schreiben getroffenen Festlegungen sind entschieden: S1–S9 in V0.4, Memo 17 (S9 als „jedes Projekt ist in sich vollständig"), L1–L6 und Q1–Q7 in den Memos 18–20, Hubs und Hub-Liste in den Memos 21, 22, 25 und 26, holen und ausrollen mit H1–H5 in den Memos 23–26, die Wissenspakete in Memo 27. Für v0.5: Arbeitspferde und Paket laden in V0.5, Memos 15–22 und 28–33, Distributionen in den Memos 25–28 und 34, Paketnamen und Umstellung in den Memos 05, 30 und 35, `@Data/` in Memo 07, Skizze in Memo 37. Für v0.6.4: Workspaces mit attach, sync, detach, Namensschema, `workspace.local.yaml` und Schlüssel `sync:` in V0.6, Memos 163–174 (F155–F189), Skizze in Memo 171.

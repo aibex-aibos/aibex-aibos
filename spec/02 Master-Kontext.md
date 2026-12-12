@@ -1,12 +1,12 @@
 ---
 title: "Master-Kontext"
-date: 2026-12-08
+date: 2026-12-12
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.8, master-kontext]
+status: Entwurf
+tags: [spec, aibos, v0.9, master-kontext]
 number: 02
 related:
-  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.9 — Überblick"
   - "Spec 03 Skills und Assistenten"
   - "Spec 04 Installation und Konfiguration"
   - "Spec 05 Projekte"
@@ -20,6 +20,7 @@ related:
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Postfach @!Ticket, AIBOS-TICKET"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Freigabe der Arbeitspferde"
   - "Memos 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Ende der Übergänge, Wissen nur aus dem nächsten Masterspace, sync: auto-push"
+  - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, Dialog-Stil, Block <aibos-style>, K7"
 ---
 
 # Master-Kontext
@@ -103,7 +104,7 @@ Die Klassifikation ist rekursiv: Innerhalb eines Verzeichnisses einer Klasse kö
 
 ### Vorläufige Regeln der Klassen
 
-Die Detailregeln sind offen (Spec 01, O2). Für v0.8 gilt vorläufig:
+Die Detailregeln sind offen (Spec 01, O2). Für v0.9 gilt vorläufig:
 
 | # | Regel |
 |---|---|
@@ -111,8 +112,9 @@ Die Detailregeln sind offen (Spec 01, O2). Für v0.8 gilt vorläufig:
 | K2 | Mit der Ordnung *Laden* < *Verfügbar* < *Verborgen* gilt auf einem Pfad die strengste Klasse: ein `@X` innerhalb von `@!Skill` bleibt verborgen, ein `@@X` innerhalb von `@Wissen` ist verfügbar. |
 | K3 | Dateien direkt in `@/` gehören zur Klasse *Laden*. |
 | K4 | Berücksichtigt werden nur Dateien mit der Endung `.md`. Andere Dateien (Bilder, PDFs) bleiben liegen und werden nicht geladen. Dateien und Verzeichnisse, deren Name mit `.` beginnt (z. B. `.obsidian/`, `.gitkeep`), werden übergangen. |
-| K5 | Die id des Master-Kontexts wird aus `cwd`, den Pfaden und Inhalten aller geladenen Dateien und den Pfaden des verfügbaren Wissens gebildet, also genau aus dem, was der Master-Kontext enthält (siehe `aibos --context --id`). Inhalte des verfügbaren Wissens und verborgene Dateien gehen nicht ein. Genau: die ersten 8 Hex-Zeichen von SHA-256 über `cwd <cwd>⏎`, je geladener Datei `load <pfad>⏎<inhalt>⏎`, je Datei des verfügbaren Wissens `available <pfad>⏎` und, im A/W, `kernel-skills <version>⏎` mit der Version des laufenden Kernels (für den Block der Kernel-Skills, unten), ab v0.7.3 dazu je Zeile eines Arbeitspferds im Block `worker <programm> <pfad>⏎`, in der Reihenfolge des Master-Kontexts. Der Assistent geht nicht ein; er hat eigene Marken. |
+| K5 | Die id des Master-Kontexts wird aus `cwd`, den Pfaden und Inhalten aller geladenen Dateien und den Pfaden des verfügbaren Wissens gebildet, also genau aus dem, was der Master-Kontext enthält (siehe `aibos --context --id`). Inhalte des verfügbaren Wissens und verborgene Dateien gehen nicht ein. Genau: die ersten 8 Hex-Zeichen von SHA-256 über `cwd <cwd>⏎`, je geladener Datei `load <pfad>⏎<inhalt>⏎`, je Datei des verfügbaren Wissens `available <pfad>⏎` und, im A/W, `kernel-skills <version>⏎` mit der Version des laufenden Kernels (für den Block der Kernel-Skills, unten), ab v0.7.3 dazu je Zeile eines Arbeitspferds im Block `worker <programm> <pfad>⏎`, ab v0.9 je Zeile des Blocks `<aibos-style>` `style <zeile>⏎` (*Dialog-Stil*), in der Reihenfolge des Master-Kontexts. Der Assistent geht nicht ein; er hat eigene Marken. |
 | K6 | Ausnahme zu K2: Der Ordner `@!Package/<paket>/knowledge/` eines geholten Pakets, dessen Element `knowledge` ausgerollt ist (Spec 06), wird eingeteilt, als läge sein Inhalt direkt in `@/` desselben Masterspace (K1–K4 gelten darin). Er folgt in der Reihenfolge auf die übrigen Einträge des Masterspace, Pakete nach Namen sortiert (Spec 06). Liegt dasselbe Paket in mehreren Masterspaces der Kette, wird nur sein Ordner im dem Projekt nächsten Masterspace eingeteilt; die übrigen gehen weder in den Master-Kontext noch in die id ein, auch wenn das Element `knowledge` im nächsten nicht ausgerollt ist (Spec 06, *Paket laden*; V0.8, Memo 13: F472; Memo 23: FL146). |
+| K7 | Ab v0.9: Der Ordner `@Style/` direkt in einem Masterspace (`@/@Style/`) gehört zu keiner Klasse. Er geht weder in den Master-Kontext noch ins Inhaltsverzeichnis des verfügbaren Wissens noch in die id als geladene Datei. Der Kernel liest dort nur `style.md`, und davon nur `settings:` im Frontmatter (*Dialog-Stil*; V0.9, Memo 06: FL175, H112). |
 
 **Reihenfolge:** Masterspaces von der Vault-Root zum Projekt; innerhalb eines Masterspace je Verzeichnis nach Namen sortiert (Dateien und Verzeichnisse gemeinsam, Zeichencode), rekursiv. `files` zählt die geladenen Dateien.
 
@@ -154,14 +156,59 @@ Der Hinweis, den Aufruf allein als einen Bash-Befehl auszuführen, folgt aus *Fr
 
 Der Aufruf nennt den absoluten Pfad des Weiterleiters (Spec 04). Der Block nennt keine `allowed-tools`; die Befehle gibt der Hook `PreToolUse` frei (*Hooks*). Er steht neben den registrierten Hüllen (Spec 03): Sie tragen `/<name>` in jedem Host und die Beschreibungen, an denen die Auslösung über einen Satz hängt; der Block nennt Namen und Aufruf auch dort, wo die Registrierung fehlt. Mit 12 Kernel-Skills (bis v0.6.3) hatte er etwa 1000 Zeichen (gemessen 997 mit einem Home-Pfad von 10 Zeichen), mit der Zeile zur Dokumentation 121 mehr (gemessen mit demselben Home-Pfad und `v0.6.2`); mit den 15 Kernel-Skills von v0.6.4 wird neu gemessen.
 
+### Dialog-Stil
+
+Ab v0.9 steht nach dem Block der Kernel-Skills der Block `<aibos-style>`, innerhalb der Marken mit der id (V0.9, Memo 01; Memo 06: FL180). Er nennt die effektiven **Style-Settings** des Arbeitsverzeichnisses: wie ausführlich die KI berichtet und wie viel sie fragt.
+
+**Quelle:** `@/@Style/style.md` in jedem Masterspace der Kette (K7). Gelesen wird nur `settings:` im YAML-Frontmatter; der Text darunter erklärt die Werte und gilt nicht als Regel (Memo 01, Punkt 8):
+
+```yaml
+---
+settings:
+  output: standard        # brief | standard | detailed
+  trust.general: standard # low | standard | high
+  trust.sync: ask         # auto | ask
+---
+```
+
+**Auflösung:** Je Schlüssel gilt der Wert aus dem Masterspace, der dem Projekt am nächsten liegt; es zählt nur die Kette, kein Default unter `~`, keine Defaults aus Paketen oder Assistenten (Memo 01, Punkt 5). Fehlt ein Schlüssel überall, gilt sein Default:
+
+| Schlüssel | Werte | Default | Bedeutung |
+|---|---|---|---|
+| `output` | `brief`, `standard`, `detailed` | `standard` | `brief` meldet lokale Schritte kurz (wie bis v0.8 `verbose: aus`); `standard` zeigt Pläne und Einzelheiten; `detailed` zeigt dazu Befehle und Zwischenstände. Fragen, Befunde, Fehler und alles vor einem Schritt nach außen oder einem Löschen zeigt die KI immer (FL184) |
+| `trust.general` | `low`, `standard`, `high` | `standard` | `low`: Rückfrage vor jeder schreibenden Handlung und vor Prüfungen und Proben; `standard`: Rückfrage vor jeder schreibenden Handlung (wie bis v0.8 `yes: aus`); `high`: ohne Rückfrage, auch vor Push, Veröffentlichen und Löschen, wie `--yes`. Bei `high` nennt die KI nach einem Push die Commits anderer Sessions, die mit hinausgingen (Memo 01, Punkte 3, 4; FL170, FL185) |
+| `trust.<name>` | `auto`, `ask` | aus `trust.general`: `high` ergibt `auto`, sonst `ask` | gilt nur für den Skill, der den Schlüssel liest (Spec 03, *Style-Schlüssel*); vor allem, um eine Aufgabe strenger einzustellen als den allgemeinen Wert (FL171, FL177). `trust.sync` liest `/aibos-sync` (Spec 06, *Schlüssel `sync:`*) |
+
+**Warnungen** stehen als Zeilen im Block und bei `aibos --style` (Spec 04): ein ungültiger Wert (es gilt der Default), ein unbekannter Schlüssel, ein `trust.<name>`, den weder ein Kernel-Skill noch ein im Projekt registrierter Skill liest, ein Frontmatter, das sich nicht lesen lässt (FL181, FL182).
+
+**Übergang aus v0.8** (bis v0.10; FL176, FL183): Fehlt ein Wert in allen `style.md` der Kette, liest der Kernel noch die alten Schlüssel und nennt sie mit Hinweis zur Umstellung: `verbose: an|aus` aus einer Regel *Geführter Dialog — Schalter* in `@/@Rule/` der Kette ergibt `output: standard|brief`; `yes: aus` und `yes: an` ergeben `trust.general: standard` (`yes: an` erlaubte nie Schritte nach außen); `sync: auto-push` in `config.yaml` der Vault-Root ergibt `trust.sync: auto`. Ein Wert aus `style.md` geht immer vor.
+
+**Block:**
+
+```
+<aibos-style>
+Dialog style of this project (settings: in @/@Style/style.md along the chain; the deepest wins).
+- output: standard (default)
+- trust.general: high (/Users/…/§Vault/@/@Style/style.md)
+- trust.sync: auto (from trust.general)
+output brief: report local steps briefly; standard: show plans and details; detailed: also commands and intermediate results. Always show questions, findings, errors and what comes before a step to the outside or a deletion.
+trust.general low: ask before every writing step and before checks and probes; standard: ask before every writing step; high: no question, also before push, publish and delete, like --yes; after a push name the commits of other sessions that went out.
+trust.<name>: applies only to the skill that names it in style: of its SKILL.md; auto runs without a question, ask shows the plan and asks.
+Warning: trust.foo is read by no skill.
+Note: verbose: aus in …/@/@Rule/Geführter Dialog — Schalter.md is still read until v0.10; move it to @/@Style/style.md.
+</aibos-style>
+```
+
+Die Zeilen mit Bedeutung sind fest im Kernel und englisch; es folgen nur die Zeilen der Schlüssel, die gelten. Die Zeilen *Warning* und *Note* fehlen, wenn es nichts zu melden gibt. Die Rückfragen des Hosts (Freigabe-Dialog, Auto-Modus) hebt der Dialog-Stil nicht auf.
+
 ### Regel des Workspace
 
-Ist die Vault-Root ein Workspace (Spec 06, *Workspaces*), steht nach dem Block der Kernel-Skills der Block `<aibos-workspace>`, ebenfalls innerhalb der Marken mit der id. Sein Text folgt aus dem Schlüssel `sync:` (Spec 06, *Schlüssel `sync:`*; V0.6, Memo 174: F183–F188) und ist fest im Kernel; eine Regeldatei in `@/@Rule/` gibt es dafür nicht:
+Ist die Vault-Root ein Workspace (Spec 06, *Workspaces*), steht nach dem Block der Kernel-Skills der Block `<aibos-workspace>`, ebenfalls innerhalb der Marken mit der id. Sein Text folgt aus dem Schlüssel `sync:` und ab v0.9 aus `trust.sync` des Dialog-Stils (Spec 06, *Schlüssel `sync:`*; V0.6, Memo 174: F183–F188; V0.9, Memo 06: FL176, FL180) und ist fest im Kernel; eine Regeldatei in `@/@Rule/` gibt es dafür nicht:
 
 | `sync` | Text |
 |---|---|
-| `auto-push` (ab v0.8) | `This vault is an AIBOS workspace with sync: auto-push (standing yes). After a commit of your own, start /aibos-sync for the vault root in the background without offering it, at most once per question package or phase; the sync asks only about commits of other sessions, large deletions, conflicts and secrets. Name commits that are not pushed when you finish.` (V0.8, Memo 16: F475, F476, F478, FL130) |
-| `auto` | `This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not pushed when you finish.` |
+| `auto` mit `trust.sync: auto` (ab v0.9) | `This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your own, start /aibos-sync for the vault root in a subagent without offering it, at most once per question package or phase; it runs as a batch and reports "sync successful" or a short error report that names conflict copies and commits of other sessions that went out. Name commits that are not pushed when you finish.` (V0.9, Memo 01, Punkt 7; FL176) |
+| `auto` mit `trust.sync: ask` | `This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not pushed when you finish.` |
 | `manual` | `This vault is an AIBOS workspace with sync: manual. /aibos-sync synchronizes it with its remotes on request.` |
 | `off` in einem Cloud-Ordner | `This vault is a Cloud-Drive: it lies in a cloud folder (<dienst>) that the cloud service replicates; the workspace sync of AIBOS is off. Plain git (commit, push, pull) stays allowed on the user's request.` (Begriff nach Spec 06, *Arten der Führung*; V0.6, Memos 224, 227) |
 

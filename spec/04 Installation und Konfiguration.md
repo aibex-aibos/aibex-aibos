@@ -1,12 +1,12 @@
 ---
 title: "Installation und Konfiguration"
-date: 2026-12-08
+date: 2026-12-12
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.8, installation, konfiguration]
+status: Entwurf
+tags: [spec, aibos, v0.9, installation, konfiguration]
 number: 04
 related:
-  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.9 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 03 Skills und Assistenten"
   - "Spec 05 Projekte"
@@ -26,6 +26,7 @@ related:
   - "Memos 68–76 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Tickets, W4"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, models/, AIBOS_PRERELEASE"
   - "Memos 04, 10, 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, --prune, Umstieg auf v0.8, sync: auto-push"
+  - "Memo 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, aibos --style"
 ---
 
 # Installation und Konfiguration
@@ -202,7 +203,7 @@ hosts: [claude-code]
 | `assistant` | Vault, Projekt | `<name>`, `none` oder `inherit` | Zuordnung des Assistenten (Spec 03, *Zuordnung*); fehlt der Schlüssel, gilt `inherit` |
 | `hosts` | alle Ebenen | Liste | in v0.7 nur `claude-code` |
 | `hubs` | Home, Vault-Root | Liste von Namen bzw. `name: url` | Hub-Liste in Suchreihenfolge; die Vault-Root vor Home, bei gleichem Namen gilt die Vault-Root; ohne Eintrag `[aibex-aibos]` (Spec 06, *Hub-Liste*) |
-| `sync` | Vault-Root | `auto-push` (ab v0.8), `auto`, `manual`, `off` | Abgleich des Workspace mit den Remotes (Spec 06, *Schlüssel `sync:`*); Standard `auto` mit `workspace.yaml`, sonst `off`; `auto-push` setzt nur der User (`aibos --workspace sync --auto-push on`); in einem Cloud-Ordner (Cloud-Drive) gilt immer `off`, auf einem Netz-Drive wird `off` empfohlen (V0.6, Memos 174, 224; Spec 06, *Arten der Führung*) |
+| `sync` | Vault-Root | `auto`, `manual`, `off`; `auto-push` (v0.8) im Übergang bis v0.10 | Abgleich des Workspace mit den Remotes (Spec 06, *Schlüssel `sync:`*); Standard `auto` mit `workspace.yaml`, sonst `off`; das stehende Ja ist ab v0.9 `trust.sync: auto` im Dialog-Stil (Spec 02), gesetzt nur vom User (von Hand oder mit `aibos --workspace sync --auto-push on`); in einem Cloud-Ordner (Cloud-Drive) gilt immer `off`, auf einem Netz-Drive wird `off` empfohlen (V0.6, Memos 174, 224; Spec 06, *Arten der Führung*) |
 | `inline_limit` | Home | Zeichenzahl | Grenze für die Inline-Ladung von Master-Kontext und Assistent, Standard 9000 |
 
 `aibos`, `legacy` und `assistant` in `~/.aibos/config.yaml` sind nicht erlaubt: Die Voreinstellung des Rechners darf keinen Vault binden (Grundregel 6) und keinen Assistenten festlegen (Grundregel 8). Unbekannte Schlüssel, Schlüssel auf einer Ebene, auf der sie nicht erlaubt sind, ein `aibos`-Wert, der keine Version ist, und ein `assistant`-Wert, der kein gültiger Name ist, werden mit Warnung ignoriert.
@@ -211,7 +212,7 @@ hosts: [claude-code]
 
 ### Konfigurationskette
 
-Gelesen wird von `cwd` aufwärts jede `.aibos/config.yaml` bis zur Vault-Root, danach `~/.aibos/config.yaml`. **Je Schlüssel gilt der nächstgelegene Eintrag**. Ausnahmen: `aibos` und `legacy` gelten nur aus der Vault-Root. `packages` gilt nur im eigenen Projekt und wird nicht vererbt, weil jedes Projekt seine Pakete vollständig selbst enthält (Spec 06); die geholten und ausgerollten Pakete wirken trotzdem über die Kette. `hubs` wird aus Vault-Root und Home zusammengesetzt (Spec 06, *Hub-Liste*). Beim Schlüssel `assistant` zählt der Wert `inherit` als „kein Eintrag": Die Suche geht weiter nach oben (Spec 03). Außerhalb eines Vaults gilt nur `~/.aibos/config.yaml`; liegt `~` in einem Vault, zählt `~/.aibos/config.yaml` trotzdem als Ebene *Home*. `aibos --config [<pfad>]` zeigt die wirksamen Werte mit ihrer Herkunft.
+Gelesen wird von `cwd` aufwärts jede `.aibos/config.yaml` bis zur Vault-Root, danach `~/.aibos/config.yaml`. **Je Schlüssel gilt der nächstgelegene Eintrag**. Ausnahmen: `aibos` und `legacy` gelten nur aus der Vault-Root. `packages` gilt nur im eigenen Projekt und wird nicht vererbt, weil jedes Projekt seine Pakete vollständig selbst enthält (Spec 06); die geholten und ausgerollten Pakete wirken trotzdem über die Kette. `hubs` wird aus Vault-Root und Home zusammengesetzt (Spec 06, *Hub-Liste*). Beim Schlüssel `assistant` zählt der Wert `inherit` als „kein Eintrag": Die Suche geht weiter nach oben (Spec 03). Außerhalb eines Vaults gilt nur `~/.aibos/config.yaml`; liegt `~` in einem Vault, zählt `~/.aibos/config.yaml` trotzdem als Ebene *Home*. `aibos --config [<pfad>]` zeigt die wirksamen Werte mit ihrer Herkunft. Die Style-Settings des Dialog-Stils stehen nicht in `config.yaml`, sondern in `@/@Style/style.md` (Spec 02, *Dialog-Stil*); `aibos --style` zeigt sie.
 
 | Rang | Quelle |
 |---|---|
@@ -406,6 +407,7 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 | `aibos --activate v<version> [<vault-root>]` | Vault an eine Version binden, nur an der Vault-Root |
 | `aibos --deactivate [<vault-root>]` | Bindung lösen |
 | `aibos --config [<pfad>]` | wirksame Konfiguration mit der Herkunft je Schlüssel, nur lesend |
+| `aibos --style [<pfad>] [--json]` | ab v0.9: effektive Style-Settings des Dialog-Stils für `cwd` bzw. `<pfad>`, je Schlüssel Wert und Herkunft (Datei, `from trust.general`, `default` oder alter Schlüssel), dazu Warnungen und Hinweise wie im Block `<aibos-style>` (Spec 02, *Dialog-Stil*); `--json`: Objekt mit `settings` (Liste aus `key`, `value`, `source`), `warnings`, `notes`; nur lesend, für Skills und Mods (V0.9, Memo 06: FL179) |
 | `aibos --versions` | installierte Versionen und ihre Orte |
 | `aibos --vaults [--prune]` | gefundene Vaults mit Art, Bindung und Quelle, nur lesend; mit `--prune` Merker fehlender Vaults entfernen (*`aibos --vaults`*) |
 | `aibos --workspaces [add <pfad> \| remove <pfad> \| --scan \| --prune] [--json]` | Workspace-Liste zeigen bzw. pflegen (*`aibos --workspaces`*; ab v0.8) |

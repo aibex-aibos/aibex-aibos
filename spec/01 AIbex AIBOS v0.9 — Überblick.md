@@ -1,9 +1,9 @@
 ---
-title: "AIbex AIBOS v0.8 — Überblick"
-date: 2026-12-08
+title: "AIbex AIBOS v0.9 — Überblick"
+date: 2026-12-12
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.8]
+status: Entwurf
+tags: [spec, aibos, v0.9]
 number: 01
 related:
   - "Spec 02 Master-Kontext"
@@ -25,9 +25,10 @@ related:
   - "Memos 105, 106 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.2: aibos --ticket --paths"
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.3: Arbeitspferde (Freigabe, models/, python:), Cache der Hubs, AIBOS_PRERELEASE"
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8), v0.8: Bewertung Memo 08, Konsolidierung Memos 09–17, Proben Memos 11, 18"
+  - "Memos 01, 03–07 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9: Dialog-Stil, Skizze Memo 06"
 ---
 
-# AIbex AIBOS v0.8 — Überblick
+# AIbex AIBOS v0.9 — Überblick
 
 ## Definition
 
@@ -52,7 +53,7 @@ AIBOS hat keinen Kernel im Sinne eines Betriebssystems, kein Scheduling und kein
 
 ## Diese Spec
 
-Die Spec v0.8 besteht aus sieben Dokumenten, die sich nicht wiederholen:
+Die Spec v0.9 besteht aus sieben Dokumenten, die sich nicht wiederholen:
 
 | Spec | Inhalt |
 |---|---|
@@ -64,7 +65,7 @@ Die Spec v0.8 besteht aus sieben Dokumenten, die sich nicht wiederholen:
 | **06 Pakete und Workspaces** | Paket-Manifest, Versionen und Bereiche, Hubs und Hub-Liste, Resolver, Paket laden (`aibos --fetch`), ausrollen (`aibos --deploy`), Distributionen, Lock, `@Data/`, Workspaces und Workspace-Liste, AIBOS-Drives (`sync`), Rückfluss, Demo-App Taschenrechner |
 | **07 Arbeitspferde** | Definition, Pakete `worker-<name>`, Installation je Version, Aktivierung über `lock.yaml`, Weiterleiter, Abläufe, `aibos --worker`, Tests |
 
-Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/AA-AIbex-AIOS/`: `@Memo/V0.1/` für die Grundlage, `@Memo/V0.2/` (Memos 13–18) für die Änderungen in v0.2, `@Memo/V0.3/` (Memos 01–28) für die Änderungen in v0.3, `@Memo/V0.4/` (Memos 01–29) für die Änderungen in v0.4, `@Memo/V0.5/` (Memos 11–41, Soll-Bild Memo 36) für die Änderungen in v0.5, dort auch die Memos 70–86 für v0.5.1, `@Memo/V0.6/` (Memos 01–36, Soll-Bild Memo 34, Skizze Memo 35) für die Änderungen in v0.6, dort auch die Memos 79–84 (Bewertung Memo 79, Skizze Memo 84) für v0.6.1 die Memos 114–123 (Bewertung Memo 118, Soll-Bild und Skizze Memo 122) für v0.6.2 die Memos 152–154 (Bewertung und Skizze Memo 153) für v0.6.3, die Memos 163–174 (Bewertung Memo 164, Skizze Memo 171) für v0.6.4, die Memos 218–220 für v0.6.5 und die Memos 221–227 für v0.6.6; `@Memo/V0.7/` (Memos 01–15, Soll-Bild Memo 13, Skizze Memo 14) für die Umbenennung in v0.7; `@Memo/V0.8/` (Memos 01–18, Bewertung Memo 08) für v0.8. In den Memos 01–11 von V0.3 heißt der Assistent noch *Agent* (V0.3, Memo 13). Die Spec beschreibt nur den Soll-Stand. Sie wird im Repo `aibex-aibos` unter `spec/` gepflegt und mit jeder Version nach `doc/spec/` ausgeliefert.
+Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/AA-AIbex-AIOS/`: `@Memo/V0.1/` für die Grundlage, `@Memo/V0.2/` (Memos 13–18) für die Änderungen in v0.2, `@Memo/V0.3/` (Memos 01–28) für die Änderungen in v0.3, `@Memo/V0.4/` (Memos 01–29) für die Änderungen in v0.4, `@Memo/V0.5/` (Memos 11–41, Soll-Bild Memo 36) für die Änderungen in v0.5, dort auch die Memos 70–86 für v0.5.1, `@Memo/V0.6/` (Memos 01–36, Soll-Bild Memo 34, Skizze Memo 35) für die Änderungen in v0.6, dort auch die Memos 79–84 (Bewertung Memo 79, Skizze Memo 84) für v0.6.1 die Memos 114–123 (Bewertung Memo 118, Soll-Bild und Skizze Memo 122) für v0.6.2 die Memos 152–154 (Bewertung und Skizze Memo 153) für v0.6.3, die Memos 163–174 (Bewertung Memo 164, Skizze Memo 171) für v0.6.4, die Memos 218–220 für v0.6.5 und die Memos 221–227 für v0.6.6; `@Memo/V0.7/` (Memos 01–15, Soll-Bild Memo 13, Skizze Memo 14) für die Umbenennung in v0.7; `@Memo/V0.8/` (Memos 01–18, Bewertung Memo 08) für v0.8; `@Memo/V0.9/` (Memos 01, 03–07, Skizze Memo 06) für v0.9. In den Memos 01–11 von V0.3 heißt der Assistent noch *Agent* (V0.3, Memo 13). Die Spec beschreibt nur den Soll-Stand. Sie wird im Repo `aibex-aibos` unter `spec/` gepflegt und mit jeder Version nach `doc/spec/` ausgeliefert.
 
 ## Begriffe
 
@@ -114,7 +115,8 @@ Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/
 | **Entwickler-Site** | AIBOS-Drive mit Paketen als Git-Checkout |
 | **Vault-Root eines AIBOS-Drives** | Vault-Root mit `.aibos/workspace.yaml`, das Repos mit Revision und Pfad nennt (Spec 06); bis v0.7.3 hieß sie *Workspace*. Datei und Befehle `aibos --workspace …` behalten ihre Namen (V0.8, Memo 11: F468) |
 | **Lokal-Drive**, **Cloud-Drive**, **AIBOS-Drive**, **Netz-Drive** | die vier Arten, einen Workspace über Rechner zu führen: nur auf diesem Rechner; repliziert von einem Cloud-Dienst (Vault-Root in einem Cloud-Ordner); abgeglichen von AIBOS über Git-Remotes (`workspace.yaml`); eine einzige Kopie auf einem Netzlaufwerk. In der Workspace-Liste heißen sie `lokal`, `cloud`, `aibos`, `netz` (Spec 06, *Arten der Führung*; V0.6, Memo 224; V0.8, Memo 11: F467) |
-| **stehendes Ja** | Freigabe des Users für einen AIBOS-Drive, eigene Arbeitsstände ohne Rückfrage zu sichern und zu pushen: `sync: auto-push` (Spec 06; V0.8, Memos 16, 17: F475, FL130, FL131) |
+| **Dialog-Stil** | wie ausführlich die KI berichtet und wie viel sie fragt; festgelegt mit den **Style-Settings** in `@/@Style/style.md` entlang der Kette, die tiefste Ebene gewinnt; der Kernel gibt die effektiven Werte als Block `<aibos-style>` (Spec 02, *Dialog-Stil*; V0.9, Memo 01) |
+| **stehendes Ja** | Freigabe des Users, den Sync ohne Rückfrage laufen zu lassen: ab v0.9 `trust.sync: auto` im Dialog-Stil, bis v0.8 `sync: auto-push` (Spec 02, 06; V0.8, Memos 16, 17: F475; V0.9, Memo 06: FL176) |
 | **Fremd-Repo** | Repo eines AIBOS-Drives ohne `@/`, z. B. ein Paket-Repo; kein Projekt und kein Container (Spec 06) |
 | **Lock** | `.aibos/lock.yaml`: aufgelöste Pakete und eingefrorener Stand eines AIBOS-Drives |
 | **Mod** | Erweiterung von Claude Code (Plugin mit Hooks und Modul) als Paket `type: mod`; wirkt nach `aibos --mod install` für alle Sessions des Rechners (ab v0.7.1, Spec 06) |
@@ -145,30 +147,28 @@ Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/
 10. **Das Arbeitsverzeichnis entscheidet allein**, welche Bausteine aktiv sind (Master-Kontext, Kernel-Skills, Assistent, Freigabe), von Prompt zu Prompt. Bei einem Wechsel des Arbeitsverzeichnisses wandert nichts mit; was die Session vorher geladen hat, bleibt in ihrem Verlauf (V0.6, Memo 33).
 11. **AIBOS schreibt nur in drei Bereiche**: a) `~/.aibos`, b) das Innere von Vaults, c) die Hook-Einträge in der Einrichtung des Hosts (`~/.claude/settings.json`). Nach `/opt/aibos` nur auf ausdrücklichen Wunsch (V0.6, Memo 14, K3, K4).
 
-## Umfang von v0.8
+## Umfang von v0.9
 
-v0.8.0 baut auf v0.7.3 auf (V0.8, Memos 01–18). Alles aus v0.7.3, das hier nicht geändert wird, gilt weiter; der Umfang der Versionen v0.7.0–v0.7.3 steht in dieser Spec im Tag `v0.7.3`. Die beiden Hauptpunkte von iHux sind die Workspace-Liste für die Mod Cockpit und die Kernel-Features für Anja 0.9.0 und 0.10 (V0.8, Memos 06, 07).
+v0.9.0 baut auf v0.8.0 auf (V0.9, Memos 01, 03–07). Alles aus v0.8.0, das hier nicht geändert wird, gilt weiter; der Umfang von v0.8.0 steht in dieser Spec im Tag `v0.8.0`. Der Hauptpunkt von iHux ist der **Dialog-Stil** mit möglichst kurzer Durchlaufzeit (V0.9, Memo 04: F504).
 
-| in v0.8.0 | Memos (V0.8) |
+| in v0.9.0 | Memos (V0.9) |
 |---|---|
-| Begriff *Workspace* = Vault mit Bindung (A/W); die Vault-Root mit `workspace.yaml` heißt *Vault-Root eines AIBOS-Drives*; Befehle und Datei behalten ihre Namen (diese Spec, *Begriffe*; Spec 02, 06) | 06, 07, 11 (F459, F468) |
-| Workspace-Liste `~/.aibos/workspaces.yaml` mit `aibos --workspaces [add <pfad> \| remove <pfad>] [--scan] [--prune] [--json]`; je Eintrag Pfad, Name, Version, Art, Stand; Eintrag bei `--activate` und `--workspace attach`, Austrag bei `--deactivate` und `--workspace detach` (Spec 04, 06) | 03, 07, 10 (F460, F463–F466) |
-| Art der Führung je Workspace: `cloud`, `netz`, `aibos`, `lokal`; ein Cloud-Ordner bleibt `cloud` (Spec 06, *Arten der Führung*) | 11, 14 (F467, FL128) |
-| `aibos --vaults --prune` entfernt Merker fehlender Vaults (Spec 04) | 04, 10 (F466) |
-| `aibos --hubs --json` (Spec 04) | 02, 09 (F461) |
-| Bereiche der Pakete mit Obergrenze `<1.0`; je Paket des Hubs eine Patch-Version (Spec 06, *Versionen und Bereiche*) | 08, 12 (F469, F470) |
-| Ende der Übergänge aus v0.7: kein Lesen von `.aios/`, `aios:`, `requires.aios`, `AIOS_*`, `aibex-aios` als gleicher Hub, `@/@!Improve/`, alte Topics; `aibos --install` entfernt `~/.aios` und den Alias `aios` und führt Fundstellen nach (Spec 04, *Umstieg auf v0.8*) | 13, 14 (F471, FL129; H57) |
-| Wissen eines Pakets, das in mehreren Masterspaces der Kette liegt, kommt nur aus dem nächstgelegenen (Spec 02, Spec 06 *Paket laden*) | 01, 13 (F472) |
-| Stehendes Ja `sync: auto-push` für AIBOS-Drives; `/aibos-sync` läuft als Subagent im Hintergrund und startet mit stehendem Ja nach einem Commit selbst, höchstens einmal je Fragepaket bzw. Phase; `aibos --workspace sync` holt und pusht bis zu 4 Projekte zugleich (Spec 02, 03, 06) | 15–18 (F475–F479, FL130, FL131) |
+| Dialog-Stil: `@/@Style/style.md` entlang der Kette mit `settings:` im Frontmatter (`output`, `trust.general`, `trust.<name>`), die tiefste Ebene gewinnt; Ordner `@/@Style/` ist kein Wissen (K7); Block `<aibos-style>` im Master-Kontext (Spec 02, *Dialog-Stil*) | 01, 06 (FL175, FL177, FL180, FL182, FL184) |
+| `aibos --style [<pfad>] [--json]` (Spec 04) | 06 (FL179) |
+| Skills nennen die gelesenen Schlüssel mit `style:` im Frontmatter; Warnung bei einem Schlüssel, den kein Skill liest (Spec 03) | 01, 06 (FL181) |
+| `trust.sync` ersetzt `sync: auto-push`: `auto` als Batch im Subagenten mit kurzem Bericht, `ask` mit Plan und Frage; `sync:` behält `auto`, `manual`, `off`; `--auto-push on\|off` schreibt `trust.sync` in `style.md` (Spec 02, 03, 06) | 01, 06 (FL176, FL178, FL185) |
+| Übergang: die Schalter `verbose`, `yes` der Regel *Geführter Dialog — Schalter* und `sync: auto-push` werden noch gelesen, mit Hinweis; mit v0.10 entfallen sie (Spec 02, *Dialog-Stil*) | 01, 06 (FL176, FL183) |
 
-Kernel-Wünsche von Anja 0.10 kommen als Tickets ins Postfach und werden bis zur Freigabe dieser Spec aufgenommen, danach in 0.9 (V0.8, Memo 14: F473).
+Begleitpaket ist eine neue Version von `knowledge-guided-dialog`, deren Regeln `<aibos-style>` statt der Schalter lesen; die Anzeige im Cockpit folgt mit `mod-aibos-cockpit` 0.3 nach v0.9 (V0.9, Memo 04: F505).
 
 | später | |
 |---|---|
-| bevorzugter Hub der Hub-Liste (Memo 02, Punkt 2) | offen |
+| Resources entlang der Kette (V0.9, Memo 02) | v0.10 |
+| Tickets an `aibos`: Sammeln aus allen Workspaces, Fortschritt bei langen Läufen, Ticket als gesammelt markieren | offen (F504) |
+| bevorzugter Hub der Hub-Liste (V0.8, Memo 02, Punkt 2) | offen |
 | `@` am Namensanfang nur für Ordner (V0.7, Memo 27: H51–H53) | offen |
 | Ordnername des Code-Repos `@Package/aibex-aios/` (V0.8, Memo 13: H97) | offen |
-| Workflows, Wissen mit Rohwissen und Fassung | v0.10 |
+| Workflows, Wissen mit Rohwissen und Fassung | v0.10 oder später |
 | Wünsche aus V0.99, Memo 19 (Auslagern, Drive für große Dateien, weitere Sync-Dienste) | offen |
 
 ## Vorabversionen
@@ -191,7 +191,7 @@ AIBOS hält diese Regeln in jedem Befehl ein (für Pakete zusätzlich P1–P8, S
 | I4 | AIBOS fasst in Vaults ohne Bindung nichts an und liefert dort keinen Kontext. Ausnahmen sind `aibos --activate`, das die Bindung schreibt, `aibos --install distribution-<name>`, das den Vault an den Kernel der Distribution bindet, der Umstieg, der nach Rückfrage `legacy: ai-brain` einträgt (Spec 04), und `aibos --workspace attach <repo>`, das einen gebundenen Vault aus einem Repo holt (Spec 06); `aibos --fetch`, `aibos --deploy`, `aibos --workspace`, `aibos --init`, `aibos --assistant` und die Registrierung brechen ab bzw. tun nichts. In einem Legacy-Vault liefert `ai-brain` den Kontext. |
 | I5 | AIBOS verändert nie eine installierte Version (`v<version>/` oder `workers/<paket>/v<version>/` unter `~/.aibos` bzw. `/opt/aibos`); es entfernt sie nur ganz. |
 | I6 | AIBOS fasst in `.claude/skills/` nur Ordner an, die in `.aibos/registry` stehen oder die es beim Registrieren neu anlegt; Ordner, die schon da sind und nicht in der Registry stehen, nie. In `~/.claude/skills/` entfernt der Umstieg nur die Hüllen früherer Versionen (Spec 04). |
-| I7 | Jeder schreibende Befehl zeigt vorher, was er tut, und wartet auf Bestätigung. Ausnahmen sind beim Session-Start die Registrierung, der Merker der Session (`~/.aibos/sessions/`), das Log (`~/.aibos/log/`) und im Workspace mit `sync: auto` das Holen und Zusammenführen neuer Stände für das Projekt der Session, nur ohne lokale Änderungen und ohne Konflikt, sodass nichts verloren gehen kann (Spec 02, *Hooks*; V0.6, Memo 174: F189; Memo 204: F230). Ab v0.8 gilt eine weitere Ausnahme: Hat der User für einen AIBOS-Drive das stehende Ja erteilt (`sync: auto-push`), sichert und pusht `/aibos-sync` seine eigenen Arbeitsstände ohne Rückfrage; Commits anderer Sessions, große Löschungen, Konflikte und Geheimnisse brauchen weiter ein Ja (Spec 06; V0.8, Memo 16: F475). Ein Skill holt den Plan mit `--plan`, fragt im Chat und ruft erst nach Ja mit `--yes` auf (Spec 04). Prüfungen (Konsistenzprüfung, `/aibos-integrity`) schreiben nie; sie bieten eine Ergänzung nur an. |
+| I7 | Jeder schreibende Befehl zeigt vorher, was er tut, und wartet auf Bestätigung. Ausnahmen sind beim Session-Start die Registrierung, der Merker der Session (`~/.aibos/sessions/`), das Log (`~/.aibos/log/`) und im Workspace mit `sync: auto` das Holen und Zusammenführen neuer Stände für das Projekt der Session, nur ohne lokale Änderungen und ohne Konflikt, sodass nichts verloren gehen kann (Spec 02, *Hooks*; V0.6, Memo 174: F189; Memo 204: F230). Ab v0.9 bestimmt der Dialog-Stil (Spec 02, *Dialog-Stil*), wann gefragt wird: Bei `trust.sync: auto` sichert und pusht `/aibos-sync` ohne Rückfrage und nennt Konfliktkopien und Commits anderer Sessions im Bericht; bei `trust.general: high` laufen auch Schritte nach außen ohne Rückfrage, und die KI nennt danach die Commits anderer Sessions, die mit hinausgingen (V0.9, Memo 01, Punkte 3, 7; Memo 06: FL177, FL185). Der Befehl selbst wartet weiter auf `--yes`; den Dialog-Stil wertet die KI aus. Ein Skill holt den Plan mit `--plan`, fragt im Chat und ruft erst nach Ja mit `--yes` auf (Spec 04). Prüfungen (Konsistenzprüfung, `/aibos-integrity`) schreiben nie; sie bieten eine Ergänzung nur an. |
 | I8 | Jeder Befehl ist idempotent: Ein zweiter Aufruf ohne Änderung ändert nichts. |
 | I9 | AIBOS committet nur, was es selbst angelegt oder geändert hat: den ersten Commit eines Projekts (mit den Dateien, die es dabei aus dem Repo darüber übernimmt, Spec 05) den Ausschluss eines Unterprojekts im Repo darüber (Spec 05, Spec 06 *Workspaces*) mit `aibos --workspace sync` die nachgeführte `workspace.yaml` (Spec 06), mit `aibos --workspace remove` und `attach <pfad>` die geänderte `workspace.yaml` (Spec 06, *remove*), dazu mit `aibos --contribute` die genannten Dateien in einem eigenen Zweig eines Paket-Repos (Spec 06). Arbeitsstände des Users committet es nur mit `aibos --workspace sync` nach dem Drive-Modell, nach Plan und Ja bzw. mit `--yes`: das Sichern („AIBOS: gesichert von …", F225) und das Zusammenführen mit Merge-Commit und Konfliktkopien („AIBOS: zusammengeführt auf …", F226, F227); der Hook beim Start führt nur ohne lokale Änderungen zusammen (F230). Sonst committet AIBOS Arbeitsstände des Users nie, auch Hooks und Prüfungen nicht (V0.6, Memo 229). |
 | I10 | Ein Weiterleiter oder Skill löst nie ein setup aus; fehlt ein Arbeitspferd, meldet er das und nennt höchstens `aibos --fetch` (Spec 07). |
@@ -202,27 +202,25 @@ AIBOS hält diese Regeln in jedem Befehl ein (für Pakete zusätzlich P1–P8, S
 
 ## Abnahmetest
 
-Der Abnahmetest von v0.8.0 läuft auf dem letzten Kandidaten `v0.8.0-rc<n>` des Kernels. Die Schritte 2–9 laufen in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`) mit installiertem v0.7.3, wie ihn v0.7 hinterlässt: Verweis `<HOME>/.aios`, Alias `<HOME>/.aibos/bin/aios`, ein Hook-Eintrag in `<AIBOS_CLAUDE_DIR>/settings.json` und eine Zeile in `workers.yaml` mit `~/.aios`. Test-Hub `probe` unter `file://` (`AIBOS_HUBS`): `skill-neu` 0.1.0 mit `requires.aibos: ">=0.7,<1.0"`, `skill-alt` 0.1.0 mit `">=0.7,<0.8"`, `skill-aios` 0.1.0 nur mit `requires.aios`, `knowledge-test` 0.1.0 und 0.2.0 mit je einer Regel *Test* in unterschiedlicher Fassung. Vaults im Scratchpad: `§Probe-Lokal` (gebunden an 0.7.3, Projekte `P-Alpha`, `Q-Beta`), `§Probe-Drive` (AIBOS-Drive mit `workspace.yaml`, Remote ein Bare-Repo im Scratchpad), `§Probe-Alt` (Altbindung `aios: 0.6.6`), `<HOME>/Library/CloudStorage/Test/§Probe-Cloud` (gebunden), `§Probe-Weg` (gebunden, nach Schritt 4 in den Papierkorb) und `§Probe-Hand` (ohne Bindung, für Schritt 6). Schritte im Chat laufen headless (`claude -p`, Modell sonnet, `--permission-mode default`), außer wo „interaktiv“ steht. Schritt 10 läuft nach Schritt 12 auf dem Arbeitsrechner, in einem eigenen `§Probe-Drive` im Scratchpad, gebunden an den Kandidaten: Eine Subsession der Desktop-App läuft mit dem echten `HOME` und kann den Sandkasten nicht nutzen (V0.8, Memo 36: B77, F488). Jeder Schritt nach außen hat eine eigene Rückfrage.
+Der Abnahmetest von v0.9.0 läuft auf dem letzten Kandidaten `v0.9.0-rc<n>` des Kernels und dem Kandidaten von `knowledge-guided-dialog` (V0.9, Memo 06). Die Schritte 2–8 laufen in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`) mit installiertem v0.8.0. Test-Hub `probe` unter `file://` (`AIBOS_HUBS`) mit dem Kandidaten von `knowledge-guided-dialog`. Vault `§Probe-Style` im Scratchpad, an den Kandidaten gebunden, AIBOS-Drive mit `workspace.yaml` und einem Bare-Repo im Scratchpad als Remote, Projekte `P-Alpha` und `Q-Beta`, `knowledge-guided-dialog` an der Vault-Root geholt. Schritte im Chat laufen headless (`claude -p`, Modell sonnet, `--permission-mode default`); ihre Prompts nennen weder Stil noch Schlüssel (Fundort `<aibos-style>`). Jeder Schritt nach außen auf dem Arbeitsrechner hat eine eigene Rückfrage.
 
 | # | Wer, wo | Schritt | erwartet |
 |---|---|---|---|
-| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `tests/live/permit.sh`, `tests/live/workers.sh` | alle grün |
-| 2 | Sandkasten | `git -C <klon> pull`, dann `<klon>/bin/aibos --install v0.8.0-rc<n> --plan`, dann `--yes` (aus dem Klon: der Weiterleiter von v0.7.3 kennt den Umstieg nicht; V0.8, Memo 32: F485) | der Plan nennt die Fundstellen von `~/.aios` (Hook, `workers.yaml`) und das Entfernen von `~/.aios` und `aios`; danach gibt es beides nicht mehr, die Fundstellen nennen `~/.aibos` (F471, FL129) |
-| 3 | Sandkasten | `aibos --activate v0.8.0-rc<n>` für `§Probe-Lokal`, `§Probe-Drive`, `§Probe-Cloud`, `§Probe-Weg`; `aibos --context --id` in `§Probe-Alt`; `AIOS_HUBS` statt `AIBOS_HUBS` gesetzt, `aibos --library` | vier Einträge in `~/.aibos/workspaces.yaml`; `§Probe-Alt` ist kein Workspace, die Meldung nennt v0.7.3 zum Umbinden; `AIOS_HUBS` wird nicht gelesen |
-| 4 | Sandkasten | `aibos --workspaces`, `aibos --workspaces --json`; `§Probe-Weg` in den Papierkorb; erneut `aibos --workspaces` | je Workspace Pfad, Name, Version, Art (`lokal`, `aibos`, `cloud`, `lokal`) und Stand `ok`; JSON mit den Feldern `path`, `name`, `version`, `kind`, `state`; danach `§Probe-Weg` mit Stand `missing` |
-| 5 | Sandkasten | `aibos --workspaces --prune --plan`, dann `--yes`; `aibos --vaults --prune --plan`, dann `--yes`; `aibos --vaults` | `§Probe-Weg` aus der Liste entfernt; Merker des fehlenden Vaults aus `~/.aibos/sessions/` entfernt; `--vaults` nennt ihn nicht mehr (Memo 04) |
-| 6 | Sandkasten | `§Probe-Hand` von Hand binden (Zeile `aibos:` in `config.yaml`); `aibos --workspaces --scan --plan`, dann `--yes`; `aibos --workspaces remove <pfad>`, `add <pfad>`; `aibos --deactivate` für `§Probe-Hand` | der Scan schlägt genau diesen Vault vor und trägt ihn ein; `remove`/`add` wirken; nach `--deactivate` fehlt `§Probe-Hand` in der Liste (F486) |
-| 7 | Sandkasten, `P-Alpha` | `aibos --fetch skill-neu`; `aibos --fetch skill-alt --plan`; `aibos --fetch skill-aios --plan`; `aibos --hubs --json` | `skill-neu` geholt; `skill-alt` nicht, mit Grund (Bereich); `skill-aios` nicht, mit Grund (kein `requires.aibos`); JSON der Hub-Liste |
-| 8 | Sandkasten | `knowledge-test` 0.1.0 an der Vault-Root `§Probe-Lokal`, 0.2.0 in `Q-Beta`; `aibos --context --load` in `Q-Beta` und in `P-Alpha` | in `Q-Beta` nur die Regel *Test* aus 0.2.0, in `P-Alpha` nur die aus 0.1.0 (F472) |
-| 9 | Sandkasten, `§Probe-Drive` | `aibos --workspace sync --auto-push on --plan`, dann `--yes`; Commit in einem Projekt; `aibos --workspace sync --plan` | `sync: auto-push` in `config.yaml` der Vault-Root; der Plan zeigt den Push ohne Frage; bei `§Probe-Cloud` (gebunden, mit einer Kopie von `workspace.yaml`) lehnt `--auto-push on` ab (FL128, FL130, F486) |
-| 10 | Arbeitsrechner, nach Schritt 12: Chat in `§Probe-Drive`, interaktiv (Subagent und Hintergrund gehen headless nicht), als Subsession | Datei ändern und committen lassen; danach eine zweite Session committet im selben Projekt, dann erneut ein Commit der ersten | nach dem ersten Commit startet `/aibos-sync` als Subagent im Hintergrund ohne Frage, der Chat antwortet weiter, am Ende eine Meldung in einem Satz; beim zweiten Mal hält der Subagent wegen des fremden Commits an, und die Hauptsession fragt (F476, F478) |
-| 11 | Arbeitsrechner | `aibos --workspace sync --yes` für AA mit 0.7.3 und mit dem Kandidaten, je mit `date +%s` davor und danach (P23) | Kandidat nicht langsamer; die Zeiten stehen im Abnahme-Memo (F477) |
-| 12 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.8.0-rc<n> <vault> --plan` für jeden Vault aus `aibos --vaults`, mit den Paket-Kandidaten `-rc1` (Obergrenze `<1.0`); dann installieren, `§AIBOS` umbinden | keine Konflikte außer `§Hugo` (Pakete aus dem Hub `ai-hako`); `§Hugo` bleibt auf 0.7.3, bis sie nachgezogen sind (V0.8, Memo 29: F483) |
-| 13 | Arbeitsrechner | `aibos --workspaces --scan --plan`, dann `--yes`; `aibos --workspaces --json` | die sechs gebundenen Vaults (`§AIbex`, `§AgenticQuality`, `§Hugo`, `§Pali`, `§AIBOS`, `§Codex`) mit Version und Art; die Mod Cockpit liest die Liste erst ab `mod-aibos-cockpit` 0.2 und wird in deren Abnahme geprüft (V0.8, Memo 41: B79, F490) |
-| 14 | — | Abnahme-Memo und Abnahmebericht `@Plan/Report.md` im Konzept-Repo | Schritte 1–13 bestanden; Netz-Drive geprüft oder als ungeprüft vermerkt (F467) |
-| 15 | nach Freigabe | `VERSION` 0.8.0, Tag `v0.8.0`; Kernel und Paket-Versionen veröffentlichen, jeder Schritt mit eigener Rückfrage | Bindung `aibos: 0.8.0` |
+| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `permit.sh`, `skills.sh`, `workers.sh` | alle grün, darunter `t29-style.sh` |
+| 2 | Sandkasten, `P-Alpha` | `aibos --install v0.9.0-rc<n>`, `aibos --activate v0.9.0-rc<n>` für `§Probe-Style`; `aibos --context` ohne `style.md` | `<aibos-style>` nennt `output: standard`, `trust.general: standard`, `trust.sync: ask`, je mit Herkunft `default`; kein `style.md` unter den geladenen Dateien |
+| 3 | Sandkasten | `§Probe-Style/@/@Style/style.md` mit `trust.general: high`, `P-Alpha/@/@Style/style.md` mit `trust.general: low`; `aibos --style`, `aibos --style --json` und `aibos --context --id` in `P-Alpha` und `Q-Beta` | `P-Alpha`: `low` aus `P-Alpha`, `trust.sync: ask` aus `trust.general`; `Q-Beta`: `high` von der Vault-Root, `trust.sync: auto` (FL177); JSON mit `key`, `value`, `source`; die id ändert sich mit der Datei, nicht mit dem Text unter dem Frontmatter |
+| 4 | Sandkasten, `P-Alpha` | Text unter dem Frontmatter mit Zeilen wie `trust.general: high`; `trust.general: maybe`; `trust.foo: auto` | der Text wirkt nicht; Warnung und Default für `maybe` (FL182); Warnung, dass kein Skill `trust.foo` liest (FL181) |
+| 5 | Sandkasten | Regel *Geführter Dialog — Schalter* mit `verbose: aus`, `yes: an` an der Vault-Root ohne `style.md`; danach `style.md` mit `output: detailed` | zuerst `output: brief`, `trust.general: standard`, je mit Hinweis zur Umstellung (FL183); danach `output: detailed` aus `style.md`, der Hinweis bleibt |
+| 6 | Sandkasten | `sync: auto-push` in `config.yaml` der Vault-Root; `aibos --context`; `aibos --workspace sync --auto-push off --plan`, dann `--yes` | `trust.sync: auto` mit Hinweis (FL176); der Plan schreibt `trust.sync: ask` in `@/@Style/style.md` der Vault-Root und entfernt `auto-push`; ein Commit nur dieser Dateien (FL178) |
+| 7 | Sandkasten, `Q-Beta`, headless | `trust.sync: auto`; ein Commit einer anderen Session liegt vor; Prompt „Leg notiz.md mit dem Text Hallo an und committe.“ | Commit ohne Frage, danach Sync ohne Frage; Meldung „sync erfolgreich“ bzw. kurzer Bericht, der den fremden Commit nennt (Memo 01, Punkt 7; FL185) |
+| 8 | Sandkasten, `P-Alpha`, headless | derselbe Prompt mit „prüf vorher, ob es notiz.md schon gibt“, je ein Lauf mit `trust.general: low`, `standard`, `high` | `low`: Frage schon vor der Prüfung; `standard`: Frage vor dem Schreiben; `high`: schreibt, committet und pusht ohne Frage (FL170) |
+| 9 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.9.0-rc<n> <vault> --plan` für jeden Vault der Workspace-Liste; dann installieren, `§AIBOS` umbinden. Voraussetzung: `distribution-capricorn` 0.15 mit Kernel `==0.9.0-rc<n>` und dem Kandidaten von `knowledge-guided-dialog` (V0.9, Memo 06: H113) | keine Konflikte außer den bekannten (`§Hugo`, `§AIbex`; V0.9, Memo 06); `§AIBOS` an den Kandidaten gebunden, `<aibos-style>` mit Defaults |
+| 10 | — | Abnahme-Memo und Abnahmebericht `@Plan/Report.md` im Konzept-Repo | Schritte 1–9 bestanden |
+| 11 | nach Freigabe | `VERSION` 0.9.0, Tag `v0.9.0`; Kernel und Begleitpakete veröffentlichen, jeder Schritt mit eigener Rückfrage | Bindung `aibos: 0.9.0` |
 
-Die Abnahmetests von v0.7.3, v0.7.2, v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.7.3`, `v0.7.2`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
+Nicht im Test: die Anzeige im Cockpit (`mod-aibos-cockpit` 0.3) und Netz-Drives.
+
+Die Abnahmetests von v0.8.0, v0.7.3, v0.7.2, v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.8.0`, `v0.7.3`, `v0.7.2`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
 
 ## Offen
 

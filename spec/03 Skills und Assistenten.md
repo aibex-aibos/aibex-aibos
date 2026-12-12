@@ -1,12 +1,12 @@
 ---
 title: "Skills und Assistenten"
-date: 2026-12-08
+date: 2026-12-12
 author: iHux
-status: Spec
-tags: [spec, aibos, v0.8, skills, assistenten]
+status: Entwurf
+tags: [spec, aibos, v0.9, skills, assistenten]
 number: 03
 related:
-  - "Spec 01 AIbex AIBOS v0.8 — Überblick"
+  - "Spec 01 AIbex AIBOS v0.9 — Überblick"
   - "Spec 02 Master-Kontext"
   - "Spec 04 Installation und Konfiguration"
   - "Spec 05 Projekte"
@@ -21,6 +21,7 @@ related:
   - "Memos 01–15 (AA-AIbex-AIOS, @Memo/V0.7): Umbenennung in AIBOS"
   - "Memos 77, 78 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Mods in /aibos-package"
   - "Memos 15–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Sync im Hintergrund mit stehendem Ja"
+  - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, Dialog-Stil, style: im Frontmatter, trust.sync"
 ---
 
 # Skills und Assistenten
@@ -69,6 +70,9 @@ description: >
 | `name` | ja | Kleinbuchstaben, Ziffern, Bindestriche, höchstens 64 Zeichen, gleich dem Verzeichnisnamen |
 | `description` | ja | höchstens 1024 Zeichen |
 | `version` | ja, für jeden Skill | Semver `MAJOR.MINOR.PATCH`; Claude Code erkennt Skills mit diesem Feld ohne Einschränkung (V0.1, Memo 16) |
+| `style` | nein (ab v0.9) | Liste der Schlüssel des Dialog-Stils, die der Skill liest, z. B. `style: [trust.sync]` (*Style-Schlüssel*) |
+
+**Style-Schlüssel** (ab v0.9; V0.9, Memo 01, Punkt 6; Memo 06: FL181): Ein Skill, der sich nach einem eigenen Schlüssel `trust.<name>` des Dialog-Stils richtet (Spec 02, *Dialog-Stil*), nennt ihn in `style:`; der Name ist frei wählbar. Der Rumpf des Skills sagt, was `auto` und `ask` für ihn bedeuten, und liest den Wert aus dem Block `<aibos-style>`. Der Kernel sammelt die Schlüssel aus den Kernel-Skills und den im Projekt registrierten Skills; einen Schlüssel `trust.<name>`, den keiner liest, nennt er als Warnung. Von den Kernel-Skills liest `/aibos-sync` den Schlüssel `trust.sync`.
 
 Ein Blueprint ohne gültige `version` gilt wie ein Blueprint mit falschem `name`: Er wird nicht registriert und nicht als Assistenten-Skill geladen, sondern gemeldet (Registrieren, Assistenten).
 
@@ -171,19 +175,18 @@ Die drei Handgriffe eines Workspace (Spec 06, *Workspaces*) und das Zurückholen
 | `/aibos-detach [<pfad>]` | `aibos --workspace detach [<pfad>]`, `aibos --workspace remove <pfad>` | Teilbaum auslagern bzw. Workspace lösen; Worte wie bei `/aibos-sync`, den ganzen Workspace sagt Claude vorher ausdrücklich an. „aus dem Workspace entfernen", „nicht mehr im Workspace", „überall entfernen": `remove` mit Pfad; Claude sagt dazu, dass es auf allen Rechnern wirkt und das Repo am Remote bleibt, und unterscheidet es von „auslagern" (nur dieser Rechner) und von `/aibos-package` (Pakete) (V0.6, Memo 226) |
 | `/aibos-restore …` | `aibos --workspace history …`, `aibos --workspace restore …` | Sätze wie „hol die gelöschte Datei … zurück", „zeig frühere Fassungen von …", „setz das Projekt auf den Stand von gestern zurück": erst `history` zeigen, die gewählte Fassung nennen, dann `restore` mit Plan und Rückfrage |
 
-**Ablauf:** den Befehl mit `--plan` ausführen, ohne Ausnahme auch beim ganzen Workspace und nach einem Wunsch wie „sync" oder „push" (V0.6, Memos 216, 217: R34); den Plan zeigen; bei `/aibos-sync` dazu die ausgehenden Commits je Repo und die Commits, die nicht aus der laufenden Session stammen, mit einer eigenen Frage nennen (Regel *Weiter*); einmal fragen; nach Ja mit `--yes` ausführen und das Ergebnis kurz melden, mit den Hinweisen (Repos ohne Remote mit dem vorgeschlagenen Befehl, angehaltene Repos mit Grund). Bei `sync: auto` bietet Claude `/aibos-sync` für das Projekt nach jedem Commit an (V0.6, Memo 203: B33) (Spec 02, *Regel des Workspace*).
+**Ablauf:** den Befehl mit `--plan` ausführen, ohne Ausnahme auch beim ganzen Workspace und nach einem Wunsch wie „sync" oder „push" (V0.6, Memos 216, 217: R34); den Plan zeigen; bei `/aibos-sync` dazu die ausgehenden Commits je Repo und die Commits, die nicht aus der laufenden Session stammen, mit einer eigenen Frage nennen (Regel *Weiter*); einmal fragen; nach Ja mit `--yes` ausführen und das Ergebnis kurz melden, mit den Hinweisen (Repos ohne Remote mit dem vorgeschlagenen Befehl, angehaltene Repos mit Grund). Bei `sync: auto` mit `trust.sync: ask` bietet Claude `/aibos-sync` für das Projekt nach jedem Commit an (V0.6, Memo 203: B33) (Spec 02, *Regel des Workspace*).
 
-**Im Hintergrund (ab v0.8):** Bei `sync: auto-push` (stehendes Ja, Spec 06, *Schlüssel `sync:`*) startet Claude `/aibos-sync` nach einem eigenen Commit ohne Angebot, höchstens einmal je Fragepaket bzw. Phase, für die Vault-Root (V0.8, Memo 16: F475, F476, F478). Der Skill läuft dann als **Subagent im Hintergrund**; der Chat geht weiter:
+**Als Batch (ab v0.9):** Bei `trust.sync: auto` (Dialog-Stil, Spec 02; bis v0.8 `sync: auto-push`) startet Claude `/aibos-sync` nach einem eigenen Commit ohne Angebot, höchstens einmal je Fragepaket bzw. Phase, für die Vault-Root (V0.8, Memo 16: F476, F478; V0.9, Memo 01, Punkt 7). Der Skill läuft dann als **Subagent**; der Chat geht weiter:
 
 | # | Schritt |
 |---|---|
 | 1 | Die Hauptsession übergibt dem Subagenten den Pfad, den absoluten Pfad des Weiterleiters und die Kennungen der Commits, die sie in dieser Session selbst gemacht hat |
 | 2 | Der Subagent führt `aibos --workspace sync <pfad> --plan` aus |
-| 3 | Er prüft den Plan: Jeder ausgehende Commit muss unter den übergebenen Kennungen sein; der Plan darf weder `LARGE DELETION` noch ein Geheimnis nennen |
-| 4 | Ist alles erfüllt, führt er `aibos --workspace sync <pfad> --yes` aus und meldet das Ergebnis in einem Satz. Konflikte zeigt erst das Zusammenführen: Konfliktkopien und angehaltene oder gescheiterte Pushes aus dem Bericht meldet er mit Pfad (V0.8, Memo 26: FL160) |
-| 5 | Sonst führt er nichts aus und meldet den Grund; die Hauptsession stellt die Frage wie im *Ablauf* oben |
+| 3 | Nennt der Plan `LARGE DELETION` oder ein Geheimnis, führt er nichts aus und meldet den Grund; die Hauptsession stellt die Frage wie im *Ablauf* oben (V0.9, Memo 08: FL186) |
+| 4 | Sonst führt er `aibos --workspace sync <pfad> --yes` aus und meldet „sync erfolgreich" oder einen kurzen Fehlerbericht. Der Bericht nennt die ausgehenden Commits, die nicht unter den übergebenen Kennungen sind, sowie Konfliktkopien und angehaltene oder gescheiterte Pushes mit Pfad (V0.8, Memo 26: FL160; V0.9, Memo 06: FL185) |
 
-Ohne Subagenten im Host (oder headless) läuft derselbe Ablauf im Vordergrund. Den Schlüssel setzt Claude nie selbst, nur nach Ja des Users mit `aibos --workspace sync --auto-push on` und Plan (V0.8, Memo 16: FL131). Probe: Ein Subagent darf den Plan ohne Rückfrage des Hosts ausführen (V0.8, Memo 18: P24).
+Ohne Subagenten im Host (oder headless) läuft derselbe Ablauf im Vordergrund. Bei `trust.sync: ask` gilt der *Ablauf* oben, auch wenn `trust.general: high` gilt (FL171). Den Wert setzt Claude nie selbst, nur nach Ja des Users, von Hand in `style.md` oder mit `aibos --workspace sync --auto-push on|off` und Plan (Spec 06; V0.8, Memo 16: FL131; V0.9, Memo 06: FL178). Probe: Ein Subagent darf den Plan ohne Rückfrage des Hosts ausführen (V0.8, Memo 18: P24).
 
 ## Distributionen — `/aibos-distribution`
 
