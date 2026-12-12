@@ -2,7 +2,7 @@
 title: "AIbex AIBOS v0.9 — Überblick"
 date: 2026-12-12
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.9]
 number: 01
 related:
