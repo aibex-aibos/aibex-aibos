@@ -456,7 +456,20 @@ def mandatory_message(ctx, size, limit):
 def check_message(ctx, sid=None):
     msg = context_check_message(ctx)
     a = session_assistant(ctx, sid)
-    return msg + ("\n" + assistant_check_message(ctx, *a) if a else "") + workers_message(ctx)
+    return (msg + ("\n" + assistant_check_message(ctx, *a) if a else "") + workers_message(ctx)
+            + style_low_message(ctx))
+
+
+STYLE_LOW_TEXT = ("AIBOS-STYLE: trust.general is low. Before your first tool call for this prompt, even a "
+                  "read-only one (ls, Read, Glob, Grep, git status), show the plan and ask, also when the "
+                  "prompt itself asks for the check; only loading the master context and the assistant "
+                  "comes before.")           # spec 02, Hooks (V0.9, memo 26: B84)
+
+
+def style_low_message(ctx):
+    """AIBOS-STYLE: the line of the UserPromptSubmit hook for trust.general: low (spec 02, Hooks)."""
+    st = ctx.style
+    return "\n" + STYLE_LOW_TEXT if st is not None and st.value("trust.general") == "low" else ""
 
 
 def workers_message(ctx):

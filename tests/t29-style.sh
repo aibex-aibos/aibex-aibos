@@ -48,6 +48,15 @@
    assert_eq "$(echo "$JS" | J 'd["settings"][2]["source"]')" "from trust.general" "JSON: source of a derived key"
 
 #===============================================================================
+# UserPromptSubmit hook: line AIBOS-STYLE only with trust.general: low (spec 02, Hooks; memo 26: B84)
+#===============================================================================
+
+   ADV() { printf '{"cwd": "%s"}' "$1" | (cd "$SANDBOX" && "$SRC/bin/aibos" --context --advise 2>&1); }
+   assert_contains "$(ADV "$PA")" "
+AIBOS-STYLE: trust.general is low. Before your first tool call for this prompt, even a read-only one (ls, Read, Glob, Grep, git status), show the plan and ask, also when the prompt itself asks for the check; only loading the master context and the assistant comes before." "advise in P-Alpha (low): the line of the spec"
+   assert_not_contains "$(ADV "$QB")" "AIBOS-STYLE" "advise in Q-Beta (high): no line"
+
+#===============================================================================
 # forms: nested level, quotes, text below the frontmatter without effect (FL175)
 #===============================================================================
 
