@@ -29,6 +29,8 @@
    mk "$D/Garten/@/garten.md"                  $'# Garten\nApfel\n'
    mk "$D/Wiese/@/wiese.md"                    $'# Wiese\n'                             # sibling, not in the chain
    mkdir -p "$D/Garten/Beet"                                                            # not initialized
+   mk "$M/@Style/style.md"                     $'---\nsettings:\n  output: detailed\n---\n\n# Stil\nText\n'   # K7: no class (v0.9)
+   mk "$M/@Style/@@Mehr/mehr.md"               $'# Mehr\n'                             # K7: nothing below @Style
 
    at() { (cd "$1" && shift && "$@" 2>&1); }
    CTX() { at "$1" "$SRC/bin/aibos" --context "${@:2}"; }
@@ -48,6 +50,15 @@ and follow them.
 $(for N in $(ls "$SRC/skills/aibos"); do printf -- '- %s — %s --skill %s\n' "$N" "$HOME/.aibos/bin/aibos" "$N"; done)
 Documentation of this version (spec, tutorials; Read without a question): $SRC/doc/README.md
 </aibos-kernel-skills>
+<aibos-style>
+Dialog style of this project (settings: in @/@Style/style.md along the chain; the deepest wins).
+- output: detailed ($M/@Style/style.md)
+- trust.general: standard (default)
+- trust.sync: ask (from trust.general)
+output brief: report local steps briefly; standard: show plans and details; detailed: also commands and intermediate results. Always show questions, findings, errors and what comes before a step to the outside or a deletion.
+trust.general low: ask before every writing step and before checks and probes; standard: ask before every writing step; high: no question, also before push, publish and delete, like --yes; after a push name the commits of other sessions that went out.
+trust.<name>: applies only to the skill that names it in style: of its SKILL.md; auto runs without a question, ask shows the plan and asks.
+</aibos-style>
 "
    EXP="<aibos-context id=\"$ID\" files=\"6\" cwd=\"$D/Garten\" version=\"$VER\">
 <aibos-file class=\"load\" src=\"$M/@Rule/stil.md\">
@@ -80,6 +91,22 @@ $KS</aibos-context id=\"$ID\">
 "
    assert_eq "$OUT" "$EXP" "--context: exact output"
    [[ "$ID" =~ ^[0-9a-f]{8}$ ]] && ok || fail "id: 8 hex characters ($ID)"
+
+#===============================================================================
+# K7 and the id (v0.9, FL175, FL188): text below the frontmatter of style.md does not change the id,
+# a setting does; @Style below a class folder is an ordinary folder
+#===============================================================================
+
+   printf -- '---\nsettings:\n  output: detailed\n---\n\n# Stil\nanderer Text\n' > "$M/@Style/style.md"
+   assert_eq "$(IDOF "$D/Garten")" "$ID" "K7: text of style.md does not change the id"
+   printf -- '---\nsettings:\n  output: brief\n---\n' > "$M/@Style/style.md"
+   [ "$(IDOF "$D/Garten")" != "$ID" ] && ok || fail "id changes with a setting of style.md"
+   assert_contains "$(CTX "$D/Garten" --context)" "- output: brief ($M/@Style/style.md)" "block follows the setting"
+   printf -- '---\nsettings:\n  output: detailed\n---\n\n# Stil\nText\n' > "$M/@Style/style.md"
+   mk "$M/@Wissen/@Style/w.md" $'# W\n'
+   assert_contains "$(CTX "$D/Garten" --context)" "src=\"$M/@Wissen/@Style/w.md\"" "K7 only directly in @/: @Wissen/@Style loads"
+   rm -rf "$M/@Wissen/@Style"
+   assert_eq "$(IDOF "$D/Garten")" "$ID" "id back to the start"
    assert_eq "$(CTX "$D/Garten" --id)" "id=$ID files=6 cwd=$D/Garten mode=aibos-$VER" "--id"
 
    for X in "@!Skill" "@@Buch" ".obsidian" "bild.png" "notiz.txt" "wiese.md" "Geheim"; do

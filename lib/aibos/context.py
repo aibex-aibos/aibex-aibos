@@ -15,7 +15,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import config, elements, paths, version
+from . import config, elements, paths, style, version
 
 LOAD, AVAILABLE, HIDDEN = 0, 1, 2                   # K2: order Laden < Verfuegbar < Verborgen
 CLASS_NAMES = {LOAD: "load", AVAILABLE: "available", HIDDEN: "hidden"}
@@ -67,11 +67,12 @@ def title(file):
     return Path(file).stem
 
 
-def classify(masterspace):
+def classify(masterspace, skip=()):
     """{LOAD: [...], AVAILABLE: [...], HIDDEN: [...]} of the .md files below masterspace.
 
     K1 inherit, K2 strictest class on the path, K3 files directly in @/ load,
-    K4 only .md; entries starting with '.' are skipped.
+    K4 only .md; entries starting with '.' are skipped; skip names directories directly below
+    masterspace that belong to no class (K7: @Style, v0.9, FL175).
     """
     found = {LOAD: [], AVAILABLE: [], HIDDEN: []}
 
@@ -84,6 +85,8 @@ def classify(masterspace):
             if e.name.startswith("."):
                 continue
             if e.is_dir(follow_symlinks=False):
+                if d == masterspace and e.name in skip:
+                    continue
                 own = own_class(e.name)
                 walk(e.path, cls if own is None else max(cls, own))
             elif e.is_file() and e.name.endswith(".md"):
@@ -108,7 +111,7 @@ class Context:
             for p in ps:
                 nearest[p.dir.name] = i
         for i, ms in enumerate(self.masterspaces):
-            found = classify(ms)
+            found = classify(ms, skip=(style.STYLE_DIR,))
             for p in pkgs[i]:                       # K6: knowledge of deployed packages, after @/
                 if nearest.get(p.dir.name) != i:
                     continue
@@ -121,6 +124,15 @@ class Context:
             self.hidden += found[HIDDEN]
         self.texts = [p.read_text(encoding="utf-8", errors="replace") for p in self.loaded]
         self.titles = [title(p) for p in self.available]
+
+    @property
+    def style(self):
+        """Effective dialog style of cwd (spec 02, Dialog-Stil), only in an A/W; computed once."""
+        if self.mode != "aibos":
+            return None
+        if not hasattr(self, "_style"):
+            self._style = style.resolve(self.cwd, self.cfg)
+        return self._style
 
     @property
     def mode(self):
@@ -152,6 +164,8 @@ class Context:
             h.update(f"kernel-skills {version()}\n".encode())
             for prog, fwd in worker_lines(self.cwd):              # v0.7.3: FL119
                 h.update(f"worker {prog} {fwd}\n".encode())
+            for line in style.block_lines(self.style):            # v0.9: K5, FL188
+                h.update(f"style {line}\n".encode())
             h.update(workspace_block(self).encode())
         return h.hexdigest()[:8]
 
@@ -169,6 +183,7 @@ class Context:
             out.append("</aibos-available>\n")
         if self.mode == "aibos":
             out.append(kernel_skills_block(self.cwd))
+            out.append(style.block(self.style))      # v0.9: after the kernel skills (FL180)
             out.append(workspace_block(self))
         out.append(f'</aibos-context id="{ident}">\n')
         return "".join(out)
@@ -213,10 +228,11 @@ def kernel_skills_block(cwd=None):
 
 
 WORKSPACE_TEXT = {                                  # spec 02, Regel des Workspace (V0.6, memo 174)
-    "auto-push": ("This vault is an AIBOS workspace with sync: auto-push (standing yes). After a commit of your "
-                  "own, start /aibos-sync for the vault root in the background without offering it, at most once "
-                  "per question package or phase; the sync asks only about commits of other sessions, large "
-                  "deletions, conflicts and secrets. Name commits that are not pushed when you finish."),   # v0.8, FL130
+    "auto-trust": ("This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your "
+                   "own, start /aibos-sync for the vault root in a subagent without offering it, at most once per "
+                   "question package or phase; it runs as a batch and reports \"sync successful\" or a short error "
+                   "report that names conflict copies and commits of other sessions that went out. Name commits "
+                   "that are not pushed when you finish."),   # v0.9, FL176, FL186
     "auto": ("This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the "
              "project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not "
              "pushed when you finish."),
@@ -248,7 +264,10 @@ def workspace_block(ctx):
     root, mode, cloud = info
     if cloud:
         text = WORKSPACE_TEXT["cloud"].format(cloud=cloud)
-    elif mode in ("auto-push", "auto", "manual"):
+    elif mode in ("auto-push", "auto"):              # auto-push: read as auto until v0.10 (FL176)
+        st = getattr(ctx, "style", None)
+        text = WORKSPACE_TEXT["auto-trust" if st is not None and st.value("trust.sync") == "auto" else "auto"]
+    elif mode == "manual":
         text = WORKSPACE_TEXT[mode]
     else:
         return ""

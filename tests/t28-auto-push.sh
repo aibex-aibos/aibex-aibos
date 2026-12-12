@@ -83,8 +83,12 @@ sync: auto-push" "sync: auto-push written"
 #===============================================================================
 
    assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>
-This vault is an AIBOS workspace with sync: auto-push (standing yes). After a commit of your own, start /aibos-sync for the vault root in the background without offering it, at most once per question package or phase; the sync asks only about commits of other sessions, large deletions, conflicts and secrets. Name commits that are not pushed when you finish.
-</aibos-workspace>" "block with sync: auto-push, the wording of the spec"
+This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your own, start /aibos-sync for the vault root in a subagent without offering it, at most once per question package or phase; it runs as a batch and reports \"sync successful\" or a short error report that names conflict copies and commits of other sessions that went out. Name commits that are not pushed when you finish.
+</aibos-workspace>" "block with sync: auto-push read as trust.sync: auto, the wording of the spec (FL176)"
+   mkdir -p "$V/@/@Style"; printf -- '---\nsettings:\n  trust.sync: ask\n---\n' > "$V/@/@Style/style.md"
+   assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>
+This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync" "trust.sync: ask in style.md before auto-push (v0.9)"
+   rm -rf "$V/@/@Style"
    echo 2 >> "$SANDBOX/src/p1/@/README.md"; git -C "$SANDBOX/src/p1" commit -qam "p1 2"; git -C "$SANDBOX/src/p1" push -q origin main
    assert_contains "$(S "$V/p1")" "AIBOS-SYNC: p1 updated from origin/main (1 commits)." "hook: fetch at startup as with auto"
    OUT="$(A "$V" --skill aibos-sync)"

@@ -70,6 +70,7 @@
    assert_contains "$OUT" "warning        trust.foo is read by no skill ($PA/@/@Style/style.md)" "trust.foo: warning"
    assert_not_contains "$OUT" "trust.foo      " "trust.foo is not listed"
    assert_contains "$OUT" "warning        unknown key colour in $PA/@/@Style/style.md, ignored" "unknown key: warning"
+   assert_contains "$(A "$PA" --context)" "Warning: trust.foo is read by no skill ($PA/@/@Style/style.md)" "block: line Warning (spec 02)"
    mkdir -p "$PA/.claude/skills/probe"
    printf -- '---\nname: probe\nversion: 0.1.0\nstyle:\n  - trust.foo\n---\n' > "$PA/.claude/skills/probe/SKILL.md"
    OUT="$(A "$PA" --style)"
@@ -96,6 +97,7 @@
    assert_contains "$OUT" "trust.general  standard (yes: an in $RULE)" "yes: an gives standard"
    assert_contains "$OUT" "note           verbose: aus in $RULE is still read until v0.10; move it to @/@Style/style.md." "note on verbose"
    assert_contains "$OUT" "note           yes: an in $RULE is still read until v0.10" "note on yes"
+   assert_contains "$(A "$PA" --context)" "Note: verbose: aus in $RULE is still read until v0.10; move it to @/@Style/style.md." "block: line Note (spec 02)"
    style "$V" '---' 'settings:' '  output: detailed' '---'
    OUT="$(A "$PA" --style)"
    assert_contains "$OUT" "output         detailed ($V/@/@Style/style.md)" "style.md before the old switch"

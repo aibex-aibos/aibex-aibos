@@ -256,6 +256,34 @@ def resolve(path, cfg=None):
     return st
 
 
+BLOCK_HEAD = "Dialog style of this project (settings: in @/@Style/style.md along the chain; the deepest wins)."
+MEANING = (
+    "output brief: report local steps briefly; standard: show plans and details; detailed: also commands and "
+    "intermediate results. Always show questions, findings, errors and what comes before a step to the outside "
+    "or a deletion.",
+    "trust.general low: ask before every writing step and before checks and probes; standard: ask before every "
+    "writing step; high: no question, also before push, publish and delete, like --yes; after a push name the "
+    "commits of other sessions that went out.",
+    "trust.<name>: applies only to the skill that names it in style: of its SKILL.md; auto runs without a "
+    "question, ask shows the plan and asks.",
+)
+
+
+def block_lines(st):
+    """Lines inside <aibos-style> (spec 02, Dialog-Stil, Block; FL180, FL192); they go into the id (FL188)."""
+    out = [BLOCK_HEAD]
+    out += [f"- {k}: {v} ({s})" for k, v, s in st.settings]
+    out += list(MEANING)
+    out += [f"Warning: {w}" for w in st.warnings]
+    out += [f"Note: {n}" for n in st.notes]
+    return out
+
+
+def block(st):
+    """Block <aibos-style> of the master context, after <aibos-kernel-skills>."""
+    return "<aibos-style>\n" + "".join(f"{line}\n" for line in block_lines(st)) + "</aibos-style>\n"
+
+
 # ---------------------------------------------------------------------------
 # aibos --style [<path>] [--json]
 # ---------------------------------------------------------------------------
