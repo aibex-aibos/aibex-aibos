@@ -96,8 +96,13 @@ This vault is an AIBOS workspace with sync: auto. After every commit, offer /aib
    echo 2 >> "$SANDBOX/src/p1/@/README.md"; git -C "$SANDBOX/src/p1" commit -qam "p1 2"; git -C "$SANDBOX/src/p1" push -q origin main
    assert_contains "$(S "$V/p1")" "AIBOS-SYNC: p1 updated from origin/main (1 commits)." "hook: fetch at startup as with auto"
    OUT="$(A "$V" --skill aibos-sync)"
-   assert_contains "$OUT" "## Im Hintergrund — \`sync: auto-push\` (ab v0.8)" "skill: the background run"
-   assert_contains "$OUT" "Jeder ausgehende Commit im Plan muss unter den übergebenen Kennungen sein" "skill: the check of the subagent"
+   assert_contains "$OUT" "## Als Batch — \`trust.sync: auto\` (ab v0.9)" "skill: the batch run (spec 03, Als Batch)"
+   assert_contains "$OUT" "Nennt der Plan \`LARGE DELETION\` oder ein Geheimnis" "skill: the batch stops only at a large deletion or a secret (FL186)"
+   assert_contains "$OUT" "meldet „sync erfolgreich“ oder einen kurzen Fehlerbericht" "skill: the report of the batch (FL185)"
+   assert_contains "$OUT" "(Commits anderer Sessions)" "skill: foreign commits are reported, not a stop (FL186)"
+   assert_not_contains "$OUT" "muss unter den übergebenen Kennungen sein" "skill: no stop at foreign commits any more"
+   assert_contains "$OUT" "schreibt \`trust.sync: auto|ask\` in \`@/@Style/style.md\` der Vault-Root" "skill: where the standing yes is written"
+   assert_not_contains "$(A "$V" --style)" "trust.sync is read by no skill" "trust.sync is read by /aibos-sync: no warning"
    assert_contains "$OUT" "aibos --workspace sync --auto-push on|off --plan" "skill: setting the standing yes"
 
 #===============================================================================

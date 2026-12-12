@@ -239,6 +239,18 @@ project without its subprojects. With `sync: auto` in the vault root, a new
 session merges its project; in cloud folders (Google Drive, iCloud, Dropbox)
 the sync is off (a Cloud-Drive; see Tutorial 04 for Lokal-, AIBOS- and Netz-Drive). Skills: `/aibos-sync`, `/aibos-restore`, `/aibos-detach`,
 `/aibos-attach`.
+
+**Dialog style** (from 0.9): `settings:` in the frontmatter of
+`@/@Style/style.md` sets how much the AI reports (`output: brief | standard |
+detailed`) and how much it asks (`trust.general: low | standard | high`,
+`trust.<name>: auto | ask` for one skill); the masterspace nearest to the
+project wins, defaults are `standard`. The master context shows the effective
+values in the block `<aibos-style>`, `aibos --style [<path>] [--json]` shows them
+with their source. `trust.sync: auto` is the standing yes of `/aibos-sync`: after
+a commit of its own the AI syncs the vault root as a batch in a subagent;
+`aibos --workspace sync --auto-push on|off` sets it. Until 0.10 the old keys
+`verbose`/`yes` (rule *Geführter Dialog — Schalter*) and `sync: auto-push` are
+still read, with a note.
 **Contributions** go back to a package as a pull request
 (`aibos --contribute <file> --to <package>`).
 
