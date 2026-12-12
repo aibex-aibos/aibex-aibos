@@ -87,7 +87,7 @@ settings:
 #===============================================================================
 
    assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>
-This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your own, start /aibos-sync for the vault root in a subagent without offering it, at most once per question package or phase; it runs as a batch and reports \"sync successful\" or a short error report that names conflict copies and commits of other sessions that went out. Name commits that are not pushed when you finish.
+This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your own, start /aibos-sync for the vault root in a subagent without offering it, even if the user did not ask for a sync, at most once per question package or phase; give the subagent the ids of the commits you made in this session (from git log). It runs as a batch and reports \"sync successful\" or a short error report that names conflict copies and commits of other sessions that went out. Name commits that are not pushed when you finish.
 </aibos-workspace>" "block with trust.sync: auto, the wording of the spec"
    mkdir -p "$V/p1/@/@Style"; printf -- '---\nsettings:\n  trust.sync: ask\n---\n' > "$V/p1/@/@Style/style.md"
    assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>

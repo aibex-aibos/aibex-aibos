@@ -229,10 +229,11 @@ def kernel_skills_block(cwd=None):
 
 WORKSPACE_TEXT = {                                  # spec 02, Regel des Workspace (V0.6, memo 174)
     "auto-trust": ("This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your "
-                   "own, start /aibos-sync for the vault root in a subagent without offering it, at most once per "
-                   "question package or phase; it runs as a batch and reports \"sync successful\" or a short error "
-                   "report that names conflict copies and commits of other sessions that went out. Name commits "
-                   "that are not pushed when you finish."),   # v0.9, FL176, FL186
+                   "own, start /aibos-sync for the vault root in a subagent without offering it, even if the user "
+                   "did not ask for a sync, at most once per question package or phase; give the subagent the ids "
+                   "of the commits you made in this session (from git log). It runs as a batch and reports \"sync "
+                   "successful\" or a short error report that names conflict copies and commits of other sessions "
+                   "that went out. Name commits that are not pushed when you finish."),   # v0.9, FL176, FL186; B82, B83
     "auto": ("This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync for the "
              "project at once so that the remote holds a backup (push only after the user's yes). Name commits that are not "
              "pushed when you finish."),
