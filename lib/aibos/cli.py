@@ -3,12 +3,12 @@
 import subprocess
 import sys
 
-from . import activate, aibosinit, assign, contribute, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, ticket, ui, worker, workspace, workspaces
+from . import activate, aibosinit, assign, contribute, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, style, ticket, ui, worker, workspace, workspaces
 
 USAGE = ("usage: aibos --prepare [--dev] | --install [v<version>] [--system] | --install distribution-<name> [<vault>] | --versions | --vaults [--prune] | --workspaces [add <path> | remove <path> | --scan | --prune] [--json] | --remove-version v<version>"
          " | --uninstall | --activate v<version> [<vault-root>] | --deactivate [<vault-root>] | --config [<path>]"
          " | --register [<path>] | --init [<path>] [--assistant <value>] [--name <name>] [--accept-name]"
-         " | --integrity [<path>] | --ticket [<package>] [--type <type>] [--paths] | --mod [install <mod> [--to <project>] | uninstall <mod>] | --assistant <name|none|inherit> [--to <project>] [--session <id>]"
+         " | --integrity [<path>] | --style [<path>] [--json] | --ticket [<package>] [--type <type>] [--paths] | --mod [install <mod> [--to <project>] | uninstall <mod>] | --assistant <name|none|inherit> [--to <project>] [--session <id>]"
          " | --gui [--session <id>] [--html] [--aibos] [--apps] [--skill <surface>]"
          " | --skill <name> [--session <id>] | --library [<word>|<package>]"
          " | --hubs [add <name> [<url>] | remove <name>] [--vault] [--json]"
@@ -109,6 +109,8 @@ def main(argv):
             return gui.command(args)
         if cmd == "--integrity" and len(args) <= 1:
             return integrity.run(*args)
+        if cmd == "--style":
+            return style.command(args)
         if cmd == "--ticket":
             return ticket.command(args)
         if cmd == "--mod":

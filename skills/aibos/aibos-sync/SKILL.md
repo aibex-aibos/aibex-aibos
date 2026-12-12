@@ -2,6 +2,7 @@
 name: aibos-sync
 description: Synchronisiert den Projektbaum eines AIbex-AIBOS-Workspace mit seinen Remotes wie ein Cloud-Laufwerk - fehlende Projekte klonen, lokale Änderungen sichern, neue Stände holen und zusammenführen (Konfliktkopien), neu Geklontes lauffähig machen, workspace.yaml nachführen, pushen (ohne Tags, Geheimnisse bleiben lokal); setzt auf Wunsch das stehende Ja (sync auto-push). Verwenden bei "/aibos-sync", "sync", "sync project", "synchronisiere das Projekt", "sync workspace", "sync vault", "synchronisiere den Workspace", "Workspace abgleichen", "sync nur die Root", "nur dieses Projekt ohne Unterprojekte", "stehendes Ja", "auto-push ein/aus", nach einem Commit bei sync auto, im Hintergrund nach einem eigenen Commit bei sync auto-push.
 allowed-tools: Bash(aibos --workspace *)
+style: [trust.sync]
 ---
 
 # Workspace synchronisieren
