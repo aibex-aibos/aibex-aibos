@@ -146,6 +146,43 @@ def skill_keys(path):
     return out
 
 
+NEW_FILE = ("---\nsettings:\n  {key}: {value}\n---\n\n"
+            "Dialog style of this vault (spec 02, Dialog-Stil). Only settings: above is read; this text explains it.\n")
+
+
+def with_setting(text, key, value):
+    """text of a style.md with key: value in settings: (line based, comments and other keys stay);
+    a missing frontmatter or settings: is added. Raises Unreadable like parse_settings."""
+    parse_settings(text)                            # unreadable: refuse before writing
+    if not text.strip():
+        return NEW_FILE.format(key=key, value=value)
+    lines = text.splitlines()
+    if lines[0].strip() != "---":
+        return f"---\nsettings:\n  {key}: {value}\n---\n\n" + text
+    end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
+    start = next((i for i in range(1, end) if re.match(r"^settings:\s*(#.*)?$", lines[i])), None)
+    if start is None:
+        lines[end:end] = ["settings:", f"  {key}: {value}"]
+        return "\n".join(lines) + "\n"
+    stop = next((i for i in range(start + 1, end) if lines[i].strip() and not lines[i][0].isspace()), end)
+    parent, child = key.split(".", 1) if "." in key else (None, key)
+    for i in range(start + 1, stop):
+        m = LINE.match(config.strip_comment(lines[i]))
+        if m and m.group(2) == key:                 # trust.sync: ask
+            lines[i] = f"{m.group(1)}{key}: {value}"
+            return "\n".join(lines) + "\n"
+        if m and parent and m.group(2) == parent and not m.group(3):   # trust: / sync: ask
+            for j in range(i + 1, stop):
+                n = LINE.match(config.strip_comment(lines[j]))
+                if n and len(n.group(1)) <= len(m.group(1)):
+                    break
+                if n and n.group(2) == child:
+                    lines[j] = f"{n.group(1)}{child}: {value}"
+                    return "\n".join(lines) + "\n"
+    lines[stop:stop] = [f"  {key}: {value}"]
+    return "\n".join(lines) + "\n"
+
+
 # ---------------------------------------------------------------------------
 # resolving
 # ---------------------------------------------------------------------------

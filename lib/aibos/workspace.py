@@ -28,7 +28,7 @@ FILE = Path(".aibos") / "workspace.yaml"
 LOCAL = Path(".aibos") / "workspace.local.yaml"
 LOCAL_HEAD = "# written by AIBOS (workspace), do not edit\n"
 PARALLEL = 4                                        # v0.8: fetch and push four repos at once (F477)
-AUTO_PUSH_REFUSED = "sync: auto-push needs an AIBOS-Drive (workspace.yaml) outside a cloud folder"
+AUTO_PUSH_REFUSED = "trust.sync: auto needs an AIBOS-Drive (workspace.yaml) outside a cloud folder"   # v0.9, FL189
 CLOUD = ("Library/CloudStorage", "Library/Mobile Documents", "Dropbox")   # spec 06, Schlüssel sync:
 USAGE = ("usage: aibos --workspace attach <repo> [<vault-folder>] | attach <path> | sync [<path>] [--group <g> | --only]"
          " [--accept-deletion <path>] | sync [<path>] --auto-push on|off | history <path> [--deleted] | restore <path> [--at <time>]"
@@ -1138,38 +1138,56 @@ def do_sync(path=None, groups=(), accept=(), only=False):
 
 
 def auto_push(path, on):
-    """aibos --workspace sync [<path>] --auto-push on|off: the standing yes (spec 06, Schlüssel
-    sync:; V0.8, memo 16: FL131). Writes sync: auto-push or auto in config.yaml of the vault root
-    and commits only this file; only at an AIBOS-Drive outside a cloud folder."""
+    """aibos --workspace sync [<path>] --auto-push on|off: the standing yes (spec 06, Stehendes Ja setzen;
+    V0.8, memo 16: FL131; v0.9: FL178, FL189). Writes trust.sync: auto or ask into @/@Style/style.md of
+    the vault root, sets a sync: auto-push in config.yaml to auto and commits only these files; only at an
+    AIBOS-Drive outside a cloud folder."""
+    from . import style
     start = Path(os.path.realpath(path or paths.cwd()))
     root = find_root(start)
     if root is None or cloud_folder(root):
         print(f"*** aibos: {AUTO_PUSH_REFUSED}", file=sys.stderr)
         return 1
     activated(root)
-    file = root / ".aibos" / "config.yaml"
-    cur = config.read(file).get("sync") if file.is_file() else None
-    want = "auto-push" if on else "auto"
-    if (on and cur == "auto-push") or (not on and cur != "auto-push"):
-        say(f"=> sync: {cur or sync_mode(root)[0]} in {root}, nothing to do")
+    want = "auto" if on else "ask"
+    sfile = root / "@" / style.STYLE_DIR / style.STYLE_FILE
+    old = sfile.read_text(encoding="utf-8") if sfile.is_file() else ""
+    try:
+        cur = style.parse_settings(old).get("trust.sync")
+        new = style.with_setting(old, "trust.sync", want)
+    except style.Unreadable as e:
+        raise Abort(f"{sfile}: frontmatter not readable ({e}); correct it first")
+    cfile = root / ".aibos" / "config.yaml"
+    legacy_push = (config.read(cfile).get("sync") if cfile.is_file() else None) == "auto-push"
+    if cur == want and not legacy_push:
+        say(f"=> trust.sync: {want} in {sfile}, nothing to do")
         return 0
-    rel = file.relative_to(root).as_posix()
-    msg = f"AIBOS: sync auf {want} gesetzt"
+    srel, crel = sfile.relative_to(root).as_posix(), cfile.relative_to(root).as_posix()
+    rels = [srel] + ([crel] if legacy_push else [])
+    msg = f"AIBOS: trust.sync auf {want} gesetzt"
 
-    def run():
-        config.set_key(file, "sync", want)
-        git(root, "add", "--", rel)
-        r = git(root, "commit", "-q", "-m", msg, "--", rel)
+    def write_style():
+        sfile.parent.mkdir(parents=True, exist_ok=True)
+        sfile.write_text(new, encoding="utf-8")
+
+    def write_config():
+        config.set_key(cfile, "sync", "auto")
+
+    def commit():
+        git(root, "add", "--", *rels)
+        r = git(root, "commit", "-q", "-m", msg, "--", *rels)
         if r.returncode:
-            raise Abort(f"commit of {rel} failed: {(r.stderr or r.stdout).strip()}")
+            raise Abort(f"commit of {', '.join(rels)} failed: {(r.stderr or r.stdout).strip()}")
     plan = Plan()
-    plan.add(f"{file}: sync: {want}" + (" (standing yes: own work is saved and pushed without a question)"
-                                         if on else ""), run)
-    plan.add(f"commit {rel} in {root}: \"{msg}\"")
+    plan.add(f"{sfile}: trust.sync: {want}" + (" (standing yes: own work is saved and pushed without a question)"
+                                                 if on else "") + ("" if sfile.is_file() else " (new file)"), write_style)
+    if legacy_push:
+        plan.add(f"{cfile}: sync: auto-push -> auto (read until v0.10, FL176)", write_config)
+    plan.add(f"commit {', '.join(rels)} in {root}: \"{msg}\"", commit)
     if ui.MODE != "yes":
         say(f"=> standing yes {'on' if on else 'off'} for the workspace {root}")
     ui.confirm(plan, "go on?", "cancelled")
-    say(f"=> sync: {want} in {root}")
+    say(f"=> trust.sync: {want} in {root}")
     return 0
 
 

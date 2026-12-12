@@ -41,7 +41,7 @@
    V="$U/§W"
    A "$U" --workspace attach "file://$RM/root" "$V" --yes >/dev/null
    [ -d "$V/p6/.git" ] && ok || fail "attach cloned the six projects"
-   REFUSED="*** aibos: sync: auto-push needs an AIBOS-Drive (workspace.yaml) outside a cloud folder"
+   REFUSED="*** aibos: trust.sync: auto needs an AIBOS-Drive (workspace.yaml) outside a cloud folder"
 
 #===============================================================================
 # --auto-push on|off: refused without workspace.yaml and in a cloud folder (FL131)
@@ -59,36 +59,40 @@
    assert_contains "$(A "$V" --workspace status --auto-push on)" "usage: aibos --workspace" "--auto-push only with sync"
 
 #===============================================================================
-# --auto-push on: plan, config.yaml of the vault root, a commit of only this file
+# --auto-push on (v0.9: FL178, FL189): plan, trust.sync: auto in @/@Style/style.md of the vault root,
+# a commit of only this file; config.yaml stays
 #===============================================================================
 
+   ST="$V/@/@Style/style.md"
    echo wip > "$V/notiz.md"
    OUT="$(A "$V/p1" --workspace sync --auto-push on --plan)"
-   assert_contains "$OUT" "$V/.aibos/config.yaml: sync: auto-push" "plan: the key in the vault root, also from a project"
-   assert_contains "$OUT" "commit .aibos/config.yaml in $V: \"AIBOS: sync auf auto-push gesetzt\"" "plan: the commit"
-   assert_eq "$(cat "$V/.aibos/config.yaml")" "aibos: $VER" "--plan writes nothing"
+   assert_contains "$OUT" "$ST: trust.sync: auto (standing yes: own work is saved and pushed without a question) (new file)" "plan: the key in style.md of the vault root, also from a project"
+   assert_contains "$OUT" "commit @/@Style/style.md in $V: \"AIBOS: trust.sync auf auto gesetzt\"" "plan: the commit"
+   [ ! -e "$ST" ] && ok || fail "--plan writes nothing"
    A "$V" --workspace sync --auto-push on --yes >/dev/null
-   assert_eq "$(cat "$V/.aibos/config.yaml")" "aibos: $VER
-sync: auto-push" "sync: auto-push written"
-   assert_eq "$(git -C "$V" log -1 --format=%s)" "AIBOS: sync auf auto-push gesetzt" "commit message of the spec"
-   assert_eq "$(git -C "$V" show --name-only --format= HEAD)" ".aibos/config.yaml" "the commit has only config.yaml"
+   assert_contains "$(cat "$ST")" "---
+settings:
+  trust.sync: auto
+---" "style.md created with settings:"
+   assert_eq "$(cat "$V/.aibos/config.yaml")" "aibos: $VER" "config.yaml unchanged"
+   assert_eq "$(git -C "$V" log -1 --format=%s)" "AIBOS: trust.sync auf auto gesetzt" "commit message of the spec"
+   assert_eq "$(git -C "$V" show --name-only --format= HEAD)" "@/@Style/style.md" "the commit has only style.md"
    assert_eq "$(git -C "$V" status --porcelain)" "?? notiz.md" "other changes stay uncommitted"
    rm "$V/notiz.md"
    assert_contains "$(A "$V" --workspace sync --auto-push on)" "nothing to do" "on twice: nothing to do"
-   assert_not_contains "$(A "$V" --config)" "is not one of" "auto-push is a valid value of sync:"
-   assert_contains "$(A "$V" --workspace status)" "sync: auto-push" "status names sync: auto-push"
+   assert_contains "$(A "$V/p1" --style)" "trust.sync     auto ($ST)" "aibos --style names the value from style.md"
 
 #===============================================================================
-# master context and hook with sync: auto-push (spec 02, Regel des Workspace; FL130)
+# master context and hook with trust.sync: auto (spec 02, Regel des Workspace; FL176)
 #===============================================================================
 
    assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>
 This vault is an AIBOS workspace with sync: auto and trust.sync: auto. After a commit of your own, start /aibos-sync for the vault root in a subagent without offering it, at most once per question package or phase; it runs as a batch and reports \"sync successful\" or a short error report that names conflict copies and commits of other sessions that went out. Name commits that are not pushed when you finish.
-</aibos-workspace>" "block with sync: auto-push read as trust.sync: auto, the wording of the spec (FL176)"
-   mkdir -p "$V/@/@Style"; printf -- '---\nsettings:\n  trust.sync: ask\n---\n' > "$V/@/@Style/style.md"
+</aibos-workspace>" "block with trust.sync: auto, the wording of the spec"
+   mkdir -p "$V/p1/@/@Style"; printf -- '---\nsettings:\n  trust.sync: ask\n---\n' > "$V/p1/@/@Style/style.md"
    assert_contains "$(A "$V/p1" --context)" "<aibos-workspace>
-This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync" "trust.sync: ask in style.md before auto-push (v0.9)"
-   rm -rf "$V/@/@Style"
+This vault is an AIBOS workspace with sync: auto. After every commit, offer /aibos-sync" "a deeper style.md overrides the vault root"
+   rm -rf "$V/p1/@/@Style"
    echo 2 >> "$SANDBOX/src/p1/@/README.md"; git -C "$SANDBOX/src/p1" commit -qam "p1 2"; git -C "$SANDBOX/src/p1" push -q origin main
    assert_contains "$(S "$V/p1")" "AIBOS-SYNC: p1 updated from origin/main (1 commits)." "hook: fetch at startup as with auto"
    OUT="$(A "$V" --skill aibos-sync)"
@@ -125,16 +129,55 @@ SHIM
    assert_contains "$OUT" "rejected by the test" "with the reason"
    assert_contains "$OUT" "p6: moved (fast-forward to main)" "the parallel fetch is merged"
    for n in p1 p2 p4 p5; do assert_eq "$(git -C "$RM/$n" log -1 --format=%s main)" "own $n" "$n pushed although p3 failed"; done
-   assert_eq "$(git -C "$RM/root" log -1 --format=%s main)" "AIBOS: sync auf auto-push gesetzt" "the commit of the standing yes is pushed"
+   assert_eq "$(git -C "$RM/root" log -1 --format=%s main)" "AIBOS: trust.sync auf auto gesetzt" "the commit of the standing yes is pushed"
    assert_eq "$(git -C "$V/p6" log -1 --format=%s)" "p6 2" "p6 has the new commit"
 
 #===============================================================================
-# --auto-push off: back to sync: auto
+# --auto-push off: trust.sync: ask
 #===============================================================================
 
    A "$V" --workspace sync --auto-push off --yes >/dev/null
-   assert_eq "$(cat "$V/.aibos/config.yaml")" "aibos: $VER
-sync: auto" "off: sync: auto"
-   assert_eq "$(git -C "$V" log -1 --format=%s)" "AIBOS: sync auf auto gesetzt" "off: commit message of the spec"
+   assert_contains "$(cat "$ST")" "  trust.sync: ask" "off: trust.sync: ask"
+   assert_eq "$(grep -c 'trust.sync' "$ST")" "1" "off: the line is replaced, not added"
+   assert_eq "$(git -C "$V" log -1 --format=%s)" "AIBOS: trust.sync auf ask gesetzt" "off: commit message of the spec"
    assert_contains "$(A "$V" --workspace sync --auto-push off)" "nothing to do" "off twice: nothing to do"
    assert_contains "$(A "$V" --context)" "with sync: auto. After every commit, offer /aibos-sync" "block with sync: auto again"
+
+#===============================================================================
+# transition until v0.10 (FL176): sync: auto-push in config.yaml is read as trust.sync: auto and is
+# set to auto by the next --auto-push
+#===============================================================================
+
+   printf 'aibos: %s\nsync: auto-push\n' "$VER" > "$V/.aibos/config.yaml"; git -C "$V" commit -qam "old auto-push"
+   assert_not_contains "$(A "$V" --config)" "is not one of" "auto-push is still a valid value of sync:"
+   assert_contains "$(A "$V" --context)" "with sync: auto. After every commit, offer /aibos-sync" "trust.sync: ask in style.md before auto-push"
+   git -C "$V" rm -q "@/@Style/style.md"; git -C "$V" commit -qm "no style"
+   assert_contains "$(A "$V" --context)" "with sync: auto and trust.sync: auto." "auto-push alone is read as trust.sync: auto"
+   assert_contains "$(A "$V" --style)" "note           sync: auto-push in $V/.aibos/config.yaml is still read until v0.10" "aibos --style: note on auto-push"
+   OUT="$(A "$V" --workspace sync --auto-push on --plan)"
+   assert_contains "$OUT" "$V/.aibos/config.yaml: sync: auto-push -> auto" "plan: auto-push in config.yaml is set to auto"
+   A "$V" --workspace sync --auto-push on --yes >/dev/null
+   assert_eq "$(cat "$V/.aibos/config.yaml")" "aibos: $VER
+sync: auto" "config.yaml: sync: auto"
+   assert_contains "$(cat "$ST")" "  trust.sync: auto" "style.md: trust.sync: auto"
+   assert_eq "$(git -C "$V" show --name-only --format= HEAD | sort | tr '\n' ' ')" ".aibos/config.yaml @/@Style/style.md " "one commit with both files"
+   assert_contains "$(A "$V" --workspace sync --auto-push on)" "nothing to do" "on again: nothing to do"
+   printf -- '---\nsettings: [\n---\n' > "$ST"
+   assert_contains "$(A "$V" --workspace sync --auto-push off --yes)" "frontmatter not readable" "unreadable style.md: refused"
+   assert_eq "$(cat "$ST")" "---
+settings: [
+---" "unreadable style.md: nothing written"
+   git -C "$V" checkout -q -- "@/@Style/style.md"
+   printf -- '---\ntitle: Stil\nsettings:\n  output: brief   # kurz\n  trust:\n    general: standard\n    sync: auto\n---\n\n# Stil\nText\n' > "$ST"; git -C "$V" commit -qam "nested"
+   A "$V" --workspace sync --auto-push off --yes >/dev/null
+   assert_eq "$(cat "$ST")" "---
+title: Stil
+settings:
+  output: brief   # kurz
+  trust:
+    general: standard
+    sync: ask
+---
+
+# Stil
+Text" "nested form: only the value changes, comments, other keys and text stay (FL195)"
