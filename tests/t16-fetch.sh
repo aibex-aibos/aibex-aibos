@@ -141,6 +141,25 @@
    assert_eq "$RC" "0" "B1: fetch works although the highest version needs 0.6"
    assert_contains "$(cat "$V4/.aibos/config.yaml")" 'test-b1: "~=0.1.0"' "B1: range from the highest fitting version"
 
+   # v0.9.1 (B90, F529, FL214, FL219): fetch without a range from the top; an unreadable manifest
+   # above the pick is skipped with a note, one below it is never read
+   R90="$SANDBOX/src-b90"; mkdir -p "$R90/knowledge/@Rule"
+   printf '# b90\n' > "$R90/knowledge/@Rule/b90.md"
+   for VV in 0.1.0 0.2.0 0.3.0; do
+      case "$VV" in
+         0.2.0) REQ='  aibos: ">=0.4,<1.0"' ;;
+         *)     REQ='  aios: ">=0.4,<1.0"' ;;
+      esac
+      printf 'name: knowledge-b90\nversion: %s\ntype: knowledge\ndescription: B90\nrequires:\n%s\ncontents:\n  knowledge: true\n' "$VV" "$REQ" > "$R90/manifest.yaml"
+      git -C "$R90" init -q 2>/dev/null; git -C "$R90" add -A; git -C "$R90" -c user.name=t -c user.email=t@t commit -qm "$VV"; git -C "$R90" tag "v$VV"
+   done
+   OUT="$(F "$V4" knowledge-b90 --from "$R90" --plan)"; RC=$?
+   assert_eq "$RC" "0" "B90: fetch without a range does not abort at an old manifest"
+   assert_contains "$OUT" "new        knowledge-b90 0.2.0" "B90: the highest fitting version"
+   assert_contains "$OUT" "note: knowledge-b90 0.3.0: " "B90: the unreadable manifest above the pick is named"
+   assert_contains "$OUT" "; skipped" "B90: note ends with skipped (FL214)"
+   assert_not_contains "$OUT" "knowledge-b90 0.1.0" "B90: the manifest below the pick is not read (FL219)"
+
    E="$SANDBOX/work/§Acht"; P="$E/P-Projekt"; mkdir -p "$E/@" "$E/.aibos" "$P/@"
    printf 'aibos: 0.6.0\n' > "$E/.aibos/config.yaml"
    git -C "$E" init -q; git -C "$E" add -A; git -C "$E" -c user.name=t -c user.email=t@t commit -qm init

@@ -131,6 +131,19 @@ def install_distribution(spec, vault=None, hub_name=None, repo=None):
         entry["only"] = old["only"]
     packages = dict(f.packages)
     packages[name] = entry if len(entry) > 1 else entry["range"]
+    skip_root = False
+    if kernel and f.cfg.aibos and str(f.cfg.aibos) != str(kernel):   # bound to another kernel
+        # v0.9.1 (B89, FL218): the package switch of the vault root goes into this plan, so the
+        # activation does not fetch the root a second time with a second backup
+        from . import migrate
+        c = migrate.Change04(root, f.source, [h.name for h in f.hubs], kernel)
+        if not c.renamed():
+            if c.conflicts:
+                raise Abort(f"the changeover to AIBOS {kernel} is not possible:\n   "
+                            + "\n   ".join(c.conflicts) + "\n   nothing is changed")
+            for old, (new, text) in c.entries.items():
+                packages[new] = c.new_entry(packages.pop(old), text)
+            skip_root = True
     stages = []
     try:
         machine = Plan()
@@ -144,7 +157,7 @@ def install_distribution(spec, vault=None, hub_name=None, repo=None):
                         f"Übersteuern)" + (f"; remove {', '.join(own)} from packages: of {root}" if own else ""))
         first = Plan()
         if kernel:
-            activate.plan_activation(f"v{kernel}", root, first, installed=False)
+            activate.plan_activation(f"v{kernel}", root, first, installed=False, skip_root=skip_root)
         was = (f.lock.get("packages") or {}).get(name, {}).get("version")
         what = (f"upgrade {name} {was} -> {version}" if was and str(was) != str(version)
                 else f"install {name} {version}")

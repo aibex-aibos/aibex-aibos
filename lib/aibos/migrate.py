@@ -249,9 +249,11 @@ class Change04:
             ui.MODE = mode
 
 
-def plan04(path, plan_, kernel):
+def plan04(path, plan_, kernel, skip=None):
     """Add the changeover from v0.4 of all projects at and below path to the plan of
-    aibos --activate v0.5.<n>; packages without a fitting version abort before anything happens."""
+    aibos --activate v0.5.<n>; packages without a fitting version abort before anything happens.
+    skip: a project whose package switch an outer plan does itself (v0.9.1, aibos --install of a
+    distribution at the vault root: B89, FL218); only without renamed packages."""
     from . import fetch
     cfg = config.load(path)
     hubs = hub.hub_list(cfg)
@@ -261,6 +263,8 @@ def plan04(path, plan_, kernel):
         if not fetch.wanted(p):
             continue
         c = Change04(p, source, [h.name for h in hubs], kernel)
+        if skip is not None and Path(p) == Path(skip) and not c.renamed():
+            continue
         conflicts += c.conflicts
         if c:
             changes.append(c)

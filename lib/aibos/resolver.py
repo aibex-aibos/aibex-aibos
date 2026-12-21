@@ -43,12 +43,13 @@ class Ambiguous(ResolveError):
 
 
 class Conflict(ResolveError):
-    def __init__(self, conflicts):
+    def __init__(self, conflicts, notes=()):
         self.conflicts = conflicts                  # list of (name, [(range, origin)], reason)
         lines = []
         for name, ranges, reason in conflicts:
             lines.append(f"- {name}: {reason}; " + "; ".join(f"{r} ({o})" for r, o in ranges))
         lines += pin_notes(conflicts)
+        lines += list(notes)                        # v0.9.1 (B90): why a version did not count
         super().__init__("no versions fulfil all ranges:\n" + "\n".join(lines))
 
 
@@ -102,6 +103,7 @@ class Resolver:
                        for n, (v, h) in (locked or {}).items()}
         self.upgrade = upgrade
         self.cache = {}
+        self.skipped = []                            # v0.9.1: notes on unreadable manifests (B90)
 
     # -- lookup --------------------------------------------------------------
 
@@ -138,6 +140,24 @@ class Resolver:
     def upgrading(self, name):
         return self.upgrade is True or name in self.upgrade
 
+    def manifest(self, name, hub, version):
+        """The manifest of a version, or None if it cannot be read; the version then counts as not
+        fitting and a note names it (v0.9.1, spec 06, Standardbereich: B90, F529, FL214)."""
+        from .package import ManifestError
+        from .ui import Abort
+        try:
+            return self.source.manifest(name, hub, str(version))
+        except (ManifestError, Abort) as e:
+            note = f"note: {name} {version}: {e}; skipped"
+            if note not in self.skipped:
+                self.skipped.append(note)
+            return None
+
+    def runs(self, name, hub, version):
+        """(fits, manifest): the manifest is readable and its requires.aibos fits the kernel."""
+        m = self.manifest(name, hub, version)
+        return (m is not None and semver.kernel_fits(m.requires, self.kernel)), m
+
     # -- choice --------------------------------------------------------------
 
     def choose(self, name, hub, ranges):
@@ -147,23 +167,21 @@ class Resolver:
         if name in self.locked and not self.upgrading(name):
             v, lhub = self.locked[name]
             if lhub == hub and v in self.versions(name, hub) and all(r.contains(v) for r in rs):
-                m = self.source.manifest(name, hub, str(v))
-                if semver.kernel_fits(m.requires, self.kernel):
+                ok, m = self.runs(name, hub, v)
+                if ok:
                     return v, m
             if lhub == hub and v in self.versions(name, hub) and all(r.contains(v, pre=True) for r in rs):
-                m = self.source.manifest(name, hub, str(v))   # v0.7.3: a locked pre-release stays (FL117)
-                if semver.kernel_fits(m.requires, self.kernel):
+                ok, m = self.runs(name, hub, v)       # v0.7.3: a locked pre-release stays (FL117)
+                if ok:
                     return v, m
         fitting = sorted((v for v in self.versions(name, hub) if all(r.contains(v) for r in rs)),
                          reverse=True)
         if not fitting:
             return None, "no version fulfils the ranges"
-        first = None
-        for v in fitting:
-            m = self.source.manifest(name, hub, str(v))
-            if semver.kernel_fits(m.requires, self.kernel):
+        for v in fitting:                           # from the top, the first that runs (v0.9.1, B90)
+            ok, m = self.runs(name, hub, v)
+            if ok:
                 return v, m
-            first = first or (v, m)
         return None, f"no fitting version runs with AIBOS {self.kernel.release()} (requires.aibos)"
 
     def resolve(self, requests):
@@ -190,7 +208,7 @@ class Resolver:
                 else:
                     new[n] = (v, m)
             if conflicts:
-                raise Conflict(conflicts)
+                raise Conflict(conflicts, self.skipped)
             if {n: v for n, (v, _) in new.items()} == {n: v for n, (v, _) in chosen.items()}:
                 return {n: Pick(n, v, hubs[n], m,
                                 str(requests[n].range) if n in requests else None,

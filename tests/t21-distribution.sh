@@ -137,6 +137,29 @@
    assert_contains "$(cat "$V3/.aibos/config.yaml")" "aibos: 0.6.0" "--from: vault changed over to 0.6.0"
 
 #===============================================================================
+# v0.9.1 (B89, F528, F530, FL213, FL218): distribution with kernel: into a vault root that is
+# bound to another kernel and has a package that does not run with the new kernel
+#===============================================================================
+
+   V5="$SANDBOX/work/§Patch"; mkdir -p "$V5/@" "$V5/.aibos"; printf 'aibos: 0.4.0\n' > "$V5/.aibos/config.yaml"
+   (cd "$V5" && "$S/bin/aibos" --fetch "knowledge-orion==0.1.0" --yes >/dev/null 2>&1)
+   assert_contains "$(cat "$V5/.aibos/lock.yaml")" "version: 0.1.0" "B89: root with knowledge-orion 0.1.0 (runs only with 0.4)"
+   cp "$V5/.aibos/config.yaml" "$SANDBOX/b89-config.keep"; cp "$V5/.aibos/lock.yaml" "$SANDBOX/b89-lock.keep"
+   chmod -R u+w "$W" 2>/dev/null; rm -rf "$W"        # machine part: one action (setup of the workhorse)
+   OUT="$(AIBOS_TEST_FAIL=3 I "$V5" 'distribution-demo==1.0.0' --yes)"; RC=$?   # 1 setup, 2 backup, 3 vault part
+   assert_eq "$RC:$(grep -c 'the plan failed (.*); the vault is restored, what is installed on the machine stays' <<< "$OUT")" "1:1" "B89: vault part fails after the machine part: message (FL213)"
+   assert_eq "$(cat "$V5/.aibos/config.yaml")" "$(cat "$SANDBOX/b89-config.keep")" "B89: failure: config.yaml as before"
+   [ ! -e "$V5/.aibos/backup" ] && ok || fail "B89: failure: no backup left"
+   OUT="$(I "$V5" 'distribution-demo==1.0.0' --plan)"
+   assert_eq "$(grep -c "back up what the plan changes -> $V5/.aibos/backup" <<< "$OUT")" "1" "B89: one backup of the vault root in the plan"
+   assert_contains "$OUT" "knowledge-orion" "B89: the plan names the package switch of the root"
+   OUT="$(I "$V5" 'distribution-demo==1.0.0' --yes)"; RC=$?
+   assert_eq "$RC" "0" "B89: install into a root bound to another kernel runs through"
+   assert_contains "$(cat "$V5/.aibos/config.yaml")" "aibos: 0.6.0" "B89: root bound to the kernel of the distribution"
+   assert_contains "$(cat "$V5/.aibos/lock.yaml")" "version: 0.1.1" "B89: knowledge-orion switched to the version for the new kernel"
+   [ ! -e "$V5/.aibos/backup" ] && ok || fail "B89: no backup left after success"
+
+#===============================================================================
 # v0.5.1 step 2 (B7): clone with a python3 without PyYAML - kernel first, then the installation
 #===============================================================================
 

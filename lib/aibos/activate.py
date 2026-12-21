@@ -27,9 +27,10 @@ def effective(p):
     return f"{p} has no binding (no effect); for ai-brain write legacy: ai-brain into its .aibos/config.yaml"
 
 
-def plan_activation(tag, p, plan, installed=True):
+def plan_activation(tag, p, plan, installed=True, skip_root=False):
     """Add binding p to tag (with the changeover from v0.3) to plan; False if nothing to do.
-    installed=False: the version is installed by an earlier step of the same plan (Distribution)."""
+    installed=False: the version is installed by an earlier step of the same plan (Distribution).
+    skip_root: the package switch of the vault root is done by the outer plan (v0.9.1, B89)."""
     m = config.VERSION.match(tag)
     root = config.vault_root(p)
     if root is None:
@@ -41,7 +42,7 @@ def plan_activation(tag, p, plan, installed=True):
     target = semver.Version.parse(m.group(1)).release()
     changes = migrate.plan(p, later, m.group(1)) if target >= semver.Version(0, 4) else []   # from v0.3
     if target >= semver.Version(0, 5):              # from v0.4 (spec 06, Umstellung von v0.4)
-        changes += migrate.plan04(p, later, m.group(1))
+        changes += migrate.plan04(p, later, m.group(1), skip=root if skip_root else None)
     steps = None
     if p != root:                                   # a binding only at the vault root (V0.6, F5)
         raise Abort(f"{p} is not a vault root; AIBOS binds only a vault root: aibos --activate {tag} {root}")

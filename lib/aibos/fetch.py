@@ -199,6 +199,10 @@ class Fetch:
         self.legacy = {n: r for n, r in migrate.legacy(self.project).items() if n not in self.packages}
         self.lock = read_lock(self.project)
         self.kernel = self.cfg.aibos
+        self.skipped = []                           # v0.9.1: notes on unreadable manifests (B90)
+
+    def skip(self, notes):
+        self.skipped += [n for n in notes if n not in self.skipped]
 
     def resolve(self, packages, upgrade=()):
         """Picks for packages: and the not yet changed over skills:/assistants: of v0.3."""
@@ -207,7 +211,9 @@ class Fetch:
             r = resolver.Resolver(self.source, [h.name for h in self.hubs], self.kernel,
                                   locked(self.lock), upgrade)
             try:
-                return r.resolve(requests)
+                picks = r.resolve(requests)
+                self.skip(r.skipped)
+                return picks
             except resolver.NotFound as e:            # an entry of v0.3 without package: pass over
                 if e.name not in self.legacy or e.name in packages:
                     raise
@@ -272,6 +278,9 @@ class Fetch:
                                 f"unchanged, what is installed stays")
                 raise
             backup.restore(self.project)
+            if built.machine:                       # v0.9.1 (F530, FL213): say what stays
+                raise Abort(f"the plan failed ({type(e).__name__}: {e}); "
+                            f"the vault is restored, what is installed on the machine stays")
             raise Abort(f"the plan failed ({type(e).__name__}: {e}); "
                         f"the state before the plan is restored")
 
@@ -354,7 +363,7 @@ class Fetch:
             machine = None                          # kernel and workhorses are on the machine
         users = Plan()                              # a missing entry in workers.yaml alone is a plan (B8)
         self.worker_users(users, picks)
-        pre = prerelease_notes(picks, packages)   # v0.7.3: F436, FL121
+        pre = prerelease_notes(picks, packages) + list(self.skipped)   # v0.7.3: F436, FL121; v0.9.1: B90
         if not plan and not machine and not users:
             return Built(None, lines + pre, None, None)
         plan.steps += [(line, None) for line in pre]
@@ -547,9 +556,13 @@ def add(spec, hub_name=None, repo=None, to=None):
             releases = sorted((v for v in r.versions(name, key) if not v.pre), reverse=True)
             if not releases:
                 raise Abort(f"{name} has no released version")
-            fitting = [v for v in releases                 # B1: the highest fitting version (V0.6, memo 42)
-                       if semver.kernel_fits(f.source.manifest(name, key, str(v)).requires, f.kernel)]
-            rng = semver.default_range(fitting[0] if fitting else releases[0])
+            first = None                                   # B1: the highest fitting version (V0.6, memo 42);
+            for v in releases:                             # v0.9.1 (B90): from the top, stop at the first
+                if r.runs(name, key, v)[0]:
+                    first = v
+                    break
+            f.skip(r.skipped)
+            rng = semver.default_range(first or releases[0])
         rng_text = str(rng)
         new = {"range": rng_text}
         if hub_name:
