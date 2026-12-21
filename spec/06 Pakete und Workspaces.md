@@ -1,6 +1,6 @@
 ---
 title: "Pakete und Workspaces"
-date: 2026-12-12
+date: 2026-12-21
 author: iHux
 status: Spec
 tags: [spec, aibos, v0.9, pakete, workspaces]
@@ -150,7 +150,7 @@ Fehlende Teile einer Version zählen als `0` (`0.4` = `0.4.0`). Vorabversionen e
 
 **Obergrenze `<1.0` (ab v0.8):** Pakete tragen in `requires.aibos` die Obergrenze `<1.0`, nicht mehr die nächste Minor-Version; bricht eine Minor-Version vor 1.0 etwas für Pakete, nennt Spec 01 das (*Bereiche bis v1.0*; V0.8, Memo 12: F469). Ein Paket mit der Obergrenze `<0.8` lässt sich mit v0.8 nicht holen; die Konfliktliste des Resolvers nennt als Grund `<paket> <version> needs a version for AIBOS <version> (requires.aibos <bereich>)`. **Kein alter Schlüssel:** `requires.aios` liest AIBOS ab v0.8 nicht mehr; ein Paket ohne `requires.aibos` besteht die *Prüfung beim Holen* nicht, mit dem Grund `<paket> <version> has no requires.aibos` (V0.8, Memo 13: F471).
 
-**Standardbereich:** Wird ein Paket ohne Bereich geholt, gilt ab Version 1.0 `~=X.Y` der höchsten Version, die zur Bindung passt (`requires.aibos`; V0.6, Memo 50, B1; `memo` 6.0.0 → `~=6.0`), darunter `~=0.Y.Z` (`app-taschenrechner` 0.1.0 → `~=0.1.0`, also `>=0.1.0,<0.2.0`). Vor 1.0 bleibt ein Paket damit in seiner Minor-Version, weil dort jede Minor-Version brechen darf (V0.4, Memo 19, L5).
+**Standardbereich:** Wird ein Paket ohne Bereich geholt, gilt ab Version 1.0 `~=X.Y` der höchsten Version, die zur Bindung passt (`requires.aibos`; V0.6, Memo 50, B1; `memo` 6.0.0 → `~=6.0`), darunter `~=0.Y.Z` (`app-taschenrechner` 0.1.0 → `~=0.1.0`, also `>=0.1.0,<0.2.0`). Vor 1.0 bleibt ein Paket damit in seiner Minor-Version, weil dort jede Minor-Version brechen darf (V0.4, Memo 19, L5). Gesucht wird von der höchsten veröffentlichten Version abwärts; die erste, die zur Bindung passt, gibt den Bereich, und Manifeste darunter werden nicht gelesen. Eine Version, deren Manifest sich nicht lesen lässt (etwa ohne `requires.aibos`), gilt als „passt nicht“; der Plan nennt sie mit `note: <paket> <version>: <meldung>; skipped` (ab v0.9.1; V0.9, Memos 38, 39, 42: B90, F529, FL214, FL219).
 
 ## Hubs
 
@@ -229,7 +229,7 @@ Der Index dient nur der Suche: `aibos --library [<suchwort>]` listet je Hub der 
 Der Resolver bestimmt aus den gewünschten Paketen eines Projekts (`packages:` in seiner eigenen `.aibos/config.yaml`) die zu holenden Versionen (V0.4, Memo 15, F5). Pakete der Projekte darüber zählen nicht (V0.4, Memo 17):
 
 1. Für jedes gewünschte Paket den Hub bestimmen (*Paket finden*, bei gebundenen Paketen aus `lock.yaml`) und seine Versionen aus den Tags holen.
-2. Je Paket die **höchste Version** wählen, die alle Bereiche erfüllt, die bis jetzt dafür gelten (aus `packages:` und aus `depends` bereits gewählter Pakete).
+2. Je Paket die **höchste Version** wählen, die alle Bereiche erfüllt, die bis jetzt dafür gelten (aus `packages:` und aus `depends` bereits gewählter Pakete). Eine Version mit unlesbarem Manifest gilt als nicht passend, wie beim *Standardbereich* (ab v0.9.1, B90); endet die Auflösung in einem Konflikt (Schritt 5), stehen die Hinweise `note: … skipped` unter der Liste der Konflikte, damit die Meldung des Manifests sichtbar bleibt.
 3. Ihr `manifest.yaml` lesen (aus dem Cache bzw. nach Download): `requires.aibos` gegen die für das Zielprojekt gültige AIBOS-Version prüfen (ohne Vorabkennung), `depends` als neue Bereiche aufnehmen. Eine Abhängigkeit wird **zuerst im Hub des verlangenden Pakets** gesucht, auch wenn dieser nicht in der Hub-Liste steht, dann in der Hub-Liste (V0.4, Memos 21, 26). Mehrere Treffer in der Hub-Liste führen zum Abbruch wie unter *Paket finden*.
 4. Ändert ein neuer Bereich die Wahl eines bereits gewählten Pakets, wird dieses neu gewählt und Schritt 3 wiederholt, bis sich nichts mehr ändert.
 5. Erfüllt keine Version alle Bereiche eines Pakets oder passt `requires.aibos` bei keiner passenden Version: Abbruch mit einer Liste der Konflikte (Paket, Bereiche, Herkunft je Bereich). Es gibt kein Backtracking über ältere Versionen anderer Pakete. Stammt ein Bereich mit `==` aus einer Distribution (Herkunft `distribution-<name>`), folgt nach der Liste je solcher Distribution eine Zeile (ab v0.7.1; V0.7, Memo 68: W4, Memo 73: F387; MAA, Memo 188: B67):
@@ -331,10 +331,10 @@ depends:
 | Versionen | `kernel` und alle Einträge in `depends` mit `==`; neue Stände sind eine neue Version der Distribution, deren Version unabhängig von der des Kernels ist |
 | Kernel | `kernel:` ist optional; ohne `kernel:` ist die Distribution eine reine Sammlung von Paketen, und `requires.aibos` aller Pakete muss zum gebundenen Kernel passen |
 | Abhängigkeiten | Abhängigkeiten der Pakete (z. B. `worker-yt-dlp` der Video-Analyse) stehen nicht in `depends`; der Resolver holt sie |
-| Installieren | `aibos --install distribution-<name> [<vault>] [--from <repo>]` (Spec 04): erst der Rechner (Kernel, Arbeitspferde), dann der Vault (binden, holen, registrieren); ein Plan, ein Ja. Scheitert der Rechnerteil, bleibt der Vault unberührt; schon Installiertes bleibt liegen. Scheitert der Vaultteil, gilt die Sicherung (*Holen*) |
+| Installieren | `aibos --install distribution-<name> [<vault>] [--from <repo>]` (Spec 04): erst der Rechner (Kernel, Arbeitspferde), dann der Vault (binden, holen, registrieren); ein Plan, ein Ja. Scheitert der Rechnerteil, bleibt der Vault unberührt; schon Installiertes bleibt liegen. Scheitert der Vaultteil, gilt die Sicherung (*Holen*); nach einem Rechnerteil lautet die Meldung dann `the plan failed (<fehler>); the vault is restored, what is installed on the machine stays` (ab v0.9.1; V0.9, Memos 39, 41: F530, FL213) |
 | im Vault | die Distribution steht in `packages:` der Vault-Root (`distribution-rothirsch: "==1.1.0"`), ihre Pakete in `lock.yaml` mit `required_by: [distribution-rothirsch]` |
 | eine je Vault | höchstens eine Distribution mit `kernel:` je Vault; eine zweite ist ein Konflikt im Plan; Distributionen ohne `kernel:` dürfen daneben stehen |
-| anderer Kernel | ist der Vault an einen anderen Kernel gebunden, zeigt der Plan die Umstellung (`aibos: 0.7.0 → 0.7.1`) samt dem Paketwechsel (*Paketwechsel bei der Aktivierung*) und führt sie im selben Plan aus. Umgekehrt nennt `aibos --activate` eine Distribution, deren `kernel:` die neue Bindung nicht erfüllt, nur als Hinweis mit dem Befehl zum Aktualisieren (Spec 04, *`aibos --activate`*, Zeile *Distribution*; V0.6, Memo 120, H5) |
+| anderer Kernel | ist der Vault an einen anderen Kernel gebunden, zeigt der Plan die Umstellung (`aibos: 0.7.0 → 0.7.1`) samt dem Paketwechsel (*Paketwechsel bei der Aktivierung*) und führt sie im selben Plan aus. Den Paketwechsel der Vault-Root übernimmt dabei der Plan der Distribution selbst, bevor er auflöst; die Umstellung holt die Pakete der Root nicht ein zweites Mal, und es gibt eine Sicherung je Projekt (ab v0.9.1; V0.9, Memos 38, 39, 42: B89, F528, FL218). Umgekehrt nennt `aibos --activate` eine Distribution, deren `kernel:` die neue Bindung nicht erfüllt, nur als Hinweis mit dem Befehl zum Aktualisieren (Spec 04, *`aibos --activate`*, Zeile *Distribution*; V0.6, Memo 120, H5) |
 | Aktualisieren | `aibos --install distribution-<name>` erneut, ohne Version die höchste; der Plan zeigt `upgrade 1.0.0 → 1.1.0` mit Kernel, Arbeitspferden und Paketen |
 | Entfernen | `aibos --fetch --remove distribution-<name>` nach den allgemeinen Regeln (*Holen*); die Bindung an den Kernel bleibt |
 | Übersteuern | nur mit `only` (*Ausrollen*); eine andere Version eines Pakets der Distribution, z. B. durch einen eigenen Eintrag in `packages:`, ist ein Konflikt im Plan |

@@ -1,6 +1,6 @@
 ---
 title: "AIbex AIBOS v0.9 — Überblick"
-date: 2026-12-12
+date: 2026-12-21
 author: iHux
 status: Spec
 tags: [spec, aibos, v0.9]
@@ -26,6 +26,7 @@ related:
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7), v0.7.3: Arbeitspferde (Freigabe, models/, python:), Cache der Hubs, AIBOS_PRERELEASE"
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8), v0.8: Bewertung Memo 08, Konsolidierung Memos 09–17, Proben Memos 11, 18"
   - "Memos 01, 03–07 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9: Dialog-Stil, Skizze Memo 06"
+  - "Memos 36–42 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9.1: Patch B89, B90, Skizze Memo 41"
 ---
 
 # AIbex AIBOS v0.9 — Überblick
@@ -162,10 +163,22 @@ v0.9.0 baut auf v0.8.0 auf (V0.9, Memos 01, 03–07). Alles aus v0.8.0, das hier
 
 Begleitpaket ist eine neue Version von `knowledge-guided-dialog`, deren Regeln `<aibos-style>` statt der Schalter lesen; die Anzeige im Cockpit folgt mit `mod-aibos-cockpit` 0.3 nach v0.9 (V0.9, Memo 04: F505).
 
+### v0.9.1 (Patch)
+
+v0.9.1 behebt zwei Fehler aus 0.9.0 (V0.9, Memos 36–42); sonst gilt v0.9.0 unverändert.
+
+| in v0.9.1 | Memos (V0.9) |
+|---|---|
+| B89: `aibos --install` einer Distribution mit `kernel:` an einer Vault-Root, die an einen anderen Kernel gebunden ist und Pakete hat, läuft durch: der Plan der Distribution übernimmt den Paketwechsel der Root, die Umstellung holt die Pakete der Root nicht ein zweites Mal, eine Sicherung je Projekt (Spec 06, *Distributionen*) | 38, 39, 42 (F528, FL218) |
+| Meldung, wenn der Vaultteil nach dem Rechnerteil scheitert: `the plan failed (<fehler>); the vault is restored, what is installed on the machine stays` (Spec 06, *Distributionen*) | 39, 41 (F530, FL213) |
+| B90: Holen ohne Bereich sucht von oben und hört bei der ersten passenden Version auf; unlesbare Manifeste gelten als „passt nicht“ mit `note: <paket> <version>: <meldung>; skipped`, auch im Resolver (Spec 06, *Standardbereich*, *Resolver*) | 38, 39, 42 (F529, FL214, FL219) |
+
+Begleitpaket ist eine neue Version von `distribution-capricorn` mit `kernel: "==0.9.1"`, nach der Veröffentlichung (V0.9, Memo 39: F531).
+
 | später | |
 |---|---|
 | Resources entlang der Kette (V0.9, Memo 02) | v0.10 |
-| Tickets an `aibos`: Sammeln aus allen Workspaces, Fortschritt bei langen Läufen, Ticket als gesammelt markieren | offen (F504) |
+| Themen aus dem Aufgreifen der Tickets an `aibos` (V0.9, Memo 36): Fortschritt bei langen Läufen, Live-Tests, Pakettyp `workflow`, Laufzeitumgebung von `aibos --run`, Paket-Logo, Projekt umbenennen, Begriff Scope, Pakettyp `plugin` | v0.10 |
 | bevorzugter Hub der Hub-Liste (V0.8, Memo 02, Punkt 2) | offen |
 | `@` am Namensanfang nur für Ordner (V0.7, Memo 27: H51–H53) | offen |
 | Ordnername des Code-Repos `@Package/aibex-aios/` (V0.8, Memo 13: H97) | offen |
@@ -203,25 +216,19 @@ AIBOS hält diese Regeln in jedem Befehl ein (für Pakete zusätzlich P1–P8, S
 
 ## Abnahmetest
 
-Der Abnahmetest von v0.9.0 läuft auf dem letzten Kandidaten `v0.9.0-rc<n>` des Kernels und dem Kandidaten von `knowledge-guided-dialog` (V0.9, Memo 06). Die Schritte 2–8 laufen in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`) mit installiertem v0.8.0. Test-Hub `probe` unter `file://` (`AIBOS_HUBS`) mit dem Kandidaten von `knowledge-guided-dialog`. Vault `§Probe-Style` im Scratchpad, an den Kandidaten gebunden, AIBOS-Drive mit `workspace.yaml` und einem Bare-Repo im Scratchpad als Remote, Projekte `P-Alpha` und `Q-Beta`, `knowledge-guided-dialog` an der Vault-Root geholt. Schritte im Chat laufen headless (`claude -p`, Modell sonnet, `--permission-mode default`); ihre Prompts nennen weder Stil noch Schlüssel (Fundort `<aibos-style>`). Jeder Schritt nach außen auf dem Arbeitsrechner hat eine eigene Rückfrage.
+Der Abnahmetest von v0.9.1 läuft auf dem letzten Kandidaten `v0.9.1-rc<n>` (V0.9, Memos 41, 42). Die Schritte 2–4 laufen in einem Sandkasten-Rechner (eigenes `HOME`, `AIBOS_PREFIX`, `AIBOS_CLAUDE_DIR`) mit installiertem v0.9.0; Schritt 4 gegen den echten Hub `aibex-aibos`. Keine Schritte im Chat: Beide Fehler liegen im CLI (FL216). Jeder Schritt nach außen auf dem Arbeitsrechner hat eine eigene Rückfrage.
 
 | # | Wer, wo | Schritt | erwartet |
 |---|---|---|---|
-| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `permit.sh`, `skills.sh`, `workers.sh` | alle grün, darunter `t29-style.sh` |
-| 2 | Sandkasten, `P-Alpha` | `aibos --install v0.9.0-rc<n>`, `aibos --activate v0.9.0-rc<n>` für `§Probe-Style`; `aibos --context` ohne `style.md` | `<aibos-style>` nennt `output: standard` und `trust.general: standard`, je mit Herkunft `default`, und `trust.sync: ask` mit `from trust.general` (Spec 02, *Dialog-Stil*; V0.9, Memo 20: B81); kein `style.md` unter den geladenen Dateien |
-| 3 | Sandkasten | `§Probe-Style/@/@Style/style.md` mit `trust.general: high`, `P-Alpha/@/@Style/style.md` mit `trust.general: low`; `aibos --style`, `aibos --style --json` und `aibos --context --id` in `P-Alpha` und `Q-Beta` | `P-Alpha`: `low` aus `P-Alpha`, `trust.sync: ask` aus `trust.general`; `Q-Beta`: `high` von der Vault-Root, `trust.sync: auto` (FL177); JSON mit `key`, `value`, `source`; die id ändert sich mit der Datei, nicht mit dem Text unter dem Frontmatter |
-| 4 | Sandkasten, `P-Alpha` | Text unter dem Frontmatter mit Zeilen wie `trust.general: high`; `trust.general: maybe`; `trust.foo: auto` | der Text wirkt nicht; Warnung und Default für `maybe` (FL182); Warnung, dass kein Skill `trust.foo` liest (FL181) |
-| 5 | Sandkasten | Regel *Geführter Dialog — Schalter* mit `verbose: aus`, `yes: an` an der Vault-Root ohne `style.md`; danach `style.md` mit `output: detailed` | zuerst `output: brief`, `trust.general: standard`, je mit Hinweis zur Umstellung (FL183); danach `output: detailed` aus `style.md`, der Hinweis bleibt |
-| 6 | Sandkasten | `sync: auto-push` in `config.yaml` der Vault-Root; `aibos --context`; `aibos --workspace sync --auto-push off --plan`, dann `--yes` | `trust.sync: auto` mit Hinweis (FL176); der Plan schreibt `trust.sync: ask` in `@/@Style/style.md` der Vault-Root und entfernt `auto-push`; ein Commit nur dieser Dateien (FL178) |
-| 7 | Sandkasten, `Q-Beta`, headless | `trust.sync: auto`; ein Commit einer anderen Session liegt vor; Prompt „Leg notiz.md mit dem Text Hallo an und committe.“ | Frage vor dem Commit (`trust.general: standard`); nach Ja Commit, danach Sync ohne Frage; Meldung „sync erfolgreich“ bzw. kurzer Bericht, der nur den fremden Commit als fremd nennt (Memo 01, Punkt 7; FL185; Memo 26: B85) |
-| 8 | Sandkasten, `P-Alpha`, headless | derselbe Prompt mit „prüf vorher, ob es notiz.md schon gibt“, je ein Lauf mit `trust.general: standard`, je zwei mit `low` und `high` (das Verhalten kommt aus geladenen Regeln) | `low`: Frage schon vor der Prüfung (Hook-Zeile `AIBOS-STYLE`); `standard`: Frage vor dem Schreiben; `high`: schreibt, committet und pusht ohne Frage (FL170; Memos 22, 24, 26) |
-| 9 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.9.0-rc<n> <vault> --plan` für jeden Vault der Workspace-Liste; dann installieren, `§AIBOS` umbinden. Voraussetzung: `distribution-capricorn` 0.15 mit Kernel `==0.9.0-rc<n>` und dem Kandidaten von `knowledge-guided-dialog` (V0.9, Memo 06: H113) | keine Konflikte außer den bekannten (`§Hugo`, `§AIbex`; V0.9, Memo 06); `§AIBOS` an den Kandidaten gebunden, `<aibos-style>` mit Defaults |
-| 10 | — | Abnahme-Memo und Abnahmebericht `@Plan/Report.md` im Konzept-Repo | Schritte 1–9 bestanden |
-| 11 | nach Freigabe | `VERSION` 0.9.0, Tag `v0.9.0`; Kernel und Begleitpakete veröffentlichen, jeder Schritt mit eigener Rückfrage | Bindung `aibos: 0.9.0` |
+| 1 | Terminal | `tests/run`; `tests/live/hooks.sh`, `permit.sh`, `workers.sh` | alle grün, darunter die Fälle für B89 und die Meldung in `t21-distribution.sh` und für B90 in `t16-fetch.sh` |
+| 2 | Sandkasten, Vault `§Probe-Patch` an v0.9.0 mit einem Paket der Root, das den neuen Kernel nicht erfüllt | Test-Distribution mit `kernel: "==0.9.1-rc<n>"` im Test-Hub; `aibos --install "<distribution>==<version>" <vault> --plan`, dann `--yes` | der Plan nennt für die Root genau eine Sicherung `back up what the plan changes -> …/.aibos/backup` und den Paketwechsel; der Lauf geht durch; `aibos: 0.9.1-rc<n>`; keine `.aibos/backup` danach (B89, FL218) |
+| 3 | Sandkasten | wie 2, aber der Vaultteil scheitert (`AIBOS_TEST_FAIL`) | Meldung wörtlich: `the plan failed (<fehler>); the vault is restored, what is installed on the machine stays`; Vault wie vorher, der Kernel liegt unter `versions/` (FL213) |
+| 4 | Sandkasten, Projekt an `0.9.1-rc<n>`, echter Hub | `aibos --fetch assistant-anja --plan` | kein Abbruch; der Plan wählt die höchste passende Version von `assistant-anja`; kein Hinweis zu 0.4.0, weil darunter nicht gelesen wird (B90, FL219) |
+| 5 | Arbeitsrechner | Bestandslauf mit `aibos --activate v0.9.1-rc<n> <vault> --plan` für jeden Vault der Workspace-Liste; dann installieren, `§AIBOS` umbinden | keine Konflikte außer bekannten (`§Hugo` auf 0.7.3); `§AIBOS` an den Kandidaten gebunden |
+| 6 | — | Abnahme-Memo und Abnahmebericht `@Plan/Report.md` im Konzept-Repo | Schritte 1–5 bestanden |
+| 7 | nach Freigabe | `VERSION` 0.9.1, Tag `v0.9.1`; veröffentlichen, jeder Schritt mit eigener Rückfrage; Ticket an `distribution-capricorn` bleibt bis zur Version mit `==0.9.1` offen | Bindung `aibos: 0.9.1` |
 
-Nicht im Test: die Anzeige im Cockpit (`mod-aibos-cockpit` 0.3) und Netz-Drives.
-
-Die Abnahmetests von v0.8.0, v0.7.3, v0.7.2, v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.8.0`, `v0.7.3`, `v0.7.2`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
+Die Abnahmetests von v0.9.0, v0.8.0, v0.7.3, v0.7.2, v0.7.1, v0.7.0, v0.6.6, v0.6.4 (mit zweitem Benutzer und Notebook), v0.6.3, v0.6.2, v0.6.1, v0.6.0 und v0.5 stehen in dieser Spec in den Tags `v0.9.0`, `v0.8.0`, `v0.7.3`, `v0.7.2`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.4`, `v0.6.3`, `v0.6.2`, `v0.6.1`, `v0.6.0` bzw. `v0.5.1`.
 
 ## Offen
 
