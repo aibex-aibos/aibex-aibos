@@ -16,7 +16,8 @@ from . import legacy
 from .install import frontmatter
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
-TYPES = ("kernel", "app", "assistant", "skill", "knowledge", "tutorial", "distribution", "worker", "mod")
+TYPES = ("kernel", "app", "assistant", "skill", "knowledge", "tutorial", "distribution", "worker", "mod",
+         "plugin")                                  # plugin: v0.10 (spec 06, Plugins; knowledge-plugins)
 MODULE_TYPES = ("kernel", "app", "assistant", "skill", "worker", "mod")      # mod: v0.7.1 (spec 06, Mods)
 RESERVED = ("aibos", "gui", "none", "inherit")      # besides the prefix aibos-
 CONTENT_LISTS = ("skills", "assistants", "commands", "hooks")
@@ -58,6 +59,8 @@ class Manifest:
         a worker has no elements (spec 06, L8); a mod has the one element mod (v0.7.1, F403)."""
         if self.type == "mod":
             return ["mod"]
+        if self.type == "plugin":                   # v0.10: fetched, not deployed (spec 06, Plugins)
+            return []
         names = []
         for kind in ("skills", "assistants", "commands"):
             names += list(self.contents.get(kind) or [])
@@ -223,6 +226,8 @@ def parse(data, where="manifest.yaml", kernel=False):
         raise ManifestError(f"{where}: worker: is only allowed for type: worker")
     if kind == "mod" and (names or contents.get("knowledge") or contents.get("gui") or contents["hooks"]):
         raise ManifestError(f"{where}: a mod has no contents; its files lie in mod/ (spec 06, Mods)")
+    if kind == "plugin" and (names or contents.get("knowledge") or contents.get("gui") or contents["hooks"]):
+        raise ManifestError(f"{where}: a plugin has no contents; its files lie in plugin/ (spec 06, Plugins)")
     return Manifest(name, version, kind, str(data["description"]), req, depends, contents, worker,
                     kernel_range, str(data.get("license") or ""), data.get("userdata"), warnings,
                     requires_key=req_key)
@@ -273,7 +278,30 @@ def check_tree(folder, m):
                              for x in requirements_problems(f.read_text(encoding="utf-8"))]
     if m.type == "mod":
         problems += mod_problems(folder, m.name)
+    if m.type == "plugin":
+        problems += plugin_problems(folder, m.name)
     return problems
+
+
+def plugin_problems(folder, package):
+    """Problems of the folder plugin/ of a package of type plugin (v0.10, spec 06, Plugins): the
+    package is called plugin-<name>, plugin/plugin.json is readable and its id is <name>. The rule
+    for everything else in plugin.json is the package knowledge-plugins (plugin-check)."""
+    import json
+    if not package.startswith("plugin-"):
+        return [f"plugin: the package {package} must be called plugin-<name>"]
+    want = package[len("plugin-"):]
+    f = Path(folder) / "plugin" / "plugin.json"
+    try:
+        data = json.loads(f.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return ["plugin: plugin/plugin.json is missing"]
+    except (OSError, UnicodeDecodeError, ValueError) as e:
+        return [f"plugin: plugin/plugin.json is not readable: {e}"]
+    pid = str(data.get("id") or "") if isinstance(data, dict) else ""
+    if pid != want:
+        return [f"plugin: plugin.json names id {pid or '(none)'}, the package {package} needs {want}"]
+    return []
 
 
 def mod_identity(folder):

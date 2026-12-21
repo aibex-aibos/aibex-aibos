@@ -85,7 +85,7 @@ license: MIT
 |---|---|---|
 | `name` | ja | Kleinbuchstaben, Ziffern, Bindestriche, höchstens 64 Zeichen; gleich dem Namen des Repos in seinem Hub; nicht `aibos` (Kernel), `aibos-…`, `gui`, `none`, `inherit` |
 | `version` | ja | SemVer `MAJOR.MINOR.PATCH`, optional mit Vorabkennung (`0.4.0-rc1`) |
-| `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
+| `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`, ab v0.10 `plugin`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
 | `description` | ja | ein Satz |
 | `requires` | ja | `aibos: "<bereich>"`, Bereich der AIBOS-Version, in der das Paket läuft; ab v0.8 mit der Obergrenze `<1.0` (*Versionen und Bereiche*) |
 | `depends` | nein | Name → Bereich anderer Pakete; `aibos` ist hier nicht erlaubt, dafür gibt es `requires` |
@@ -95,11 +95,11 @@ license: MIT
 | `license` | nein | SPDX-Kennung oder Freitext |
 | `userdata` | nein | beliebige Daten; AIBOS wertet sie nicht aus |
 
-`manifest.yaml` wird mit PyYAML gelesen. Ein Paket ist ein **Modul**, wenn `type` `kernel`, `app`, `assistant`, `skill`, `worker` oder `mod` ist oder `contents` mindestens einen Skill, Assistenten, Befehl oder Hook nennt. Pakete vom Typ `knowledge`, `tutorial` und `distribution` ohne solche Inhalte sind keine Module (V0.4, Memo 04). Ein `worker` ist ein Modul ohne Elemente: Ausrollen, `only` und Registrieren wirken nicht (V0.5, Memo 30).
+`manifest.yaml` wird mit PyYAML gelesen. Ein Paket ist ein **Modul**, wenn `type` `kernel`, `app`, `assistant`, `skill`, `worker` oder `mod` ist oder `contents` mindestens einen Skill, Assistenten, Befehl oder Hook nennt. Pakete vom Typ `knowledge`, `tutorial` und `distribution` ohne solche Inhalte sind keine Module (V0.4, Memo 04), ebenso ein `plugin`, das eine native App erweitert, nicht AIBOS (*Plugins*). Ein `worker` ist ein Modul ohne Elemente: Ausrollen, `only` und Registrieren wirken nicht (V0.5, Memo 30).
 
 **Elemente** eines Pakets und ihre Namen beim Ausrollen: jeder Skill und jeder Assistent unter seinem Namen, jeder Befehl unter seinem Namen und das Wissen als `knowledge`. Die Namen sind innerhalb eines Pakets eindeutig.
 
-**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
+**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`, bei `type: plugin` die Regeln unter *Plugins*. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
 
 **Hooks** (`contents.hooks`) sind im Format vorgesehen, in v0.7 aber ohne Wirkung: `aibos --fetch` meldet sie und holt das Paket ohne sie. Hooks einer Mod liegen in ihrem Ordner `mod/` und gehören nicht zu `contents.hooks` (*Mods*).
 
@@ -127,6 +127,18 @@ claude plugin install <name>@<marketplace> --scope user
 **`aibos --mod uninstall <mod> [--plan|--yes]`** meldet sie wieder ab: `claude plugin uninstall <name>@<marketplace> --scope user`, dann `claude plugin marketplace remove <marketplace>`. Das Paket bleibt geholt; entfernen bleibt `aibos --fetch --remove`. **`aibos --mod`** ohne weitere Argumente listet die geholten Mods des Projekts mit dem Zustand `installed` (von diesem Ordner aus angemeldet), `installed elsewhere` (unter gleichem Namen aus einem anderen Ordner) oder `not installed`, nach `claude plugin list --json`.
 
 Beide schreibenden Formen zeigen den Plan mit den `claude`-Befehlen und fragen (I7); der Skill `/aibos-package` versteht „installiere den Mod …“ und „deinstalliere den Mod …“ (Spec 03). Fehlt `claude` im `PATH`, bricht der Befehl mit `*** aibos --mod: claude not found` ab. Neue Versionen der Mod, die `aibos --fetch --upgrade` in denselben Ordner holt, wirken nach `/reload-plugins` ohne neue Anmeldung. Entfernt `aibos --fetch --remove` ein Paket, dessen Mod von seinem Ordner aus angemeldet ist, bricht `--remove` ab mit `*** aibos --fetch: mod-<name> is installed in Claude Code from this folder; run aibos --mod uninstall mod-<name> first` und ändert nichts. Dasselbe gilt für ein Paket, das ein Upgrade aus `lock.yaml` entfernen würde.
+
+### Plugins
+
+Ein **Plugin** erweitert eine native AIBOS-App, den Host (etwa AIBOS Studio), um Ansichten und Befehle; verpackt ist es als AIBOS-Paket `type: plugin`, Name `plugin-<name>` (ab v0.10; Konzept-Repo V0.9, Memo 36, Nr. 19; Ticket `2026-12-20-1300`). Es ist kein Modul: AIBOS selbst kann danach nichts Neues.
+
+**Quelle der Regel:** Was ein Plugin ist, wie `plugin.json` aussieht, was ein Host bieten muss und welche Rechte gelten, legt **nicht diese Spec** fest, sondern das Wissenspaket **`knowledge-plugins`** (Plugin-Interface `api: 1`, Konzeptprojekt `A-AIBOS/AP-Plugin-Rule`) mit seiner Regel *Plugin-Interface* und dem Befehl `plugin-check`. Diese Spec regelt nur, wie AIBOS ein Plugin-Paket holt.
+
+| Punkt | Regel |
+|---|---|
+| Aufbau | Ordner `plugin/` mit `plugin/plugin.json` und den Dateien des Plugins; `manifest.yaml` ohne `contents` |
+| Prüfung beim Holen | der Name beginnt mit `plugin-`; `plugin/plugin.json` ist vorhanden und lesbares JSON; sein `id` ist gleich dem Paketnamen ohne `plugin-`. Sonst wird das Paket nicht geholt, mit `plugin: the package <paket> must be called plugin-<name>`, `plugin: plugin/plugin.json is missing` bzw. `plugin: plugin.json names id <id>, the package <paket> needs <name>`. Die übrigen Felder prüft `plugin-check` aus `knowledge-plugins`, nicht der Kernel |
+| Holen | wie jedes Paket nach `@/@!Package/plugin-<name>/`; es gibt keine Elemente, also kein Ausrollen und keine Registrierung. Den Ordner findet ein Host dort selbst (Fundorte nach `knowledge-plugins`) |
 
 ## Versionen und Bereiche
 
