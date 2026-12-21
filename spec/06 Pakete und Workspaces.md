@@ -21,6 +21,7 @@ related:
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Cache der Hubs, AIBOS_PRERELEASE, python:"
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge, sync: auto-push"
   - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, trust.sync statt sync: auto-push"
+  - "Memo 01 (AA-AIbex-AIBOS, @Memo/V0.11): v0.11, Typ workflow, Logo, Laufzeit von aibos --run, rename"
 ---
 
 # Pakete und Workspaces
@@ -33,7 +34,7 @@ Ein **Paket** ist eine versionierte Einheit aus einem oder mehreren Elementen, d
 
 Jedes Paket liegt in einem eigenen Git-Repo in einem Hub. Eine Version ist ein Tag `v<version>` in diesem Repo, und `version` in `manifest.yaml` des getaggten Stands muss übereinstimmen. Der Kernel von AIBOS ist ebenfalls ein Paket (`type: kernel`, Name `aibos`, Repo `aibex-aibos/aibex-aibos`), wird aber mit `aibos --install` installiert, nicht geholt (Spec 04).
 
-**Paketnamen:** `<typ>-<name>`, die Art gleich dem Typ: `app-`, `assistant-`, `skill-`, `knowledge-`, `tutorial-`, `distribution-`, `worker-`, ab v0.7.1 `mod-`; der Kernel heißt `aibos` (V0.5, Memos 05, 15). AIBOS wertet nur `type` aus; das Schema ist eine Konvention, die die Pakete von AIbex einhalten.
+**Paketnamen:** `<typ>-<name>`, die Art gleich dem Typ: `app-`, `assistant-`, `skill-`, `knowledge-`, `tutorial-`, `distribution-`, `worker-`, ab v0.7.1 `mod-`, ab v0.10 `plugin-`, ab v0.11 `workflow-`; der Kernel heißt `aibos` (V0.5, Memos 05, 15). AIBOS wertet nur `type` aus; das Schema ist eine Konvention, die die Pakete von AIbex einhalten.
 
 Für Pakete gelten drei Verben (V0.4, Memos 23, 24):
 
@@ -56,12 +57,16 @@ Für Pakete gelten drei Verben (V0.4, Memos 23, 24):
 ├── commands/<name>                 Befehle (ausführbar)
 ├── worker/                         Datei mit Hashes bzw. Skripte eines Arbeitspferds (nur type: worker, Spec 07)
 ├── mod/                            Mod von Claude Code mit .claude-plugin/ (nur type: mod, *Mods*)
+├── plugin/                         Plugin mit plugin.json (nur type: plugin, *Plugins*)
+├── logo/logo.png                   optional, ab v0.11: Logo des Pakets (*Logo*)
 ├── contrib/<user>/…                Rückflüsse (aibos --contribute)
 ├── STATUS.md                       optional: Schritte des Implementierungsplans mit ☐/☑
 └── README.md                       optional
 ```
 
 Nur `manifest.yaml` ist Pflicht. Welche Ordner ein Paket hat, nennt `contents`. `STATUS.md` hält bei einem Paket mit Implementierungsplan dessen Schritte fest; jeder Schritt wird im Commit abgehakt, der ihn umsetzt. Es wird wie `README.md` beim Holen mitgespiegelt (V0.6, Memo 123).
+
+**Logo** (ab v0.11; V0.11, Memo 01: FL227): Ein Paket kann ein Logo mitbringen, als einzige Datei `logo/logo.png` neben `manifest.yaml`: PNG, quadratisch, mindestens 256 × 256 px, mit Alphakanal (ein transparenter Rand statt Beschnitt). Es gibt kein Feld im Manifest. Das Logo wird mit dem Paket nach `@/@!Package/<paket>/logo/logo.png` geholt, nicht ausgerollt; Hosts wie AIBOS Studio zeigen es von dort. Verletzt es eine dieser Regeln, warnt `aibos --fetch` mit `<paket> <version>: logo: …` und holt das Paket trotzdem: Ein Bild bricht keine Funktion.
 
 ### `manifest.yaml`
 
@@ -85,7 +90,7 @@ license: MIT
 |---|---|---|
 | `name` | ja | Kleinbuchstaben, Ziffern, Bindestriche, höchstens 64 Zeichen; gleich dem Namen des Repos in seinem Hub; nicht `aibos` (Kernel), `aibos-…`, `gui`, `none`, `inherit` |
 | `version` | ja | SemVer `MAJOR.MINOR.PATCH`, optional mit Vorabkennung (`0.4.0-rc1`) |
-| `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`, ab v0.10 `plugin`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
+| `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`, ab v0.10 `plugin`, ab v0.11 `workflow`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
 | `description` | ja | ein Satz |
 | `requires` | ja | `aibos: "<bereich>"`, Bereich der AIBOS-Version, in der das Paket läuft; ab v0.8 mit der Obergrenze `<1.0` (*Versionen und Bereiche*) |
 | `depends` | nein | Name → Bereich anderer Pakete; `aibos` ist hier nicht erlaubt, dafür gibt es `requires` |
@@ -95,11 +100,11 @@ license: MIT
 | `license` | nein | SPDX-Kennung oder Freitext |
 | `userdata` | nein | beliebige Daten; AIBOS wertet sie nicht aus |
 
-`manifest.yaml` wird mit PyYAML gelesen. Ein Paket ist ein **Modul**, wenn `type` `kernel`, `app`, `assistant`, `skill`, `worker` oder `mod` ist oder `contents` mindestens einen Skill, Assistenten, Befehl oder Hook nennt. Pakete vom Typ `knowledge`, `tutorial` und `distribution` ohne solche Inhalte sind keine Module (V0.4, Memo 04), ebenso ein `plugin`, das eine native App erweitert, nicht AIBOS (*Plugins*). Ein `worker` ist ein Modul ohne Elemente: Ausrollen, `only` und Registrieren wirken nicht (V0.5, Memo 30).
+`manifest.yaml` wird mit PyYAML gelesen. Ein Paket ist ein **Modul**, wenn `type` `kernel`, `app`, `assistant`, `skill`, `worker` oder `mod` ist oder `contents` mindestens einen Skill, Assistenten, Befehl oder Hook nennt. Pakete vom Typ `knowledge`, `tutorial` und `distribution` ohne solche Inhalte sind keine Module (V0.4, Memo 04), ebenso ein `plugin`, das eine native App erweitert, nicht AIBOS (*Plugins*), und ein `workflow`, der als Wissen wirkt (*Workflows*). Ein `worker` ist ein Modul ohne Elemente: Ausrollen, `only` und Registrieren wirken nicht (V0.5, Memo 30).
 
 **Elemente** eines Pakets und ihre Namen beim Ausrollen: jeder Skill und jeder Assistent unter seinem Namen, jeder Befehl unter seinem Namen und das Wissen als `knowledge`. Die Namen sind innerhalb eines Pakets eindeutig.
 
-**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`, bei `type: plugin` die Regeln unter *Plugins*. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
+**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`, bei `type: plugin` die Regeln unter *Plugins*. Ein Logo, das die Regeln unter *Logo* verletzt, ergibt nur eine Warnung. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
 
 **Hooks** (`contents.hooks`) sind im Format vorgesehen, in v0.7 aber ohne Wirkung: `aibos --fetch` meldet sie und holt das Paket ohne sie. Hooks einer Mod liegen in ihrem Ordner `mod/` und gehören nicht zu `contents.hooks` (*Mods*).
 
@@ -139,6 +144,10 @@ Ein **Plugin** erweitert eine native AIBOS-App, den Host (etwa AIBOS Studio), um
 | Aufbau | Ordner `plugin/` mit `plugin/plugin.json` und den Dateien des Plugins; `manifest.yaml` ohne `contents` |
 | Prüfung beim Holen | der Name beginnt mit `plugin-`; `plugin/plugin.json` ist vorhanden und lesbares JSON; sein `id` ist gleich dem Paketnamen ohne `plugin-`. Sonst wird das Paket nicht geholt, mit `plugin: the package <paket> must be called plugin-<name>`, `plugin: plugin/plugin.json is missing` bzw. `plugin: plugin.json names id <id>, the package <paket> needs <name>`. Die übrigen Felder prüft `plugin-check` aus `knowledge-plugins`, nicht der Kernel |
 | Holen | wie jedes Paket nach `@/@!Package/plugin-<name>/`; es gibt keine Elemente, also kein Ausrollen und keine Registrierung. Den Ordner findet ein Host dort selbst (Fundorte nach `knowledge-plugins`) |
+
+### Workflows
+
+Ein **Workflow-Paket** beschreibt einen Ablauf für Assistenten, etwa *Rapid Prototyping*; verpackt ist es als `type: workflow`, Name `workflow-<name>` (ab v0.11; Konzept-Repo V0.9, Memo 36, Nr. 9; V0.11, Memo 01: FL226). AIBOS behandelt es wie ein Wissenspaket: Es bringt seine Regeln und Definitionen über `contents.knowledge`, wird geholt und ausgerollt wie Wissen und ist kein Modul. Wie die Definition aussieht und wer sie ausführt, legen die Pakete fest (etwa die Engine in `knowledge-workflows`), nicht der Kernel. Den Namen prüft AIBOS wie bei `knowledge` nicht. Mehrere Workflow-Pakete in einem Projekt schließen sich im Kernel nicht aus; ob sie sich vertragen, regeln die Pakete.
 
 ## Versionen und Bereiche
 
@@ -316,8 +325,10 @@ Ein ausgerolltes Element wirkt über die Masterspace-Kette (Spec 02, 03):
 | `skills/<name>/` | Projekt-Skill wie ein Blueprint `@!Skill/<name>/` desselben Masterspace; wird registriert (Spec 03) |
 | `assistants/<name>/` | Assistent wie `@!Assistant/<name>/` desselben Masterspace; zuordnen mit `/aibos-assistant` |
 | `knowledge/` | Teil des Masterspace: Dateien darin werden nach den Klassen von Spec 02 eingeteilt, als lägen sie direkt in `@/` (K6); Pfadangaben im Master-Kontext nennen den Ort in `@!Package/<name>/knowledge/`. Liegt dasselbe Paket in mehreren Masterspaces der Kette, wirkt nur sein Wissen im nächstgelegenen (*Vorrang*; V0.8, Memo 13: F472) |
-| `commands/<name>` | aufrufbar mit `aibos --run <name> [argumente]` in Projekten, für die das Paket gilt |
+| `commands/<name>` | aufrufbar mit `aibos --run <name> [argumente]` in Projekten, für die das Paket gilt (*Laufzeit eines Befehls*) |
 | `gui` | Oberfläche einer App; der Skill dieses Namens zeigt sie. `/aibos-gui` listet die Oberflächen ausgerollter Apps unter der Kachel *Apps* (Spec 03, *Oberflächen*) |
+
+**Laufzeit eines Befehls** (ab v0.11 beschrieben, nicht geändert; Konzept-Repo V0.9, Memo 36, Nr. 12; V0.11, Memo 01: FL228): `aibos --run <name> [argumente]` sucht den Befehl in den Paketen der Kette, im nächstgelegenen Masterspace zuerst, und nur, wenn er ausgerollt ist. Er läuft als `bash <datei> <argumente>`; eine Shebang-Zeile zählt nicht. Arbeitsverzeichnis und `PATH` sind die des Aufrufs von `aibos`; AIBOS setzt dazu `AIBOS_PACKAGE` (Ordner des Pakets in `@/@!Package/`), `AIBOS_PROJECT` (das Projekt, in dessen `@/` das Paket liegt) und `AIBOS_DATA` (`<projekt>/@Data/<paket>/`, *Daten der Pakete*). `PYTHONPATH` zeigt auf die Bibliothek des Kernels und ist keine Schnittstelle. Der Exit-Code des Befehls ist der von `aibos --run`. Ein Befehl in Python bringt eine Bash-Hülle mit und wählt sein Python selbst (etwa das eines Arbeitspferds über `~/.aibos/bin/`, Spec 07). Es gibt keine Rückfrage, weil der User den Befehl selbst aufruft (P3).
 
 **Vorrang** (V0.4, Memo 12): Zuerst gilt der nächstgelegene Masterspace (Spec 01, Grundregel 3). Innerhalb eines Masterspace gewinnt ein lokaler Blueprint in `@!Skill/` bzw. `@!Assistant/` vor einem Element gleichen Namens aus `@!Package/`. `/aibos-context` meldet jede solche Verdeckung. Zwei Pakete mit Elementen gleichen Namens im selben Masterspace sind ein Fehler, den `aibos --fetch` vor dem Schreiben meldet.
 
@@ -594,6 +605,7 @@ detached:
 | `aibos --workspace sync [<pfad>] [--group <g>… \| --only]` | Projektbaum mit den Remotes abgleichen; mit `--only` nur das eine Projekt ohne Unterprojekte |
 | `aibos --workspace sync [<pfad>] --auto-push on\|off` | stehendes Ja setzen bzw. zurücknehmen: `trust.sync` in `@/@Style/style.md` der Vault-Root (*Schlüssel `sync:`*; ab v0.8, Ziel ab v0.9) |
 | `aibos --workspace remove <pfad>` | Projekt mit seinen Unterprojekten aus dem Workspace entfernen (*remove*) |
+| `aibos --workspace rename <pfad> <neuer-name> [--accept-name]` | Projektordner mit seinen Unterprojekten umbenennen (*rename*, ab v0.11) |
 | `aibos --workspace history <pfad> [--deleted]` | frühere Fassungen und gelöschte Dateien zeigen (*Zurückholen*) |
 | `aibos --workspace restore <pfad> [--at <zeit>]` | Datei oder Projekt auf eine frühere Fassung zurückholen (*Zurückholen*) |
 | `aibos --workspace detach [<pfad>]` | Teilbaum auslagern; an der Vault-Root bzw. mit ihrem Pfad: Workspace von diesem Rechner lösen |
@@ -683,6 +695,17 @@ Dazu ein Eintrag in `workspace.local.yaml`.
 Der Plan zeigt Prüfung, Papierkorb und Commit; ein Ja. **Andere Rechner** übernehmen das Entfernen beim nächsten `sync` (*sync*, Schritt 1); der Hook beim Start entfernt nichts (Spec 02, *Hooks*).
 
 **Wieder aufnehmen:** `aibos --workspace attach <pfad>` für einen Pfad aus `removed` verschiebt die Einträge des Pfads und seiner Unterprojekte zurück nach `projects` (ohne `since`), committet `workspace.yaml` („AIBOS: <pfad> wieder in den Workspace aufgenommen") und klont wie *sync*, Schritte 1, 3 und 4. Liegt der Ordner noch da, wird nur das Manifest geändert (F242).
+
+#### rename — Projekt umbenennen
+
+`aibos --workspace rename <pfad> <neuer-name> [--accept-name]` benennt den Ordner eines Projekts samt Unterprojekten um und hält dabei alle Invarianten von AIBOS ein (ab v0.11; Konzept-Repo V0.9, Memo 36, Nr. 17; V0.11, Memo 01: FL232–FL235). Es gilt in jedem aktivierten Vault, mit oder ohne `workspace.yaml`.
+
+1. **Ziel:** `<pfad>` ist ein Projekt mit `@/` und eigenem Repo unter der Vault-Root, nicht die Vault-Root; ein ausgelagertes Projekt (Platzhalter) wird nicht umbenannt. `<neuer-name>` ist ein Ordnername ohne `/`; ein Ordner dieses Namens darf es nicht geben. Die Namensregel gilt wie bei `aibos --init` (Spec 05): Verletzt der neue Name sie, bricht `rename` mit den Problemen und einem Vorschlag ab; `--accept-name` übergeht sie.
+2. **Schritte**, je einer im Plan: den Ordner umbenennen; im Repo darüber die Zeile `/<alt>/` der `.gitignore` durch `/<neu>/` ersetzen und nur diese Datei committen („AIBOS: <alt> in <neu> umbenannt (.gitignore)“); in `workspace.yaml` die Pfade unter `projects` und `removed` nachführen und nur diese Datei committen („AIBOS: <alt> in <neu> umbenannt“; Kommentare bleiben nicht erhalten, wie bei *remove*); `workspace.local.yaml` nachführen; die Registrierung der Skills in jedem Projekt des umbenannten Baums neu schreiben; Pfade in `~/.aibos/workers.yaml` (`projects`) nachführen.
+3. **Was bleibt:** Der Remote und `name:` in `workspace.yaml` (Name des Repos am Remote) bleiben, weil eine Änderung dort nach außen wirkt; der Plan sagt das, ebenso dass Sessions von Claude Code unter dem alten Pfad liegen bleiben. Als Hinweise nennt er Unterprojekte, deren Prefix nach dem neuen Prefix nicht mehr passt, und `from:`-Pfade in `lock.yaml`, die in den alten Ordner zeigen.
+4. **Ohne Zeile:** Findet `rename` die Zeile `/<alt>/` nicht (anderes Muster), ändert es die `.gitignore` nicht und nennt das im Plan; `aibos --integrity` zeigt dann die Lücke (FL235).
+
+`rename` pusht nicht; das tut der nächste `sync`. Der Plan zeigt alle Schritte; ein Ja.
 
 #### status
 

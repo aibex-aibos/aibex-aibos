@@ -353,7 +353,7 @@ Arbeitskopien unter `.claude/worktrees/` schließt die `.gitignore`-Vorlage aus 
 | Hook | Aufruf | Verhalten |
 |---|---|---|
 | **SessionStart** (Start, Resume, Clear, nach Compaction) | `aibos --context --session` | 1. außerhalb eines A/W: nichts. 2. Legacy-Vault: Verhalten von `ai-brain --session`. 3. im A/W: Registrierung der Kernel-Skills und Projekt-Skills ohne Rückfrage (`--sync --yes`), bei Änderungen eine Zeile `AIBOS-SKILLS: … — effective from the next chat` (Spec 03). 4. in einer Arbeitskopie: `AIBOS-WORKTREE` (*Arbeitskopie*). 5. bei nicht initialisiertem Projekt: `PROJECT-UNINITIALIZED`; sonst bei `source` `startup` und nicht in einer Arbeitskopie die Konsistenzprüfung, bei Lücken `PROJECT-INCOMPLETE`. 6. im Workspace mit `sync: auto` oder `auto-push`, nur bei `source` `startup` und nicht in einer Arbeitskopie: für das Projekt der Session `git fetch` und Zusammenführen (fast-forward oder Merge-Commit), ohne Rückfrage (Spec 01, I7); hat das Projekt lokale Änderungen, gäbe es einen Konflikt oder fehlt der Upstream, ändert der Hook nichts und sichert nichts (V0.6, Memo 204: F230); in beiden Fällen eine Zeile `AIBOS-SYNC` (*Ausgabe*). Liegt `cwd` in einem ausgelagerten Teilbaum (Spec 06, *detach*): `AIBOS-DETACHED`. 7. Master-Kontext mit dem Block der Kernel-Skills inline, wenn er höchstens `inline_limit` Zeichen hat (Standard 9000), sonst `AIBOS-CONTEXT-MANDATORY` mit der Liste der Part-Dateien. 8. Assistent der Session bestimmen und den Merker schreiben (unten); ist es nicht `none`, seinen Kontext ausgeben, inline mit `AIBOS-ASSISTANT` oder bei mehr als `inline_limit` Zeichen `AIBOS-ASSISTANT-MANDATORY` mit Part-Dateien. 9. ab v0.7.1, bei jedem `source` (auch `compact`): offene Tickets im Postfach an die Pakete der Session zählen und, wenn es welche gibt, eine Zeile `AIBOS-TICKET` ausgeben (*Ausgabe*) |
-| **UserPromptSubmit** | `aibos --context --advise` | außerhalb eines A/W: nichts. Legacy-Vault: Verhalten von `ai-brain --advise`. Im A/W, für das `cwd` dieses Prompts: `AIBOS-CONTEXT-CHECK: expected id=<id>` mit der Anweisung, bei fehlenden Marken „Lade Master-Kontext" zu sagen, `aibos --context --load "<cwd>"` auszuführen, alle Part-Dateien vollständig zu lesen und „Master-Kontext geladen (id <id>)" zu melden. Ist der Assistent der Session für dieses `cwd` nicht `none` (unten), zusätzlich `AIBOS-ASSISTANT-CHECK`. Fehlen auf dem Rechner Arbeitspferde aus `lock.yaml` der Kette, zusätzlich `AIBOS-WORKERS: missing <paket> <version>, … — run aibos --fetch` (Spec 07; V0.5, Memo 29). Gilt für dieses `cwd` `trust.general: low` (*Dialog-Stil*), zusätzlich die Zeile `AIBOS-STYLE: trust.general is low. Before your first tool call for this prompt, even a read-only one (ls, Read, Glob, Grep, git status), show the plan and ask, also when the prompt itself asks for the check; only loading the master context and the assistant comes before.` (V0.9, Memo 26: B84) |
+| **UserPromptSubmit** | `aibos --context --advise` | außerhalb eines A/W: nichts. Legacy-Vault: Verhalten von `ai-brain --advise`. Im A/W, für das `cwd` dieses Prompts: `AIBOS-CONTEXT-CHECK: expected id=<id>` mit der Anweisung, bei fehlenden Marken „Ermittle Scope" zu sagen, `aibos --context --load "<cwd>"` auszuführen, alle Part-Dateien vollständig zu lesen und „Scope ermittelt (id <id>, <n> Dateien)" zu melden (ab v0.11, *Ausgabe*). Ist der Assistent der Session für dieses `cwd` nicht `none` (unten), zusätzlich `AIBOS-ASSISTANT-CHECK`. Fehlen auf dem Rechner Arbeitspferde aus `lock.yaml` der Kette, zusätzlich `AIBOS-WORKERS: missing <paket> <version>, … — run aibos --fetch` (Spec 07; V0.5, Memo 29). Gilt für dieses `cwd` `trust.general: low` (*Dialog-Stil*), zusätzlich die Zeile `AIBOS-STYLE: trust.general is low. Before your first tool call for this prompt, even a read-only one (ls, Read, Glob, Grep, git status), show the plan and ask, also when the prompt itself asks for the check; only loading the master context and the assistant comes before.` (V0.9, Memo 26: B84) |
 | **PreToolUse** (Matcher `Bash|Skill|Read`) | `aibos --context --permit` | außerhalb eines A/W und in einem Legacy-Vault: nichts. Im A/W: Freigabe nach *Freigabe* (unten); im A/W mit Altbindung gibt der Kernel 0.6.x nach seiner Spec frei |
 
 Die Hooks erzeugen außer der Registrierung, dem Merker der Session und dem Log keine Dateien und fragen nie nach. Alle nehmen `cwd` aus dem Hook-JSON auf stdin, ohne JSON das Arbeitsverzeichnis des Prozesses; im Legacy-Modus erhält `ai-brain` dasselbe JSON. Das `cwd` gilt je Aufruf: Wechselt die Session ihr Arbeitsverzeichnis, richten sich die nächsten Aufrufe nach dem neuen (Spec 01, Grundregel 10; V0.6, Memo 31). Warnungen der Konfigurationskette gibt `--session` im A/W als Zeilen `AIBOS-WARNING: …` aus. Ein scheiternder Hook schreibt den Fehler immer als eine Zeile `<zeitpunkt> <hook> cwd=<cwd> <fehler>` nach `~/.aibos/log/context.log` und endet mit Exit 0: Ein Hook bricht nie die Session ab. Im A/W gibt er zusätzlich eine Zeile `AIBOS-WARNING: aibos --context --session failed: …` aus, außerhalb nichts (V0.6, Memos 12, 15, 45); `--permit` gibt nie eine Warnung aus.
@@ -414,9 +414,9 @@ AIBOS-CONTEXT (loaded automatically by SessionStart hook):
 ```
 AIBOS-CONTEXT-MANDATORY: the master context of this project is too large
  for direct injection (<n> > <inline_limit> characters). Before your first
- answer, tell the user "Lade Master-Kontext", read every part file listed
+ answer, tell the user "Ermittle Scope", read every part file listed
  below completely with the Read tool, then tell the user
- "Master-Kontext geladen (id <id>)".
+ "Scope ermittelt (id <id>, <n> Dateien)".
 AIBOS-CONTEXT-LOAD … (Ausgabe von --load)
 ```
 
@@ -434,9 +434,9 @@ AIBOS-CONTEXT-CHECK: expected id=<id> (files=<n>, cwd=<cwd>).
  Before answering, verify that BOTH exact markers <aibos-context id="<id>"
  and </aibos-context id="<id>"> are present in your context (memory or a
  summary of earlier loading does not count). If not: tell the user
- "Lade Master-Kontext", run `aibos --context --load "<cwd>"` via Bash, read every
+ "Ermittle Scope", run `aibos --context --load "<cwd>"` via Bash, read every
  listed part file completely with the Read tool, then tell the user
- "Master-Kontext geladen (id <id>)". If both markers are present, do nothing.
+ "Scope ermittelt (id <id>, <n> Dateien)". If both markers are present, do nothing.
 ```
 
 ```
@@ -446,6 +446,8 @@ AIBOS-ASSISTANT-CHECK: expected assistant=<name> version=<version>.
  `aibos --context --assistant <name> --load "<cwd>"` via Bash, read every
  listed part file completely, and continue in this role.
 ```
+
+**Scope** (ab v0.11; V0.11, Memo 01: FL229): Die Sätze, die die KI dem User sagt, sprechen von *Scope*, nicht vom Master-Kontext (Spec 01, *Begriffe*); `<n>` in „Scope ermittelt (id <id>, <n> Dateien)“ ist die Zahl der geladenen Dateien (`files=` von `AIBOS-CONTEXT-LOAD` bzw. `AIBOS-CONTEXT-CHECK`). Die technischen Namen (`--context`, `<aibos-context>`, Marken, Zeilen `AIBOS-CONTEXT-*`) bleiben. Bis v0.10 hießen die Sätze „Lade Master-Kontext“ und „Master-Kontext geladen (id <id>)“.
 
 Die Anweisungen nennen den Pfad ausdrücklich als Argument, damit die id nicht davon abhängt, in welchem Verzeichnis das Bash-Werkzeug gerade steht, und damit der Aufruf ein einziger Befehl ohne `cd` bleibt, den der PreToolUse-Hook freigibt (E3). Die Zeichenzahl für `inline_limit` zählt Zeichen, nicht Bytes und gilt für Master-Kontext und Assistent getrennt.
 
@@ -466,20 +468,20 @@ Damit laufen Vaults, die noch nicht auf AIBOS umgestellt sind (z. B. `§iHux`), 
 
 ## Skill `/aibos-context`
 
-Kernel-Skill, Nachfolger von `/masterspace`. Auslöser: `/aibos-context`, „Master-Kontext", „was ist geladen?", „Kontext prüfen".
+Kernel-Skill, Nachfolger von `/masterspace`. Auslöser: `/aibos-context`, „Scope", „Master-Kontext", „was ist geladen?", „Kontext prüfen". Zum User sagt er ab v0.11 *Scope* (FL229).
 
 **Ablauf:**
 
 1. `aibos --context --id` ausführen.
-2. `mode=none`: „Kein AIBOS-Workspace — kein Master-Kontext." und beenden. `mode=legacy`: auf `/masterspace` verweisen und beenden.
+2. `mode=none`: „Kein Vault — kein Scope." und beenden. `mode=legacy`: auf `/masterspace` verweisen und beenden.
 3. Prüfen, ob beide Marken `<aibos-context id="<id>"` und `</aibos-context id="<id>">` im Kontext stehen. Erinnerungen, Zusammenfassungen und Hook-Meldungen zählen nicht.
-4. Fehlen sie oder steht eine andere id im Kontext: „Master-Kontext veraltet (`<alt>` → `<neu>`)" bzw. „Lade Master-Kontext", `aibos --context --load "<cwd>"`, alle Part-Dateien vollständig lesen, Endmarke prüfen.
-5. `aibos --context --list "<cwd>"` ausführen und die Aufstellung zeigen. `--list` beginnt mit `Master context id <id>, AIBOS <version> — <Projekt>`; der Skill ersetzt diese Zeile durch „Master-Kontext geladen (id …)". Im Legacy-Modus gibt `--list` nur einen Verweis auf `/masterspace` aus, außerhalb eines Vaults „No vault — no master context.".
+4. Fehlen sie oder steht eine andere id im Kontext: „Scope veraltet (`<alt>` → `<neu>`)" bzw. „Ermittle Scope", `aibos --context --load "<cwd>"`, alle Part-Dateien vollständig lesen, Endmarke prüfen.
+5. `aibos --context --list "<cwd>"` ausführen und die Aufstellung zeigen. `--list` beginnt mit `Master context id <id>, AIBOS <version> — <Projekt>`; der Skill ersetzt diese Zeile durch „Scope ermittelt (id …)". Im Legacy-Modus gibt `--list` nur einen Verweis auf `/masterspace` aus, außerhalb eines Vaults „No vault — no master context.".
 
 **Aufstellung:**
 
 ```
-Master-Kontext geladen (id 3fa91c02, AIBOS 0.6.0) — G-Garten
+Scope ermittelt (id 3fa91c02, AIBOS 0.6.0) — G-Garten
 
 Chain                      §Demo → G-Garten
 Assistant                  gaertner 0.2.0 (inherit, assigned in §Demo)

@@ -88,6 +88,7 @@ Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/
 | **lokaler Masterspace** | `@/` des Projekts, in dem ein Chat läuft |
 | **Master-Space-Kette** | die Masterspaces aller Projekte vom Projekt des Chats aufwärts bis zum Root-Projekt |
 | **Master-Kontext** | der geladene Teil der Master-Space-Kette: alles, was beim Chatbeginn in den Kontext des Hosts gelangt, einschließlich des Inhaltsverzeichnisses des verfügbaren Wissens und des Blocks der Kernel-Skills |
+| **Scope** (Projekt-Scope) | ab v0.11 das Wort für den User: welche Regeln, Skills, Assistenten, Wissen und Pakete in einem Projekt sichtbar sind, je Ebene der Kette. *Master-Kontext* bleibt der technische Begriff für das, was AIBOS dafür lädt (`aibos --context`, `<aibos-context>`, Marken). Sätze an den User sagen „Ermittle Scope“ und „Scope ermittelt (id <id>, <n> Dateien)“, nicht „Lade Master-Kontext“ (Spec 02, *Ausgabe*; V0.9, Memo 36, Nr. 18; V0.11, Memo 01: FL229) |
 | **verfügbares Wissen** | die Dateien der Klasse *Verfügbar* in der Kette; gehört nicht zum Master-Kontext, das Modell liest sie bei Bedarf |
 | **Klasse** | *Laden* (`@…`), *Verfügbar* (`@@…`), *Verborgen* (`@!…`); steht im Namen eines Unterverzeichnisses eines Masterspace |
 | **Blueprint** | Beschreibung eines Skills, Prompts oder Assistenten in einem verborgenen Verzeichnis (`@!Skill`, `@!Prompt`, `@!Assistant`) |
@@ -175,10 +176,28 @@ v0.9.1 behebt zwei Fehler aus 0.9.0 (V0.9, Memos 36–42); sonst gilt v0.9.0 unv
 
 Begleitpaket ist eine neue Version von `distribution-capricorn` mit `kernel: "==0.9.1"`, nach der Veröffentlichung (V0.9, Memo 39: F531).
 
+### v0.10.0
+
+v0.10.0 bringt den Pakettyp `plugin` mit der Prüfung beim Holen; die Regel für Plugins steht in `knowledge-plugins` (Spec 06, *Plugins*; Konzept-Repo V0.10, Memos 55–57).
+
+### v0.11.0
+
+v0.11.0 bringt die übrigen Themen aus dem Aufgreifen der Tickets an `aibos` (V0.9, Memo 36; V0.11, Memo 01); sonst gilt v0.10.0 unverändert. Der Abnahmetest steht im Konzept-Repo, `@Spec/V0.11/01 Abnahme 0.11.0.md`.
+
+| in v0.11.0 | Memo 36 (V0.9) | Festlegung (V0.11, Memo 01) |
+|---|---|---|
+| Pakettyp `workflow`: bekannt, kein Modul, wirkt wie Wissen (Spec 06, *Workflows*) | Nr. 9 | FL226 |
+| Paket-Logo `logo/logo.png`; eine Verletzung der Regeln warnt beim Holen (Spec 06, *Logo*) | Nr. 16 | FL227 |
+| Laufzeit eines Befehls von `aibos --run` beschrieben (Spec 06, *Laufzeit eines Befehls*) | Nr. 12 | FL228 |
+| Scope für den User: Sätze der Hooks und des Skills `/aibos-context` (*Begriffe*; Spec 02) | Nr. 18 | FL229 |
+| Fortschritt von `aibos --activate` in Vaults mit mindestens 10 Projekten (Spec 04) | Nr. 5 | FL230 |
+| Live-Tests `changeover.sh` und `rothirsch.sh` entfernt; Distributionen prüft `t21` im Sandkasten | Nr. 7 | FL231 |
+| `aibos --workspace rename` (Spec 06, *rename*) | Nr. 17 | FL232–FL235 |
+
 | später | |
 |---|---|
-| Resources entlang der Kette (V0.9, Memo 02) | v0.10 |
-| Themen aus dem Aufgreifen der Tickets an `aibos` (V0.9, Memo 36): Fortschritt bei langen Läufen, Live-Tests, Pakettyp `workflow`, Laufzeitumgebung von `aibos --run`, Paket-Logo, Projekt umbenennen, Begriff Scope, Pakettyp `plugin` | v0.10 |
+| Resources entlang der Kette (V0.9, Memo 02) | eigene Version (V0.11, Memo 01: FL236) |
+| Ende des Übergangs der Schalter `verbose`, `yes`, `sync: auto-push` (V0.11, Memo 01: H120) | offen |
 | bevorzugter Hub der Hub-Liste (V0.8, Memo 02, Punkt 2) | offen |
 | `@` am Namensanfang nur für Ordner (V0.7, Memo 27: H51–H53) | offen |
 | Ordnername des Code-Repos `@Package/aibex-aios/` (V0.8, Memo 13: H97) | offen |

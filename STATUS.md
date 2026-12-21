@@ -7,7 +7,7 @@ v0.10.0 ist abgeschlossen (Tag `v0.10.0`); frühere Stände stehen in `STATUS.md
 | # | Schritt | Ergebnis | Stand |
 |---|---|---|---|
 | 0 | Ausgangsprüfung `tests/run` auf `v0.10.0` | 2102 grün | ☑ |
-| 1 | Spec 01, 02, 04, 06 nachführen | | ☐ |
+| 1 | Spec 01, 02, 04, 06 nachführen | Spec 01 *Begriffe* (Scope), Abschnitte v0.10.0 und v0.11.0; Spec 02 Sätze der Hooks und `/aibos-context`; Spec 04 *Fortschritt*; Spec 06 *Logo*, *Workflows*, *Laufzeit eines Befehls*, *rename* | ☑ |
 | 2 | Pakettyp `workflow`, Logo-Prüfung; `t31-types.sh` | | ☐ |
 | 3 | Scope-Wortlaut in den Hooks, Skill `aibos-context`; `t06`, `t08` | | ☐ |
 | 4 | Fortschritt bei `--activate`; `t04` | | ☐ |
