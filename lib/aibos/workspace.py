@@ -32,7 +32,7 @@ AUTO_PUSH_REFUSED = "trust.sync: auto needs an AIBOS-Drive (workspace.yaml) outs
 CLOUD = ("Library/CloudStorage", "Library/Mobile Documents", "Dropbox")   # spec 06, Schlüssel sync:
 USAGE = ("usage: aibos --workspace attach <repo> [<vault-folder>] | attach <path> | sync [<path>] [--group <g> | --only]"
          " [--accept-deletion <path>] | sync [<path>] --auto-push on|off | history <path> [--deleted] | restore <path> [--at <time>]"
-         " | detach [<path>] | remove <path> | status [<path>] | freeze [<path>]")
+         " | detach [<path>] | remove <path> | rename <path> <new-name> [--accept-name] | status [<path>] | freeze [<path>]")
 
 
 @dataclass
@@ -1455,6 +1455,10 @@ def command(args):
             opts["deleted"] = True
             i += 1
             continue
+        if args[i] == "--accept-name":                 # v0.11: rename (FL232)
+            opts["accept_name"] = True
+            i += 1
+            continue
         if args[i] == "--only":
             opts["only"] = True
             i += 1
@@ -1475,6 +1479,10 @@ def command(args):
         raise Abort(USAGE)
     if sub == "detach" and len(rest) <= 1 and not groups:
         return detach(rest[0] if rest else None)
+    if sub == "rename" and len(rest) == 2 and not groups and not accept:
+        return rename(rest[0], rest[1], opts.get("accept_name", False))
+    if opts.get("accept_name"):
+        raise Abort(USAGE)
     if sub == "remove" and len(rest) == 1 and not groups:
         return remove(rest[0])
     if sub == "sync" and len(rest) <= 1 and "auto_push" in opts:
@@ -1853,6 +1861,211 @@ def remove(path):
     ui.confirm(plan, "go on?", "cancelled")
     say(f"=> {rel} removed from the workspace; other computers follow with their next sync; "
         f"take it back with: aibos --workspace attach {start}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# rename (v0.11, spec 06, rename; V0.11, memo 01: FL232-FL235)
+# ---------------------------------------------------------------------------
+
+def repo_above(start, root):
+    """The nearest folder above start (up to the vault root) with its own git repo, or None."""
+    for d in start.parents:
+        if (d / ".git").exists():
+            return d
+        if d == root:
+            break
+    return None
+
+
+def rename_path(p, old, new):
+    """p (relative, posix) with the leading part old replaced by new; None if p is not at or below old."""
+    if p == old:
+        return new
+    if p.startswith(old + "/"):
+        return new + p[len(old):]
+    return None
+
+
+def rename_entries(root, old, new):
+    """workspace.yaml: the paths at or below old in projects: and removed: become new, commit only it
+    (FL233). The file is written anew; comments in it are not kept, as with remove (F257)."""
+    import yaml
+    f = Path(root) / FILE
+    text = f.read_text(encoding="utf-8")
+    data = yaml.safe_load(text) or {}
+    n = 0
+    for key in ("projects", "removed"):
+        for e in data.get(key) or []:
+            if isinstance(e, dict) and e.get("path"):
+                to = rename_path(str(e["path"]), old, new)
+                if to is not None:
+                    e["path"], n = to, n + 1
+    if not n:
+        return 0
+    f.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False), encoding="utf-8")
+    try:
+        load(root)
+    except Abort as e:
+        f.write_text(text, encoding="utf-8")
+        raise Abort(f"{FILE} not changed: the result could not be read ({e})")
+    git(root, "add", "--", str(FILE))
+    r = git(root, "commit", "-q", "-m", f"AIBOS: {old} in {new} umbenannt", "--", str(FILE))
+    if r.returncode:
+        warn(f"commit in {root} failed ({(r.stderr or r.stdout).strip()}); commit workspace.yaml by hand")
+    return n
+
+
+def rename_gitignore(above, old_rel, new_rel):
+    """The line /<old>/ of the .gitignore of the repo above becomes /<new>/, commit only it (FL233)."""
+    gi = above / ".gitignore"
+    lines = gi.read_text(encoding="utf-8").splitlines(keepends=True)
+    want = f"/{old_rel}/"
+    out = [line.replace(want, f"/{new_rel}/", 1) if line.strip() == want else line for line in lines]
+    gi.write_text("".join(out), encoding="utf-8")
+    git(above, "add", "--", ".gitignore")
+    r = git(above, "commit", "-q", "-m", f"AIBOS: {old_rel} in {new_rel} umbenannt (.gitignore)", "--", ".gitignore")
+    if r.returncode:
+        warn(f"commit in {above} failed ({(r.stderr or r.stdout).strip()}); commit .gitignore by hand")
+
+
+def rename_workers(old, new):
+    """~/.aibos/workers.yaml: project paths at or below old become new (FL233)."""
+    from . import worker
+    data = worker.read_state()
+    n = 0
+    for versions in data["workers"].values():
+        for e in versions.values():
+            ps = []
+            for p in e.get("projects") or []:
+                to = rename_path(str(p), str(old), str(new))
+                n += to is not None
+                ps.append(to if to is not None else p)
+            e["projects"] = ps
+    if n:
+        worker.write_state(data)
+    return n
+
+
+def worker_paths(old):
+    from . import worker
+    try:
+        data = worker.read_state()
+    except Abort:
+        return 0
+    return sum(rename_path(str(p), str(old), "x") is not None
+               for vs in data["workers"].values() for e in vs.values() for p in e.get("projects") or [])
+
+
+def child_hints(start, new_name):
+    """Direct subprojects whose prefix no longer fits the new prefix (FL234), as hints."""
+    newprefix, _ = project.split(new_name)
+    hints = []
+    if newprefix is None:
+        return hints
+    for c in sorted(start.iterdir()):
+        if not (c / "@").is_dir():
+            continue
+        prefix, _ = project.split(c.name)
+        if prefix is not None and not project.fits(prefix, newprefix):
+            hints.append(f"note: the subproject {c.name} no longer fits the prefix {newprefix}; "
+                         f"rename it with aibos --workspace rename {start.parent / new_name / c.name} <name>")
+    return hints
+
+
+def lock_from_hints(start):
+    """from: paths in lock.yaml of the vault that point into the old folder (FL234), as hints."""
+    from . import integrity
+    hints = []
+    root = config.vault_root(start)
+    for p, _ in integrity.projects(root):
+        f = Path(p) / ".aibos" / "lock.yaml"
+        try:
+            text = f.read_text(encoding="utf-8")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            m = re.match(r"^\s*from:\s*['\"]?([^'\"#]+?)['\"]?\s*$", line)
+            if m and rename_path(os.path.realpath(m.group(1)), os.path.realpath(start), "x") is not None:
+                hints.append(f"note: {f} names from: {m.group(1).strip()} in the old folder; change it by hand")
+    return hints
+
+
+def rename(path, new, accept_name=False):
+    """aibos --workspace rename <path> <new-name> [--accept-name]: rename a project folder with its
+    subprojects and keep every invariant of AIBOS (spec 06, rename; FL232-FL235)."""
+    from . import integrity, registry, context
+    start = Path(os.path.abspath(path))
+    if not start.is_dir():
+        raise Abort(f"{start} is not a directory")
+    start = Path(os.path.realpath(start))
+    activated(start)
+    root = config.vault_root(start)
+    if start == root:
+        raise Abort("the vault root cannot be renamed with rename; it is the vault itself")
+    if not (start / "@").is_dir() or not (start / ".git").exists():
+        raise Abort(f"{start} is not a project with @/ and its own repo; rename takes a project")
+    rel = start.relative_to(root).as_posix()
+    ws = (root / FILE).is_file()
+    if ws and is_detached(rel, detached(root)):
+        raise Abort(f"{rel} is detached on this machine (placeholder); attach it first: aibos --workspace attach {start}")
+    if not new or "/" in new or new in (".", "..") or new != new.strip():
+        raise Abort(f"{new!r} is not a folder name")
+    target = start.parent / new
+    if os.path.lexists(target):
+        raise Abort(f"{target} exists already")
+    n = project.check_name(target)
+    if not n.ok and not accept_name:
+        raise Abort(f"the name {new} violates the name rule: " + "; ".join(n.problems)
+                    + f"\n   proposal: {n.proposal} (keep the name with --accept-name)")
+    new_rel = target.relative_to(root).as_posix()
+    above = repo_above(start, root)
+    plan = Plan()
+    plan.add(f"rename the folder {rel} -> {new_rel} (with its subprojects)", lambda: os.rename(start, target))
+    if above is not None:
+        old_line = start.relative_to(above).as_posix()
+        new_line = target.relative_to(above).as_posix()
+        gi = above / ".gitignore"
+        has = gi.is_file() and any(x.strip() == f"/{old_line}/" for x in gi.read_text(encoding="utf-8").splitlines())
+        if has:
+            plan.add(f"{gi}: /{old_line}/ -> /{new_line}/; commit only .gitignore",
+                     lambda: rename_gitignore(above, old_line, new_line))
+        else:
+            plan.add(f"note: {gi} has no line /{old_line}/; it stays unchanged, /aibos-integrity shows the gap")
+    if ws:
+        known = [i.path for i in load(root) if rename_path(i.path, rel, new_rel) is not None] + \
+                [p for p in removed(root) if rename_path(p, rel, new_rel) is not None]
+        if known:
+            plan.add(f"workspace.yaml: the paths of {len(known)} project(s) {rel} -> {new_rel}; commit only "
+                     f"workspace.yaml (the next sync pushes it)", lambda: rename_entries(root, rel, new_rel))
+        entries = local_entries(root)
+        moved = [e for e in entries if rename_path(str(e["path"]), rel, new_rel) is not None]
+        if moved:
+            def local():
+                for e in moved:
+                    e["path"] = rename_path(str(e["path"]), rel, new_rel)
+                write_local(root, entries)
+            plan.add(f"{LOCAL}: {len(moved)} detached path(s) {rel} -> {new_rel}", local)
+    trees = [p for p, _ in integrity.projects(start)]
+    def register():
+        for p in trees:
+            ctx = context.Context(target / Path(p).relative_to(start))
+            if ctx.mode == "aibos" and ctx.initialized:
+                s = registry.Sync(ctx, with_root=False)
+                if s:
+                    s.apply()
+    plan.add(f"write the registration of the skills anew in {len(trees)} project(s) of {new_rel}", register)
+    if worker_paths(start):
+        plan.add("~/.aibos/workers.yaml: project paths in the old folder -> the new one",
+                 lambda: rename_workers(start, target))
+    plan.add("the remote and name: in workspace.yaml stay (they act outside); sessions of Claude Code stay "
+             "under the old path")
+    for h in child_hints(start, new) + lock_from_hints(start):
+        plan.add(h)
+    if ui.MODE != "yes":
+        say(f"=> rename {rel} to {new_rel} in {root.name}")
+    ui.confirm(plan, "go on?", "cancelled")
+    say(f"=> {rel} is now {new_rel}" + ("; the next sync pushes workspace.yaml and the .gitignore above" if ws else ""))
     return 0
 
 
