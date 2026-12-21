@@ -105,5 +105,20 @@ def say(text):
     print(text)
 
 
+PROGRESS_FROM = 10                                  # v0.11: progress from 10 projects on (FL230)
+PROGRESS_LINES = 20
+
+
+def progress(verb, i, n, name, err=False):
+    """One line '   <verb> <i>/<n>: <name>' of a long run (v0.11, FL230): only with n >= 10, at most
+    about 20 lines (every ceil(n/20)-th and the last); err=True writes to stderr (planning phase)."""
+    if n < PROGRESS_FROM:
+        return
+    step = -(-n // PROGRESS_LINES)
+    if i % step and i != n:
+        return
+    print(f"   {verb} {i}/{n}: {name}", file=sys.stderr if err else sys.stdout, flush=True)
+
+
 def warn(text):
     print(f"   warning: {text}", file=sys.stderr)

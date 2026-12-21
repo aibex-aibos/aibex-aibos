@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from . import aibosinit, config, install, legacy, migrate, paths, semver, workspaces
-from .ui import Abort, Plan, confirm, extra, say, warn
+from .ui import Abort, Plan, confirm, extra, progress, say, warn
 
 
 def target(path):
@@ -165,8 +165,7 @@ def plan_registration(root, plan):
     False if all are up to date."""
     from . import context, registry
     projects = vault_projects(root)
-    if config.load(root).kind == "aibos" and \
-            not any(registry.Sync(context.Context(p), with_root=False) for p in projects):
+    if config.load(root).kind == "aibos" and not any(checked(projects)):
         return False
     plan.add(f"register the wrappers of the kernel skills in {len(projects)} projects of {root}",   # B20
              lambda: register_vault(root))
@@ -201,9 +200,19 @@ def complete_templates(todo):
             warn(f"commit in {p} failed ({(r.stderr or r.stdout).strip()}); commit .gitignore by hand")
 
 
+def checked(projects):
+    """Whether each project needs its wrappers written, lazily, with progress on stderr (FL230)."""
+    from . import context, registry
+    for i, p in enumerate(projects, 1):
+        progress("checking", i, len(projects), p, err=True)
+        yield bool(registry.Sync(context.Context(p), with_root=False))
+
+
 def register_vault(root):
     from . import context, registry
-    for p in vault_projects(root):
+    projects = vault_projects(root)
+    for i, p in enumerate(projects, 1):
+        progress("registering", i, len(projects), p)     # v0.11: progress in big vaults (FL230)
         ctx = context.Context(p)
         if ctx.mode == "aibos" and ctx.initialized:
             s = registry.Sync(ctx, with_root=False)

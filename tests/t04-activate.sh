@@ -224,3 +224,28 @@
    ln -s "$V6" "$SANDBOX/link-sechs"
    OUT="$(A --activate v0.6.0 "$SANDBOX/link-sechs" --plan)"
    assert_not_contains "$OUT" "is not a vault root" "symlink to the vault root: no abort"
+
+#===============================================================================
+# v0.11 (FL230): progress of --activate in a vault with at least 10 projects: checking on stderr,
+# registering in the run; --plan on stdout without progress; a small vault without progress
+#===============================================================================
+
+   V12="$W/§Gross"; mkdir -p "$V12/@"
+   for N in 01 02 03 04 05 06 07 08 09 10 11; do mkdir -p "$V12/P$N/@"; done
+   OUT="$("$SRC/bin/aibos" --activate v0.6.0 "$V12" --plan 2>/dev/null)"
+   assert_contains "$OUT" "register the wrappers of the kernel skills in 12 projects of $V12" "FL230: plan with 12 projects"
+   assert_not_contains "$OUT" "checking" "FL230: stdout of --plan without progress"
+   OUT="$("$SRC/bin/aibos" --activate v0.6.0 "$V12" --yes 2>/dev/null)"
+   assert_contains "$OUT" "   registering 1/12: $V12" "FL230: registering in the run"
+   assert_contains "$OUT" "   registering 12/12: $V12/P11" "FL230: the last project 12/12"
+   assert_eq "$(ls "$V12/P11/.claude/skills" | grep -c '^aibos-')" "16" "FL230: wrappers written in the last project"
+   rm -rf "$V12/P11/.claude/skills/aibos-status"      # the bound vault checks all projects up to P11
+   ERR="$("$SRC/bin/aibos" --activate v0.6.0 "$V12" --plan 2>&1 >/dev/null)"
+   assert_contains "$ERR" "   checking 1/12: " "FL230: checking on stderr"
+   assert_contains "$ERR" "   checking 12/12: " "FL230: checking up to the last project"
+   OUT="$("$SRC/bin/aibos" --activate v0.6.0 "$V12" --plan 2>/dev/null)"
+   assert_not_contains "$OUT" "checking" "FL230: stdout of --plan of a bound vault without progress"
+   V2="$W/§Klein"; mkdir -p "$V2/@" "$V2/P/@"
+   OUT="$(A --activate v0.6.0 "$V2" --yes)"
+   assert_not_contains "$OUT" "registering" "FL230: no progress with 2 projects"
+   assert_not_contains "$OUT" "checking" "FL230: no checking with 2 projects"
