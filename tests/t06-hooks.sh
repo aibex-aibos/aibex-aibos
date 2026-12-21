@@ -134,7 +134,9 @@ Give no other answer until the user decides." "uninitialized: skill /aibos-init,
    SIZE="$(printf '%s' "$CTX" | python3 -c 'import sys; print(len(sys.stdin.read()))')"   # characters, not bytes
    assert_contains "$OUT" "AIBOS-CONTEXT-MANDATORY: the master context of this project is too large" "mandatory: header"
    assert_contains "$OUT" "($SIZE > 100 characters)" "mandatory: size and limit"
-   assert_contains "$OUT" "\"Master-Kontext geladen (id $ID)\"" "mandatory: names the id"
+   assert_contains "$OUT" "tell the user \"Ermittle Scope\", read every part file" "mandatory: Ermittle Scope (v0.11, FL229)"
+   assert_contains "$OUT" "\"Scope ermittelt (id $ID, 2 Dateien)\"" "mandatory: names the id and the number of files"
+   assert_not_contains "$OUT" "Master-Kontext" "mandatory: no Master-Kontext for the user"
    assert_contains "$OUT" "AIBOS-CONTEXT-LOAD id=$ID files=2 parts=1" "mandatory: part file list"
    assert_file "$HOME/.aibos/cache/$ID/part-1.md"
    case "$OUT" in *"<aibos-file"*) fail "mandatory: no inline content" ;; *) ok ;; esac
@@ -149,6 +151,9 @@ Give no other answer until the user decides." "uninitialized: skill /aibos-init,
    assert_contains "$OUT" "<aibos-context id=\"$ID\"" "advise: start marker"
    assert_contains "$OUT" "</aibos-context id=\"$ID\">" "advise: end marker"
    assert_contains "$OUT" "run \`$HOME/.aibos/bin/aibos --context --load \"$D/Garten\"\` via Bash" "advise: load with explicit path"
+   assert_contains "$OUT" "tell the user"$'\n'" \"Ermittle Scope\", run" "advise: Ermittle Scope (v0.11, FL229)"
+   assert_contains "$OUT" "\"Scope ermittelt (id $ID, 2 Dateien)\". If both markers" "advise: Scope ermittelt with id and files"
+   assert_not_contains "$OUT" "Master-Kontext" "advise: no Master-Kontext for the user"
    assert_eq "$(cd "$D/Garten" && AC --advise </dev/null | head -1)" "AIBOS-CONTEXT-CHECK: expected id=$ID (files=2, cwd=$D/Garten)." "advise without JSON: cwd of the process"
 
 #===============================================================================

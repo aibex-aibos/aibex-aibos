@@ -9,7 +9,7 @@ v0.10.0 ist abgeschlossen (Tag `v0.10.0`); frühere Stände stehen in `STATUS.md
 | 0 | Ausgangsprüfung `tests/run` auf `v0.10.0` | 2102 grün | ☑ |
 | 1 | Spec 01, 02, 04, 06 nachführen | Spec 01 *Begriffe* (Scope), Abschnitte v0.10.0 und v0.11.0; Spec 02 Sätze der Hooks und `/aibos-context`; Spec 04 *Fortschritt*; Spec 06 *Logo*, *Workflows*, *Laufzeit eines Befehls*, *rename* | ☑ |
 | 2 | Pakettyp `workflow`, Logo-Prüfung; `t31-types.sh` | `package.TYPES` mit `workflow`; `package.logo_warnings`, Warnung in `fetch.check`; `t31` 22 Prüfungen | ☑ |
-| 3 | Scope-Wortlaut in den Hooks, Skill `aibos-context`; `t06`, `t08` | | ☐ |
+| 3 | Scope-Wortlaut in den Hooks, Skill `aibos-context`; `t06`, `t08` | „Ermittle Scope“, „Scope ermittelt (id, n Dateien)“ in `AIBOS-CONTEXT-MANDATORY` und `-CHECK`; Skill spricht von Scope; `t06` 94, `t08` 114 Prüfungen | ☑ |
 | 4 | Fortschritt bei `--activate`; `t04` | | ☐ |
 | 5 | `aibos --workspace rename`; `t32-rename.sh` | | ☐ |
 | 6 | Live-Tests `changeover.sh`, `rothirsch.sh` entfernen | | ☐ |

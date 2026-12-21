@@ -68,7 +68,7 @@ from aibos import install
 from pathlib import Path
 m = install.frontmatter(Path('$SRC/skills/aibos/aibos-context/SKILL.md'))
 print(install.wrapper('aibos-context', m['description'], m.get('allowed-tools', '')), end='')")"
-   assert_contains "$W" $'---\nname: aibos-context\ndescription: "Prüft, ob der Master-Kontext' "wrapper: name and description"
+   assert_contains "$W" $'---\nname: aibos-context\ndescription: "Prüft, ob der Scope von AIbex AIBOS' "wrapper: name and description"
    assert_contains "$W" "allowed-tools: Bash(aibos --skill *), Bash(aibos --context *), Read" "wrapper: allowed-tools"
    assert_contains "$W" $'---\n\n!`aibos --skill aibos-context`' "wrapper: body"
 

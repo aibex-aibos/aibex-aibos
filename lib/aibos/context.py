@@ -448,9 +448,9 @@ def mandatory_message(ctx, size, limit):
     ident = ctx.id
     return (f"AIBOS-CONTEXT-MANDATORY: the master context of this project is too large\n"
             f" for direct injection ({size} > {limit} characters). Before your first\n"
-            f" answer, tell the user \"Lade Master-Kontext\", read every part file listed\n"
+            f" answer, tell the user \"Ermittle Scope\", read every part file listed\n"
             f" below completely with the Read tool, then tell the user\n"
-            f" \"Master-Kontext geladen (id {ident})\".")
+            f" \"Scope ermittelt (id {ident}, {len(ctx.loaded)} Dateien)\".")   # v0.11: Scope (FL229)
 
 
 def check_message(ctx, sid=None):
@@ -488,9 +488,9 @@ def context_check_message(ctx):
             f" Before answering, verify that BOTH exact markers <aibos-context id=\"{ident}\"\n"
             f" and </aibos-context id=\"{ident}\"> are present in your context (memory or a\n"
             f" summary of earlier loading does not count). If not: tell the user\n"
-            f" \"Lade Master-Kontext\", run `{paths.forwarder()} --context --load \"{ctx.cwd}\"` via Bash, read every\n"
+            f" \"Ermittle Scope\", run `{paths.forwarder()} --context --load \"{ctx.cwd}\"` via Bash, read every\n"
             f" listed part file completely with the Read tool, then tell the user\n"
-            f" \"Master-Kontext geladen (id {ident})\". If both markers are present, do nothing.")
+            f" \"Scope ermittelt (id {ident}, {len(ctx.loaded)} Dateien)\". If both markers are present, do nothing.")
 
 
 # ---------------------------------------------------------------------------
