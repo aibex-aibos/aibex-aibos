@@ -167,9 +167,12 @@ def check(picks, source):
         if m.contents.get("hooks"):
             warn(f"{p.name} {p.version}: hooks {', '.join(m.contents['hooks'])} have no effect in v0.5, "
                  "the package is fetched without them")
-        problems = package.check_tree(source.fetch(p.name, p.hub, str(p.version)), m)
+        tree = source.fetch(p.name, p.hub, str(p.version))
+        problems = package.check_tree(tree, m)
         if problems:
             raise Abort(f"{p.name} {p.version} cannot be fetched: " + "; ".join(problems))
+        for w in package.logo_warnings(tree):       # v0.11: a logo only warns (FL227)
+            warn(f"{p.name} {p.version}: {w}")
         for e in m.elements():
             if e != "knowledge" and e in seen:
                 raise Abort(f"the packages {seen[e]} and {p.name} both bring an element {e}")

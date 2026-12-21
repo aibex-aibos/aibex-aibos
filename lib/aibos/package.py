@@ -17,7 +17,8 @@ from .install import frontmatter
 
 NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
 TYPES = ("kernel", "app", "assistant", "skill", "knowledge", "tutorial", "distribution", "worker", "mod",
-         "plugin")                                  # plugin: v0.10 (spec 06, Plugins; knowledge-plugins)
+         "plugin",                                  # plugin: v0.10 (spec 06, Plugins; knowledge-plugins)
+         "workflow")                                # workflow: v0.11, loaded like knowledge (FL226)
 MODULE_TYPES = ("kernel", "app", "assistant", "skill", "worker", "mod")      # mod: v0.7.1 (spec 06, Mods)
 RESERVED = ("aibos", "gui", "none", "inherit")      # besides the prefix aibos-
 CONTENT_LISTS = ("skills", "assistants", "commands", "hooks")
@@ -281,6 +282,59 @@ def check_tree(folder, m):
     if m.type == "plugin":
         problems += plugin_problems(folder, m.name)
     return problems
+
+
+LOGO_MIN = 256                                      # v0.11: logo/logo.png (spec 06, Logo; FL227)
+
+
+def png_info(data):
+    """(width, height, alpha) of PNG bytes, or None if they are not a PNG. Alpha means colour type
+    4 or 6 (with alpha channel) or a tRNS chunk (transparency of palette or grey/RGB)."""
+    import struct
+    if data[:8] != b"\x89PNG\r\n\x1a\n" or len(data) < 33 or data[12:16] != b"IHDR":
+        return None
+    width, height = struct.unpack(">II", data[16:24])
+    colour = data[25]
+    alpha = colour in (4, 6)
+    pos = 8
+    while not alpha and pos + 8 <= len(data):
+        length = struct.unpack(">I", data[pos:pos + 4])[0]
+        kind = data[pos + 4:pos + 8]
+        if kind == b"tRNS":
+            alpha = True
+        if kind == b"IEND":
+            break
+        pos += 12 + length
+    return width, height, alpha
+
+
+def logo_warnings(folder):
+    """Warnings about the logo of a package (v0.11, spec 06, Logo; FL227): logo/ holds at most
+    logo/logo.png, a square PNG of at least 256 x 256 px with alpha. A bad logo never stops a fetch."""
+    d = Path(folder) / "logo"
+    if not d.is_dir():
+        return []
+    out = []
+    others = sorted(p.name for p in d.iterdir() if p.name != "logo.png" and not p.name.startswith("."))
+    if others:
+        out.append(f"logo: logo/ holds only logo.png, not {', '.join(others)}")
+    f = d / "logo.png"
+    if not f.is_file():
+        return out + ["logo: logo/logo.png is missing"]
+    try:
+        info = png_info(f.read_bytes())
+    except OSError as e:
+        return out + [f"logo: logo/logo.png is not readable: {e}"]
+    if info is None:
+        return out + ["logo: logo/logo.png is not a PNG"]
+    w, h, alpha = info
+    if w != h:
+        out.append(f"logo: logo/logo.png is {w} x {h} px, not square")
+    if min(w, h) < LOGO_MIN:
+        out.append(f"logo: logo/logo.png is {w} x {h} px, at least {LOGO_MIN} x {LOGO_MIN} px are needed")
+    if not alpha:
+        out.append("logo: logo/logo.png has no alpha channel (transparent margin)")
+    return out
 
 
 def plugin_problems(folder, package):
