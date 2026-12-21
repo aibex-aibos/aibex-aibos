@@ -1,10 +1,17 @@
-# Stand der Umsetzung AIBOS v0.10.0
+# Stand der Umsetzung AIBOS v0.11.0
 
-v0.10.0 entsteht im Rapid Prototyping (Lauf `rp-2026-12-21-01` im Konzeptprojekt); die Themen stehen im Aufgreifen-Memo 36 in `AIBOS-AA-AIbex-AIBOS/@Memo/V0.9/`. Je Iteration ein Teilziel; jeder Kandidat `v0.10.0-rc<n>` führt diese Tabelle nach.
+v0.11.0 entsteht in der verkürzten Form im Zug „--yes“; Umsetzungsplan mit den Schritten 0–8 in Memo 01 in `AIBOS-AA-AIbex-AIBOS/@Memo/V0.11/` (Festlegungen FL226–FL236), Absicht `@Plan/Intent.md` 4.0, Abnahmetest `@Spec/V0.11/01 Abnahme 0.11.0.md`.
 
-v0.9.1 ist abgeschlossen (Tag `v0.9.1`); frühere Stände stehen in `STATUS.md` der Tags `v0.9.1`, `v0.9.0`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.3`, `v0.6.2`, `v0.6.1` und `v0.6.0`.
+v0.10.0 ist abgeschlossen (Tag `v0.10.0`); frühere Stände stehen in `STATUS.md` der Tags `v0.10.0`, `v0.9.1`, `v0.9.0`, `v0.7.1`, `v0.7.0`, `v0.6.6`, `v0.6.3`, `v0.6.2`, `v0.6.1` und `v0.6.0`.
 
-| # | Teilziel | Ergebnis | Spec | Stand |
-|---|---|---|---|---|
-| T1 | **Pakettyp `plugin`** mit Bezug auf `knowledge-plugins` (Memo 36, Nr. 19) | `package.TYPES` mit `plugin`; kein Modul, keine Elemente; Prüfung beim Holen `package.plugin_problems` (Name `plugin-<name>`, `plugin/plugin.json` lesbar, `id` = Name ohne `plugin-`); Spec 06, Abschnitt *Plugins*, nennt `knowledge-plugins` als Quelle der Regel. Test `t30-plugin.sh` (12 Prüfungen) | 06 | ☑ freigegeben auf `0.10.0-rc1` (Konzept-Repo V0.10, Memo 55) |
-| T2 | weitere Themen aus Memo 36 (Scope, Pakettyp `workflow`, Paket-Logo, Laufzeit von `--run`, Fortschritt, Live-Tests, Projekt umbenennen) | | | ☐ |
+| # | Schritt | Ergebnis | Stand |
+|---|---|---|---|
+| 0 | Ausgangsprüfung `tests/run` auf `v0.10.0` | 2102 grün | ☑ |
+| 1 | Spec 01, 02, 04, 06 nachführen | | ☐ |
+| 2 | Pakettyp `workflow`, Logo-Prüfung; `t31-types.sh` | | ☐ |
+| 3 | Scope-Wortlaut in den Hooks, Skill `aibos-context`; `t06`, `t08` | | ☐ |
+| 4 | Fortschritt bei `--activate`; `t04` | | ☐ |
+| 5 | `aibos --workspace rename`; `t32-rename.sh` | | ☐ |
+| 6 | Live-Tests `changeover.sh`, `rothirsch.sh` entfernen | | ☐ |
+| 7 | Kandidat `v0.11.0-rc1` | | ☐ |
+| 8 | Abnahme im Sandkasten (A0–A6) | | ☐ |
