@@ -316,8 +316,6 @@ installed to `~/.aibos/versions/v<version>/doc/spec/` (with `--system`:
   tests/live/permit.sh       # PreToolUse hook: release in an AIBOS workspace, deny and ask rules
   tests/live/outside.sh      # a session outside an AIBOS workspace
   tests/live/workers.sh      # worker-deno, worker-yt-dlp against the real PyPI
-  tests/live/rothirsch.sh    # distribution Rothirsch in a sandbox (PyPI)
-  tests/live/changeover.sh   # activation of a vault of 0.5.1 with packages and workhorses (PyPI)
   tests/live/fresh.sh        # install in the smallest environment (fresh HOME, python3 without PyYAML)
   dev/doc-outputs.sh         # outputs of README and tutorials from a sandbox of the package repos
 ```

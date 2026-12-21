@@ -12,7 +12,7 @@
       echo '          tests/live/fresh.sh --version   # print version'
       echo '   not part of tests/run: needs python3.11 and network access (PyPI for PyYAML, GitHub for stup and'
       echo '   the real hub, read only)'
-      echo '   see also: tests/live/rothirsch.sh, aibos --install'
+      echo '   see also: tests/run t21, aibos --install'
       exit 1
    fi
 

@@ -12,6 +12,6 @@ v0.10.0 ist abgeschlossen (Tag `v0.10.0`); frühere Stände stehen in `STATUS.md
 | 3 | Scope-Wortlaut in den Hooks, Skill `aibos-context`; `t06`, `t08` | „Ermittle Scope“, „Scope ermittelt (id, n Dateien)“ in `AIBOS-CONTEXT-MANDATORY` und `-CHECK`; Skill spricht von Scope; `t06` 94, `t08` 114 Prüfungen | ☑ |
 | 4 | Fortschritt bei `--activate`; `t04` | `ui.progress`; `checking` auf stderr, `registering` auf stdout ab 10 Projekten; `t04` 92 Prüfungen | ☑ |
 | 5 | `aibos --workspace rename`; `t32-rename.sh` | `workspace.rename` mit Ordner, `.gitignore` darüber, `workspace.yaml`, `workspace.local.yaml`, Registrierung, `workers.yaml`, Hinweisen; Hilfe in `bin/aibos`; `t32` 49 Prüfungen | ☑ |
-| 6 | Live-Tests `changeover.sh`, `rothirsch.sh` entfernen | | ☐ |
+| 6 | Live-Tests `changeover.sh`, `rothirsch.sh` entfernen | entfernt; Verweise in `README.md`, `tests/live/fresh.sh`, `dev/doc-outputs.sh` auf `tests/run t21` | ☑ |
 | 7 | Kandidat `v0.11.0-rc1` | | ☐ |
 | 8 | Abnahme im Sandkasten (A0–A6) | | ☐ |

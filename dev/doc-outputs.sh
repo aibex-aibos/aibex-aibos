@@ -7,7 +7,7 @@
       echo '          dev/doc-outputs.sh --version    # print version'
       echo '   <repos>: the package repos (default ~/git/AIbex); tutorial 05 sets up the workhorses from'
       echo '   PyPI, tutorial 04 clones from GitHub (network); nothing outside the sandbox is changed'
-      echo '   see also: doc/tutorials, tests/live/rothirsch.sh'
+      echo '   see also: doc/tutorials, tests/run t21'
       exit 1
    fi
 
