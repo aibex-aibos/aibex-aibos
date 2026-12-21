@@ -13,5 +13,5 @@ v0.10.0 ist abgeschlossen (Tag `v0.10.0`); frühere Stände stehen in `STATUS.md
 | 4 | Fortschritt bei `--activate`; `t04` | `ui.progress`; `checking` auf stderr, `registering` auf stdout ab 10 Projekten; `t04` 92 Prüfungen | ☑ |
 | 5 | `aibos --workspace rename`; `t32-rename.sh` | `workspace.rename` mit Ordner, `.gitignore` darüber, `workspace.yaml`, `workspace.local.yaml`, Registrierung, `workers.yaml`, Hinweisen; Hilfe in `bin/aibos`; `t32` 49 Prüfungen | ☑ |
 | 6 | Live-Tests `changeover.sh`, `rothirsch.sh` entfernen | entfernt; Verweise in `README.md`, `tests/live/fresh.sh`, `dev/doc-outputs.sh` auf `tests/run t21` | ☑ |
-| 7 | Kandidat `v0.11.0-rc1` | | ☐ |
-| 8 | Abnahme im Sandkasten (A0–A6) | | ☐ |
+| 7 | Kandidat `v0.11.0-rc1` | `VERSION`, `manifest.yaml` auf `0.11.0-rc1`; `tests/run` 2188 grün | ☑ |
+| 8 | Abnahme im Sandkasten (A0–A6) | A0: `tests/run` 2188, Live-Tests `hooks` 9, `permit` 13, `workers` 14 grün; A1–A5 in `t31`, `t06`, `t04`, `t32`; A6 Lesen durch den Auftraggeber; A7 nach Rückfrage (Konzept-Repo V0.11, Memo 02) | ◐ |
