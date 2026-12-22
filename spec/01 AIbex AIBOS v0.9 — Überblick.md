@@ -2,7 +2,7 @@
 title: "AIbex AIBOS v0.9 — Überblick"
 date: 2026-12-22
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.9]
 number: 01
 related:
@@ -207,11 +207,11 @@ v0.11.0 bringt die übrigen Themen aus dem Aufgreifen der Tickets an `aibos` (V0
 | Workflows, Wissen mit Rohwissen und Fassung | v0.10 oder später |
 | Wünsche aus V0.99, Memo 19 (Auslagern, Drive für große Dateien, weitere Sync-Dienste) | offen |
 
-### Windows (Arbeitstitel; Nummer bei Freigabe der Spec)
+### v0.12.0 — Windows
 
-Die Version „Windows“ bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06–22; Absicht `@Plan/Intent.md` 1.1); auf macOS und Linux ändert sich das Verhalten nicht. Der Abnahmetest steht dort in `@Spec/01 Abnahme Windows.md`. Die Nummer ist die nächste freie Minor-Version bei der Freigabe dieser Spec (BW-Windows, Memo 08: F3).
+v0.12.0 bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06–23; Absicht `@Plan/Intent.md`); auf macOS und Linux ändert sich das Verhalten nicht; sonst gilt v0.11.0 unverändert. Der Abnahmetest steht dort in `@Spec/01 Abnahme 0.12.0.md`. Die Nummer ist die nächste freie Minor-Version bei der Freigabe dieser Spec; „Resources“ folgt als v0.13.0 (BW-Windows, Memos 08: F3, 23: F21).
 
-| in „Windows“ | Memos (BW-Windows) |
+| in v0.12.0 | Memos (BW-Windows) |
 |---|---|
 | Schichten Schale, Kernel, Core; `lib/aibos/core.py` mit Umsetzungen für `darwin` und `win32` (Spec 04, *Plattformen und Core*) | 06, 08, 17, 18 (F1, F14) |
 | Grundumfang unter Windows mit festem Satz für die übrigen Befehle (Spec 04) | 11, 17, 20 (F8, FL6, FL11) |

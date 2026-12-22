@@ -2,7 +2,7 @@
 title: "Installation und Konfiguration"
 date: 2026-12-22
 author: iHux
-status: Entwurf
+status: Spec
 tags: [spec, aibos, v0.9, installation, konfiguration]
 number: 04
 related:
@@ -398,7 +398,7 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 
 ## Plattformen und Core
 
-AIBOS läuft auf **macOS** (und Linux) und ab dieser Version auf **Windows 11**. Es gibt eine Codebasis in drei Schichten (BW-Windows, Memos 06, 08: F1, 17: F14):
+AIBOS läuft auf **macOS** (und Linux) und ab v0.12.0 auf **Windows 11**. Es gibt eine Codebasis in drei Schichten (BW-Windows, Memos 06, 08: F1, 17: F14):
 
 | Schicht | Inhalt | sichtbar für |
 |---|---|---|
