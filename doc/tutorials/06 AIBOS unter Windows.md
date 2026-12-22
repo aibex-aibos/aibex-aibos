@@ -87,8 +87,10 @@ Die letzte Zeile lautet `Result: 1 of 1 project integer`.
 Lege an der Vault-Root eine Regel an:
 
 ```powershell
-New-Item -ItemType Directory "$HOME\§Demo\@\@Rule" -Force; Set-Content -Encoding utf8 "$HOME\§Demo\@\@Rule\Servus.md" "Jede Antwort beginnt mit 'Servus'."
+New-Item -ItemType Directory "$HOME\§Demo\@\@Rule" -Force; [IO.File]::WriteAllText("$HOME\§Demo\@\@Rule\Servus.md", "Jede Antwort beginnt mit 'Servus'.")
 ```
+
+`[IO.File]::WriteAllText` schreibt UTF-8 ohne unsichtbare Zeichen am Anfang (BOM), so wie alle Dateien von AIBOS; `Set-Content -Encoding utf8` setzt in Windows PowerShell 5 ein BOM.
 
 Dann starte Claude im Projekt und frag etwas:
 
