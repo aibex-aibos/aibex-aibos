@@ -125,7 +125,7 @@
    (cd "$P" && "$F" --skill aibos-integrity > /dev/null 2>&1)
    check A4 "aibos --skill aibos-integrity in the project" "$?"
    if [ -n "$LIVE" ]; then
-      J="$(cd "$P" && claude -p "/aibos-integrity" --setting-sources project --output-format json 2>&1)"
+      J="$(cd "$P" && claude -p "/aibos-integrity" --setting-sources project --settings "$HOME/.claude/settings.json" --output-format json 2>&1)"   # only the AIBOS hooks, no user rules (E7)
       printf '%s' "$J" | grep -q '"permission_denials":\[\]'
       check A4 "claude -p /aibos-integrity: permission_denials empty" "$?"
    fi
