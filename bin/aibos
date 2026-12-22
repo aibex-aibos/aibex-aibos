@@ -64,7 +64,11 @@
 
    HERE="$(cd "$(dirname "$0")/.." && pwd)"      # installation or repo root
    PY="$HERE/python/bin/python"                  # venv of an installation
-   [ -x "$PY" ] || PY="python3"                  # clone: system python (stdlib only)
+   [ -x "$PY" ] || PY="$HERE/python/Scripts/python.exe"   # venv under Windows (v0.12.0, spec 04)
+   if [ ! -x "$PY" ]; then                       # clone: system python (stdlib only)
+      PY="python3"
+      python3 -c "" >/dev/null 2>&1 || PY="python"   # Windows: no python3, or the Store placeholder (W1)
+   fi
    export PYTHONUTF8=1                           # UTF-8 on every platform (v0.12.0, spec 04: FL7)
 
 #===============================================================================

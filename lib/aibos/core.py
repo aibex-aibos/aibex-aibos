@@ -107,6 +107,83 @@ def _retry(fn, *args):
             time.sleep(0.2 * (i + 1))
 
 
+# ---------------------------------------------------------------------------
+# Python (W1, W7; FL13)
+# ---------------------------------------------------------------------------
+
+PROBE = "import sys, venv, ensurepip; print('%d %d' % sys.version_info[:2])"
+
+
+def python_candidates(path=None):
+    """Commands that may start a Python, in this order: python3 on macOS and Linux; python, then
+    py -3 under Windows. The placeholder from the Microsoft Store (WindowsApps) does not count."""
+    if PLATFORM != "win32":
+        found = shutil.which("python3", path=path)
+        return [[found]] if found else []
+    out = []
+    found = shutil.which("python", path=path)
+    if found and "windowsapps" not in found.replace("/", "\\").lower():
+        out.append([found])
+    py = shutil.which("py", path=path)
+    if py:
+        out.append([py, "-3"])
+    return out
+
+
+def find_python(minimum=(3, 11), path=None):
+    """The first Python of python_candidates with at least `minimum` and the modules venv and
+    ensurepip, as a command list; None if there is none."""
+    for cmd in python_candidates(path):
+        try:
+            r = run([*cmd, "-c", PROBE], capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if r.returncode == 0:
+            try:
+                if tuple(int(x) for x in r.stdout.split()[:2]) >= tuple(minimum):
+                    return cmd
+            except ValueError:
+                pass
+    return None
+
+
+def venv_python(venv):
+    """The Python of a venv: <venv>/bin/python, under Windows <venv>/Scripts/python.exe."""
+    venv = Path(venv)
+    return venv / "Scripts" / "python.exe" if PLATFORM == "win32" else venv / "bin" / "python"
+
+
+def kit_key():
+    """Key of the install hints for the basic kit: darwin, linux or win32."""
+    if PLATFORM == "win32":
+        return "win32"
+    return "darwin" if sys.platform == "darwin" else "linux"
+
+
+# ---------------------------------------------------------------------------
+# forwarder for PowerShell and cmd (spec 04, Windows; F16)
+# ---------------------------------------------------------------------------
+
+CMD_MARK = "rem forwarder: ~/.aibos/bin/aibos.cmd"
+CMD_FORWARDER = f"""@echo off
+{CMD_MARK} (AIBOS, spec 04: Plattformen und Core)
+rem Calls the bash forwarder next to this file with bash.exe of Git for Windows; same choice of version.
+setlocal
+set "AIBOS_BASH=%ProgramFiles%\\Git\\bin\\bash.exe"
+if not exist "%AIBOS_BASH%" for %%B in (bash.exe) do set "AIBOS_BASH=%%~$PATH:B"
+if "%AIBOS_BASH%"=="" (
+   echo *** aibos: Git Bash not found; install Git for Windows 1>&2
+   exit /b 1
+)
+"%AIBOS_BASH%" "%~dp0aibos" %*
+"""
+
+
+def cmd_forwarder():
+    """Name and text of the forwarder for PowerShell and cmd; None on macOS and Linux."""
+    return ("aibos.cmd", CMD_FORWARDER) if PLATFORM == "win32" else None
+
+
 def replace(src, dst):
     """os.replace; under Windows retried while another program holds the file (FL13)."""
     return _retry(os.replace, src, dst)

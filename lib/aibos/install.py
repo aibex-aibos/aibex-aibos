@@ -267,6 +267,9 @@ KIT_HINTS = {                                       # spec 04, aibos --prepare: 
                "gh": "brew install gh or cli.github.com"},
     "linux": {"python3": "sudo apt install python3 python3-venv python3-pip (dnf: python3 python3-pip)",
               "git": "sudo apt install git (dnf: git)", "gh": "cli.github.com"},
+    "win32": {"python3": "python.org (Python 3.11 or newer) or: winget install Python.Python.3.13",
+              "git": "Git for Windows with Git Bash: git-scm.com or winget install Git.Git",
+              "gh": "winget install GitHub.cli or cli.github.com"},
 }
 KIT_NAMES = {"python3": "python3 >= 3.11 with venv and pip", "git": "git", "gh": "gh (developer kit)"}
 
@@ -277,13 +280,7 @@ def basic_kit(dev=False):
     PATH for this check (tests)."""
     path = legacy.env("AIBOS_PREPARE_PATH")
     missing = []
-    py = shutil.which("python3", path=path)
-    good = False
-    if py:
-        r = core.run([py, "-c", "import sys, venv, ensurepip; print('%d %d' % sys.version_info[:2])"],
-                           capture_output=True, text=True)
-        good = r.returncode == 0 and tuple(int(x) for x in r.stdout.split()) >= (3, 11)
-    if not good:
+    if not core.find_python((3, 11), path=path):         # python3; python or py -3 under Windows (v0.12.0)
         missing.append("python3")
     if not shutil.which("git", path=path):
         missing.append("git")
@@ -293,7 +290,7 @@ def basic_kit(dev=False):
 
 
 def kit_lines(missing):
-    hints = KIT_HINTS.get("darwin" if sys.platform == "darwin" else "linux")
+    hints = KIT_HINTS.get(core.kit_key())
     return [f"missing: {KIT_NAMES[m]} — {hints[m]}" for m in missing]
 
 
@@ -422,9 +419,9 @@ def build(stage, tag, root, entries):
             if pip:
                 run(f"{pip} {shlex.quote(str(req))}", shell=True)
             else:
-                run([str(inst / "python" / "bin" / "python"), "-m", "pip", "install", "-q",
+                run([str(core.venv_python(inst / "python")), "-m", "pip", "install", "-q",
                      "--disable-pip-version-check", "-r", str(req)])      # no [notice] lines (O1)
-        run([str(inst / "python" / "bin" / "python"), "-m", "compileall", "-q", str(inst / "lib")],
+        run([str(core.venv_python(inst / "python")), "-m", "compileall", "-q", str(inst / "lib")],
             stdout=subprocess.DEVNULL)
         core.rename_dir(inst, final)
     finally:
@@ -463,6 +460,15 @@ def plan_forwarders(plan, src):
             target.parent.mkdir(parents=True, exist_ok=True)
             core.write_script(target, text)
         plan.add(what, put)
+    cmd = core.cmd_forwarder()                       # Windows: aibos.cmd for PowerShell and cmd (F16)
+    if cmd:
+        name, body = cmd
+        f = target.parent / name
+        if not f.exists() or f.read_text(encoding="utf-8", errors="replace") != body:
+            def put_cmd(f=f, body=body):
+                f.parent.mkdir(parents=True, exist_ok=True)
+                core.write_text(f, body)
+            plan.add(f"forwarder {f} for PowerShell and cmd", put_cmd)
     for tool in TOOLS + OLD_TOOLS:
         old = paths.bin_dir() / tool
         if old.is_file():
