@@ -182,7 +182,7 @@ def init(path=None, assistant=None, name=None, accept_name=False):
     p = Path(os.path.abspath(path or paths.cwd()))
     rename = None
     if name:
-        if "/" in name or not name.strip():
+        if not core.valid_folder_name(name):          # under Windows also \ : * ? " < > | and CON, NUL …
             raise Abort(f"{name} is not a folder name")
         if p.exists() and p.name != name:
             rename = (p, p.parent / name)

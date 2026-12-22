@@ -23,3 +23,4 @@ Inhaltsverzeichnis der Dokumentation, die mit jeder Version installiert wird, un
 | `03 Pakete und Taschenrechner.md` | Pakete holen, die Demo-App Taschenrechner |
 | `04 Workspaces.md` | Workspaces auf mehreren Rechnern: `attach`, `sync`, `detach`, Namensschema, `sync:` |
 | `05 Arbeitspferde und Distributionen.md` | Arbeitspferde (Freigabe im Chat, Modelle) und die Distribution Rothirsch |
+| `06 AIBOS unter Windows.md` | Grundausstattung, Installation mit Git Bash, `aibos.cmd`, Vault und Regel unter Windows 11 |

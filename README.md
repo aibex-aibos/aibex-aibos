@@ -24,7 +24,9 @@ come as **workhorses**: AIBOS sets them up once per version on the machine. A
 
 macOS or Linux with `bash`, `git`, `python3` (3.11 or newer, with the modules
 `venv` and `pip`; on macOS e.g. `brew install python`, the `python3` of the system
-is too old) and [Claude Code](https://claude.com/claude-code) as the host
+is too old) and [Claude Code](https://claude.com/claude-code) as the host. Since
+v0.12.0 also Windows 11 with Git for Windows (Git Bash), Python 3.11 or newer and
+Claude Code, with the basic scope of commands (tutorial 06)
 (`aibos --install` checks this basic kit itself and stops with a hint if something
 is missing). `gh` (GitHub CLI) is needed only to search hubs without an index and
 for `aibos --contribute`. Setting up workhorses needs access to PyPI.
@@ -264,6 +266,7 @@ The tutorials (German) walk through a demo vault:
 - [`03 Pakete und Taschenrechner`](doc/tutorials/03%20Pakete%20und%20Taschenrechner.md) — hubs, fetch, deploy, the calculator, contribute
 - [`04 Workspaces`](doc/tutorials/04%20Workspaces.md) — `workspace.yaml`, `attach`, `sync`, `detach`, `remove`, `status`, `freeze`, the four kinds of drives
 - [`05 Arbeitspferde und Distributionen`](doc/tutorials/05%20Arbeitspferde%20und%20Distributionen.md) — Rothirsch, workhorses, forwarders, a second machine
+- [`06 AIBOS unter Windows`](doc/tutorials/06%20AIBOS%20unter%20Windows.md) — basic kit, installation with Git Bash, `aibos.cmd`, a vault and a rule on Windows 11
 
 
 ## Command line

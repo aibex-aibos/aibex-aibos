@@ -216,7 +216,7 @@ def setup(d, m, project):
                 pip += ["--no-index", "--find-links", links]
             run(pip, cwd=d)
             if w.get("python"):                     # v0.7.3: bin/<name> -> python of the venv (F434, FL123)
-                os.symlink("python", new / "bin" / w["python"])
+                core.link("python", new / "bin" / w["python"])   # a copy under Windows without the right (F12)
         else:
             new.mkdir(parents=True)
             run(["bash", str(d / w["setup"])], cwd=d, env=env_for(d, new))

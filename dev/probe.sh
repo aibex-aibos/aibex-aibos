@@ -138,6 +138,18 @@
    check A4 "line ending LF in lock.yaml, config.yaml, settings.json, forwarder" "$CR"
 
 #===============================================================================
+# A5: under Windows a command outside the basic scope ends with the fixed sentence (FL6)
+#===============================================================================
+
+   if command -v cygpath >/dev/null 2>&1; then
+      for C in "--workspace sync --plan" "--worker" "--mod"; do
+         (cd "$P" && "$F" $C > "$WORK/probe-scope.log" 2>&1); RC=$?
+         grep -q "not available on Windows in AIBOS $VER; see the spec 04" "$WORK/probe-scope.log" && [ "$RC" == "1" ]
+         check A5 "aibos $C: fixed sentence, exit 1" "$?" "$WORK/probe-scope.log"
+      done
+   fi
+
+#===============================================================================
 # A7: the installation of the real user stays untouched (sandbox only)
 #===============================================================================
 

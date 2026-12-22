@@ -297,6 +297,8 @@ def sync_message(ctx):
     """With sync: auto or auto-push, fetch and merge the project of the session, never save (F185,
     F189, F230)."""
     from . import workspace
+    if core.PLATFORM == "win32":                      # no AIBOS drive under Windows yet (FL16)
+        return None
     info = workspace_info(ctx)
     if info is None or info[1] not in ("auto", "auto-push") or info[2] or ctx.project is None:
         return None

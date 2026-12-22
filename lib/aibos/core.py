@@ -279,6 +279,96 @@ def managed_settings_files():
             Path("/etc/claude-code/managed-settings.json")]                          # Linux
 
 
+# ---------------------------------------------------------------------------
+# basic scope under Windows (spec 04, Windows; F8, FL6, FL11)
+# ---------------------------------------------------------------------------
+
+BASIC = {"--context", "--register", "--assistant", "--init", "--integrity", "--activate", "--deactivate",
+         "--fetch", "--deploy", "--install", "--versions", "--config", "--style", "--ticket", "--skill",
+         "--gui", "--library", "--hubs", "--workspaces", "--version", "-?", "--help"}
+
+
+def version():
+    """Version of the running kernel, from VERSION next to lib/."""
+    try:
+        return (Path(__file__).resolve().parents[2] / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "?"
+
+
+def not_on_windows():
+    """The fixed sentence after "*** aibos <command>: " (spec 04, FL6)."""
+    return f'not available on Windows in AIBOS {version()}; see the spec 04, "Plattformen und Core"'
+
+
+def out_of_scope(cmd, args):
+    """Under Windows: the command if it lies outside the basic scope, else None; never on macOS."""
+    if PLATFORM != "win32":
+        return None
+    if cmd not in BASIC:
+        return cmd
+    if cmd == "--install" and "--system" in args:
+        return "--install --system"
+    if cmd == "--workspaces" and [a for a in args if a != "--json"]:
+        return "--workspaces " + args[0]           # only reading the list is in the basic scope
+    return None
+
+
+def uid():
+    """The uid of the current user; None under Windows, where files have no uid that counts (W17)."""
+    return None if PLATFORM == "win32" else os.getuid()
+
+
+def prefix():
+    """The system place of installations (/opt/aibos); None under Windows: no --system (FL8)."""
+    return None if PLATFORM == "win32" else Path("/opt/aibos")
+
+
+def cloud_roots():
+    """Folders below the home folder that a cloud service synchronises (spec 06, sync:; W16)."""
+    if PLATFORM == "win32":
+        return ("OneDrive", "Dropbox", "iCloudDrive", "Google Drive")
+    return ("Library/CloudStorage", "Library/Mobile Documents", "Dropbox")
+
+
+RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
+def valid_folder_name(name):
+    """A name that can be a folder: not empty, no /; under Windows also none of \\ : * ? " < > |,
+    no reserved name like CON or NUL and no dot or blank at the end."""
+    if not name or not name.strip() or "/" in name:
+        return False
+    if PLATFORM != "win32":
+        return True
+    if any(c in name for c in '\\:*?"<>|') or name[-1] in ". ":
+        return False
+    return name.split(".")[0].upper() not in RESERVED
+
+
+def link(src, dst):
+    """A symlink dst -> src; under Windows without the right (WinError 1314) a copy (F12)."""
+    try:
+        os.symlink(src, dst, target_is_directory=os.path.isdir(os.path.join(os.path.dirname(str(dst)), str(src))))
+    except OSError as e:
+        if PLATFORM != "win32" or getattr(e, "winerror", None) != 1314:
+            raise
+        real = os.path.join(os.path.dirname(str(dst)), str(src))
+        if os.path.isdir(real):
+            shutil.copytree(real, dst)
+        else:
+            shutil.copy2(real, dst)
+
+
+def git_identity_ok():
+    """git can name the author of a commit (user.name, user.email or what git derives itself);
+    under Windows git derives nothing, so commits of AIBOS fail without them (B2)."""
+    try:
+        return run(["git", "var", "GIT_COMMITTER_IDENT"], capture_output=True, text=True).returncode == 0
+    except OSError:
+        return True                                 # no git: the basic kit reports that
+
+
 def cmd_forwarder():
     """Name and text of the forwarder for PowerShell and cmd; None on macOS and Linux."""
     return ("aibos.cmd", CMD_FORWARDER) if PLATFORM == "win32" else None

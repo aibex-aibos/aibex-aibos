@@ -392,6 +392,8 @@ class Fetch:
         workhorses they depend on first; conflicts of programs in the chain abort (spec 07, F9).
         Returns the paths a restore removes again (installations, new forwarders)."""
         ws = {n: p for n, p in picks.items() if p.manifest.type == "worker"}
+        if ws and core.PLATFORM == "win32":           # no workhorses under Windows yet (spec 06, F8)
+            raise Abort(core.not_on_windows() + "; the packages " + ", ".join(sorted(ws)) + " are workhorses")
         clash = worker.conflicts(self.project, ws, lambda n: ws[n].manifest.worker["programs"])
         if clash:
             raise Abort("; ".join(f"the packages {' and '.join(pkgs)} both bring the program {prog} "

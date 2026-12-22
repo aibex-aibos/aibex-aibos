@@ -708,7 +708,7 @@ def plan_user(plan, src, repo):
 def own_uid():
     """The uid that counts as the current user; AIBOS_TEST_UID in tests (spec 04; V0.6, memo 153: F151)."""
     v = legacy.env("AIBOS_TEST_UID", "")
-    return int(v) if v.isdigit() else os.getuid()
+    return int(v) if v.isdigit() else core.uid()      # None under Windows (W17)
 
 
 def workers_projects():
@@ -722,7 +722,7 @@ def workers_projects():
             p = m.group(1)
             if own:
                 try:
-                    if not os.path.isdir(p) or os.stat(p).st_uid != own_uid():
+                    if not os.path.isdir(p) or (own_uid() is not None and os.stat(p).st_uid != own_uid()):
                         continue
                 except OSError:
                     continue
@@ -1046,6 +1046,9 @@ def install(version, system=False):
             plan.add(f"install {tag} from {repo} -> {root / tag} (read-only)",
                      lambda: build(stage, tag, root, entries))
         plan_user(plan, src, repo if clone_of_this() else None)
+        if not core.git_identity_ok():                # v0.12.0 (B2): commits of AIBOS would fail
+            plan.add("note: git has no user.name and user.email; AIBOS commits fail until you run: "
+                     'git config --global user.name "<name>" and git config --global user.email <address>')
         for line in vault_lines(tag):
             plan.add(line)
         marks = legacy_candidates()

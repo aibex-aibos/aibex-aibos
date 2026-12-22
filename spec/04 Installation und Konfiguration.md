@@ -420,12 +420,14 @@ Außer `core.py` fragt kein Modul nach der Plattform (`sys.platform`, `os.name`)
 | Orte | `home()`, `to_native()`, `to_posix()`, `prefix()`, `managed_settings_files()`, `cloud_roots()` | wie bisher | `home()` aus `USERPROFILE`; Pfade aus Git Bash (`/c/…`) werden umgesetzt; `prefix()` ohne Wert (kein `--system`); Managed Settings nur aus `AIBOS_MANAGED_SETTINGS` (BW-Windows, Memo 17: FL9) |
 | Hinweise | `kit_hints()`, `valid_folder_name()`, `junk_files()` | wie bisher | Git for Windows, Python von python.org oder `winget`; verbotene Zeichen `\ : * ? " < > \|` und Namen wie `CON`, `NUL`; `Thumbs.db`, `desktop.ini` |
 | Verknüpfungen | `link(src, dst)` | Symlink | Symlink; scheitert er mit WinError 1314, eine Kopie (BW-Windows, Memo 16: F12) |
+| Grundumfang | `out_of_scope(cmd, args)`, `not_on_windows()`, `version()` | nie | Befehl außerhalb des Grundumfangs und der feste Satz (*Windows*) |
+| Sonstiges | `uid()`, `prefix()`, `cloud_roots()`, `valid_folder_name()`, `git_identity_ok()` | `os.getuid()`, `/opt/aibos`, `Library/CloudStorage` … | keine uid, kein Systemort (`paths.prefix()` fällt auf `~/.aibos` zurück), `OneDrive` …, verbotene Zeichen und Namen |
 
 Alles, was AIBOS schreibt, steht auf allen Plattformen mit Zeilenende LF und in UTF-8. Der Weiterleiter setzt `PYTHONUTF8=1`; das Repo hat eine `.gitattributes` mit `* text=auto eol=lf` (BW-Windows, Memo 17: FL7).
 
 ### Windows
 
-- **Grundausstattung:** Git for Windows (Pflicht: Claude Code führt Hooks und das Bash-Werkzeug in Git Bash aus, BW-Windows, Memo 14) und Python ≥ 3.11 mit `venv` und `pip`, als `python` oder `py`.
+- **Grundausstattung:** Git for Windows (Pflicht: Claude Code führt Hooks und das Bash-Werkzeug in Git Bash aus, BW-Windows, Memo 14) und Python ≥ 3.11 mit `venv` und `pip`, als `python` oder `py`. Git braucht `user.name` und `user.email`, weil Git sie unter Windows nicht selbst ableitet; kann Git keinen Namen bilden (`git var GIT_COMMITTER_IDENT` scheitert), nennt der Plan von `aibos --install` auf jeder Plattform die Zeile `note: git has no user.name and user.email; AIBOS commits fail until you run: …` (`core.git_identity_ok`; BW-Windows, Memo 29: B2).
 - **Weiterleiter:** `~/.aibos/bin/aibos` ist auch unter Windows ein Bash-Skript; Hooks und Kernel-Skills rufen ihn aus Git Bash auf. Er findet das Python einer Installation unter `python/Scripts/python.exe`. Für Menschen in PowerShell oder `cmd` legt `aibos --install` daneben `~/.aibos/bin/aibos.cmd` an. Es ruft den Weiterleiter mit dem `bash.exe` von Git for Windows auf und reicht alle Argumente durch; so gilt dieselbe Wahl der Version wie in Hooks und Skills. Hooks und Hüllen nennen es nie (BW-Windows, Memo 15: F11; Memo 19: FL12).
 - **Hooks und Hüllen** schreiben den Weiterleiter in der Form von `forwarder_text()`.
 - **Kein Systemort:** `--system` und `/opt/aibos` gibt es unter Windows nicht (BW-Windows, Memo 17: FL8).

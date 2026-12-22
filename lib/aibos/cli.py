@@ -52,6 +52,10 @@ def main(argv):
             argv = [a for a in argv if a != flag]
             ui.MODE = mode
     cmd, args = argv[0], argv[1:]
+    blocked = core.out_of_scope(cmd, args)            # Windows: only the basic scope (spec 04, FL6)
+    if blocked:
+        print(f"*** aibos {blocked}: {core.not_on_windows()}", file=sys.stderr)
+        return 1
     try:
         if cmd == "--prepare" and args in ([], ["--dev"]):
             return install.prepare(dev=args == ["--dev"])

@@ -278,7 +278,7 @@ def cloud_folder(path):
     """The cloud service whose folder holds path, or None (spec 06; V0.6, memo 174: F188)."""
     p = Path(os.path.realpath(path))
     home = Path(os.path.realpath(paths.home()))
-    for c in CLOUD:
+    for c in core.cloud_roots():                      # v0.12.0: per platform (W16)
         base = home / c
         if p == base or base in p.parents:
             return c.split("/")[-1]

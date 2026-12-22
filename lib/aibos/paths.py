@@ -11,8 +11,11 @@ def home() -> Path:
 
 
 def prefix() -> Path:
-    """Shared installations, default /opt/aibos (AIBOS_PREFIX)."""
-    return Path(legacy.env("AIBOS_PREFIX", "/opt/aibos"))
+    """Shared installations, default /opt/aibos (AIBOS_PREFIX); under Windows there is no system
+    place (FL8): without AIBOS_PREFIX the user's ~/.aibos stands in, so lookups find nothing extra."""
+    from . import core
+    default = core.prefix()
+    return Path(legacy.env("AIBOS_PREFIX", str(default) if default else str(user_dir())))
 
 
 def user_dir() -> Path:
