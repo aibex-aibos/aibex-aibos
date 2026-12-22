@@ -312,7 +312,8 @@ def decision(raw):
     tool = d.get("tool_name")
     if tool not in (None, "Bash", "Skill", "Read"):
         return None
-    cwd = d.get("cwd") or paths.cwd()
+    cwd = d.get("cwd")                              # a Git Bash path /c/… counts as C:/… (v0.12.0);
+    cwd = core.to_native(cwd) if cwd else str(paths.cwd())    # a missing folder still allows nothing (E1)
     if tool == "Read":
         if not os.path.isdir(cwd) or config.load(cwd).kind != "aibos":       # R1
             return None
