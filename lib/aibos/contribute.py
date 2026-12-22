@@ -12,18 +12,17 @@ import datetime
 import os
 import re
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
-from . import config, hub, paths, ui
+from . import config, core, hub, paths, ui
 from .ui import Abort, Plan, say
 
 GITHUB = re.compile(r"^https://github\.com/([^/]+)/([^/]+?)(?:\.git)?/?$")
 
 
 def run(*cmd, cwd=None):
-    return subprocess.run(list(cmd), cwd=cwd, capture_output=True, text=True)
+    return core.run(list(cmd), cwd=cwd, capture_output=True, text=True)
 
 
 def locked(name):

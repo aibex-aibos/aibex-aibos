@@ -3,7 +3,7 @@
 import subprocess
 import sys
 
-from . import activate, aibosinit, assign, contribute, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, style, ticket, ui, worker, workspace, workspaces
+from . import activate, aibosinit, assign, contribute, core, deploy, fetch, gui, hub, install, integrity, mod, paths, registry, resolver, skills, style, ticket, ui, worker, workspace, workspaces
 
 USAGE = ("usage: aibos --prepare [--dev] | --install [v<version>] [--system] | --install distribution-<name> [<vault>] | --versions | --vaults [--prune] | --workspaces [add <path> | remove <path> | --scan | --prune] [--json] | --remove-version v<version>"
          " | --uninstall | --activate v<version> [<vault-root>] | --deactivate [<vault-root>] | --config [<path>]"
@@ -43,6 +43,7 @@ def init_command(args):
 
 
 def main(argv):
+    core.stdio_utf8()                               # output in UTF-8 (W12)
     if not argv:
         print(USAGE, file=sys.stderr)
         return 1

@@ -13,7 +13,6 @@ import os
 import re
 import shlex
 import shutil
-import stat
 import subprocess
 import sys
 import tarfile
@@ -21,6 +20,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+from . import core
 from . import paths
 from . import legacy
 from .ui import Abort, Plan, confirm, extra, say, warn  # noqa: F401 - Abort is part of the API
@@ -110,7 +110,7 @@ def set_entry(file, name, path):
         out.append(line)
     if not done:
         out.append(new)
-    file.write_text("\n".join(out) + "\n", encoding="utf-8")
+    core.write_text(file, "\n".join(out) + "\n")
 
 
 def drop_entry(file, name):
@@ -118,7 +118,7 @@ def drop_entry(file, name):
         return
     lines = [line for line in file.read_text(encoding="utf-8").splitlines()
              if not (ENTRY.match(line) and ENTRY.match(line).group(1) == name)]
-    file.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    core.write_text(file, "\n".join(lines) + ("\n" if lines else ""))
 
 
 def normalize(version):
@@ -129,32 +129,12 @@ def normalize(version):
 # files
 # ---------------------------------------------------------------------------
 
-def make_readonly(root):
-    """Remove write permission below root; symlinks are skipped (they point outside)."""
-    for dirpath, dirnames, filenames in os.walk(root, topdown=False):
-        for name in filenames + dirnames:
-            p = os.path.join(dirpath, name)
-            st = os.lstat(p)
-            if not stat.S_ISLNK(st.st_mode):
-                os.chmod(p, stat.S_IMODE(st.st_mode) & ~0o222)
-    os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) & ~0o222)
-
-
-def make_writable(root):
-    if not os.path.lexists(root):
-        return
-    os.chmod(root, stat.S_IMODE(os.lstat(root).st_mode) | 0o200)
-    for dirpath, dirnames, filenames in os.walk(root):
-        for name in dirnames + filenames:
-            p = os.path.join(dirpath, name)
-            st = os.lstat(p)
-            if not stat.S_ISLNK(st.st_mode):
-                os.chmod(p, stat.S_IMODE(st.st_mode) | 0o200)
+make_readonly = core.make_readonly                  # v0.12.0: in the core (spec 04, Plattformen und Core)
+make_writable = core.make_writable
 
 
 def remove_tree(root):
-    make_writable(root)
-    shutil.rmtree(root)
+    core.rmtree(root, missing_ok=False)
 
 
 def frontmatter(file):
@@ -185,7 +165,7 @@ def frontmatter(file):
 
 
 def run(cmd, **kw):
-    return subprocess.run(cmd, check=True, **kw)
+    return core.run(cmd, check=True, **kw)
 
 
 # ---------------------------------------------------------------------------
@@ -241,7 +221,7 @@ def plan_prepare(plan):
             plan.add(f"create ~/{d}", lambda d=d: (home / d).mkdir(parents=True))
 
     current = shutil.which("stup")
-    have = subprocess.run([current, "--version"], capture_output=True, text=True).stdout.strip() \
+    have = core.run([current, "--version"], capture_output=True, text=True).stdout.strip() \
         if current else ""
     url = paths.stup_url()
     try:
@@ -255,7 +235,7 @@ def plan_prepare(plan):
     if data is not None:
         tmp = Path(tempfile.mkdtemp()) / "stup"
         tmp.write_bytes(data)
-        new = subprocess.run(["bash", str(tmp), "--version"], capture_output=True, text=True).stdout.strip()
+        new = core.run(["bash", str(tmp), "--version"], capture_output=True, text=True).stdout.strip()
         if not current:
             target = home / "bin" / "stup"
             what = f"stup: install {new} -> ~/bin/stup"
@@ -300,7 +280,7 @@ def basic_kit(dev=False):
     py = shutil.which("python3", path=path)
     good = False
     if py:
-        r = subprocess.run([py, "-c", "import sys, venv, ensurepip; print('%d %d' % sys.version_info[:2])"],
+        r = core.run([py, "-c", "import sys, venv, ensurepip; print('%d %d' % sys.version_info[:2])"],
                            capture_output=True, text=True)
         good = r.returncode == 0 and tuple(int(x) for x in r.stdout.split()) >= (3, 11)
     if not good:
@@ -365,7 +345,7 @@ def find_repo():
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return core.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
 
 
 def choose_version(repo, version):
@@ -386,7 +366,7 @@ def choose_version(repo, version):
 def extract(repo, tag):
     """Stage the tagged tree in a temporary directory (nothing is installed yet)."""
     stage = Path(tempfile.mkdtemp(prefix="aibos-stage."))
-    data = subprocess.run(["git", "-C", str(repo), "archive", "--format=tar", tag],
+    data = core.run(["git", "-C", str(repo), "archive", "--format=tar", tag],
                           capture_output=True, check=True).stdout
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         if hasattr(tarfile, "data_filter"):
@@ -420,11 +400,11 @@ def build(stage, tag, root, entries):
         for d in ("bin", "lib", "templates"):
             if (stage / d).is_dir():
                 shutil.copytree(stage / d, inst / d, symlinks=True)
-        (inst / "VERSION").write_text(tag[1:] + "\n", encoding="utf-8")
+        core.write_text((inst / "VERSION"), tag[1:] + "\n")
         if (stage / "manifest.yaml").is_file():           # package manifest of the kernel (spec 06)
             text = (stage / "manifest.yaml").read_text(encoding="utf-8")
             text = re.sub(r"(?m)^version:.*$", f"version: {tag[1:]}", text, count=1)
-            (inst / "manifest.yaml").write_text(text, encoding="utf-8")
+            core.write_text((inst / "manifest.yaml"), text)
         for name, src in skills_of(stage):
             shutil.copytree(src, inst / "skills" / "aibos" / name)
         if (stage / "spec").is_dir():
@@ -446,7 +426,7 @@ def build(stage, tag, root, entries):
                      "--disable-pip-version-check", "-r", str(req)])      # no [notice] lines (O1)
         run([str(inst / "python" / "bin" / "python"), "-m", "compileall", "-q", str(inst / "lib")],
             stdout=subprocess.DEVNULL)
-        os.rename(inst, final)
+        core.rename_dir(inst, final)
     finally:
         remove_tree(tmp)
     make_readonly(final)
@@ -481,8 +461,7 @@ def plan_forwarders(plan, src):
     if what:
         def put():
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
-            target.chmod(0o755)
+            core.write_script(target, text)
         plan.add(what, put)
     for tool in TOOLS + OLD_TOOLS:
         old = paths.bin_dir() / tool
@@ -516,8 +495,7 @@ def plan_worker_forwarders(plan, src):
 
     def put():
         for f, _ in stale:
-            f.write_text(text, encoding="utf-8")
-            f.chmod(0o755)
+            core.write_script(f, text)
     plan.add(f"worker forwarders in {d}: update to {new}: "
              + ", ".join(f"{f.name} {v}" for f, v in stale), put)
     return True
@@ -628,8 +606,8 @@ def load_json(file):
 def write_json(file, data):
     file.parent.mkdir(parents=True, exist_ok=True)
     tmp = file.with_name(file.name + ".aibos-tmp")
-    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, file)
+    core.write_text(tmp, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    core.replace(tmp, file)
 
 
 def plan_hooks(plan):
@@ -682,7 +660,7 @@ def plan_skills(plan, src):
 
         def put(target=target, text=text):
             target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8")
+            core.write_text(target, text)
         plan.add(f"AIBOS skill /{name} -> {target.parent}", put)
     plan_alias(plan)
 
@@ -700,7 +678,7 @@ def plan_alias(plan):
 
     def put():
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(ALIAS, encoding="utf-8")
+        core.write_text(target, ALIAS)
     plan.add(f"alias /gui -> {target.parent}", put)
 
 
@@ -710,14 +688,14 @@ def plan_user(plan, src, repo):
     if not config.exists():
         def create():
             config.parent.mkdir(parents=True, exist_ok=True)
-            config.write_text("hosts: [claude-code]\n", encoding="utf-8")
+            core.write_text(config, "hosts: [claude-code]\n")
         plan.add("create ~/.aibos/config.yaml (hosts: [claude-code])", create)
     plan_hooks(plan)                                # no global wrappers since v0.6 (spec 03, I3)
     record = paths.user_dir() / "repo"
     if repo and (not record.is_file() or record.read_text(encoding="utf-8").strip() != str(repo)):
         def remember():
             record.parent.mkdir(parents=True, exist_ok=True)
-            record.write_text(f"{repo}\n", encoding="utf-8")
+            core.write_text(record, f"{repo}\n")
         plan.add(f"remember the clone {repo} in ~/.aibos/repo", remember)
 
 
@@ -893,7 +871,7 @@ def mark_legacy(d):
     f = d / ".aibos" / "config.yaml"
     f.parent.mkdir(parents=True, exist_ok=True)
     old = f.read_text(encoding="utf-8") if f.is_file() else ""
-    f.write_text("legacy: ai-brain\n" + old, encoding="utf-8")
+    core.write_text(f, "legacy: ai-brain\n" + old)
 
 
 def vault_lines(tag):
@@ -989,10 +967,10 @@ def changeover(system=False):
                     sudo = shutil.which(paths.sudo_cmd())
                     if not sudo:
                         raise Abort(f"--system needs sudo to change {f}")
-                    subprocess.run([sudo, "tee", str(f)], input=new, text=True, stdout=subprocess.DEVNULL,
+                    core.run([sudo, "tee", str(f)], input=new, text=True, stdout=subprocess.DEVNULL,
                                    check=True)
                 else:
-                    f.write_text(new, encoding="utf-8")
+                    core.write_text(f, new)
             steps.append((f"{f}: ~/.aios -> ~/.aibos ({n} line{'s' if n != 1 else ''})", put))
     settings = load_json(settings_file())
     new_settings = json.loads(json.dumps(settings))

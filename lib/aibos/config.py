@@ -12,6 +12,7 @@ import os
 import re
 from pathlib import Path
 
+from . import core
 from . import paths
 from . import legacy
 
@@ -428,7 +429,7 @@ def set_aibos(file, version):
     if not done:
         out.insert(0, f"aibos: {version}")
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("\n".join(out) + "\n", encoding="utf-8")
+    core.write_text(file, "\n".join(out) + "\n")
 
 
 def set_key(file, key, value):
@@ -445,20 +446,20 @@ def set_key(file, key, value):
     if not done:
         out.append(f"{key}: {value}")
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("\n".join(out) + "\n", encoding="utf-8")
+    core.write_text(file, "\n".join(out) + "\n")
 
 
 def drop_key(file, key):
     """Remove the line <key>: (line based, comments and other keys stay)."""
     lines = [line for line in file.read_text(encoding="utf-8").splitlines() if not line.startswith(f"{key}:")]
-    file.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+    core.write_text(file, "\n".join(lines) + ("\n" if lines else ""))
 
 
 def drop_aibos(file):
     """Remove the key aibos; an empty file (and an empty .aibos/) is removed. Returns what is left."""
     lines = [line for line in file.read_text(encoding="utf-8").splitlines() if not line.startswith("aibos:")]
     if any(strip_comment(line).strip() for line in lines):
-        file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        core.write_text(file, "\n".join(lines) + "\n")
         return "kept"
     file.unlink()
     try:
@@ -503,7 +504,7 @@ def set_skill(file, key, version, section="skills"):
         else:
             lines.insert(end, entry)
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    core.write_text(file, "\n".join(lines) + "\n")
 
 
 def drop_skill(file, key, section="skills"):
@@ -517,6 +518,6 @@ def drop_skill(file, key, section="skills"):
     block = [lines[i] for i in keep]
     rest = lines[:start] + (([f"{section}:"] + block) if any(strip_comment(x).strip() for x in block) else []) + lines[end:]
     if any(strip_comment(x).strip() for x in rest):
-        file.write_text("\n".join(rest) + "\n", encoding="utf-8")
+        core.write_text(file, "\n".join(rest) + "\n")
     else:
         file.unlink()

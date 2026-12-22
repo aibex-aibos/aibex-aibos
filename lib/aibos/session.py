@@ -10,6 +10,7 @@ import re
 import time
 from pathlib import Path
 
+from . import core
 from . import config, paths
 
 ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
@@ -47,8 +48,7 @@ def write(session_id, cwd, assistant):
         raise ValueError("the marker never holds inherit")
     f = file(session_id)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(f'{HEADER}\ncwd: "{cwd}"\nassistant: {assistant}\nused: {time.strftime(STAMP)}\n',
-                 encoding="utf-8")
+    core.write_text(f, f'{HEADER}\ncwd: "{cwd}"\nassistant: {assistant}\nused: {time.strftime(STAMP)}\n')
 
 
 def touch(session_id):

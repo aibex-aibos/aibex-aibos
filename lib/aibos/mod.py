@@ -11,10 +11,9 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 from pathlib import Path
 
-from . import config, paths, ui
+from . import config, core, paths, ui
 from .ui import Abort, Plan, confirm, say
 
 NOTE = "note: {pkg} acts for all sessions of this computer once installed with aibos --mod install {pkg}"
@@ -30,7 +29,7 @@ def run(*args):
     exe = claude()
     if exe is None:
         raise Abort("claude not found")
-    return subprocess.run([exe, *args], capture_output=True, text=True)
+    return core.run([exe, *args], capture_output=True, text=True)
 
 
 def as_list(text):

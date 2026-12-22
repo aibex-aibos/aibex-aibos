@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+from . import core
 from . import aibosinit, config, install, legacy, migrate, paths, semver, workspaces
 from .ui import Abort, Plan, confirm, extra, progress, say, warn
 
@@ -192,8 +193,7 @@ def complete_templates(todo):
     for p, lines in todo:
         gi = Path(p) / ".gitignore"
         have = gi.read_text(encoding="utf-8") if gi.is_file() else ""
-        gi.write_text(have + ("" if not have or have.endswith("\n") else "\n") + "\n".join(lines) + "\n",
-                      encoding="utf-8")
+        core.write_text(gi, have + ("" if not have or have.endswith("\n") else "\n") + "\n".join(lines) + "\n")
         project.git(p, "add", "--", ".gitignore")
         r = project.git(p, "commit", "-q", "-m", "AIBOS: .gitignore nach der Vorlage ergänzt", "--", ".gitignore")
         if r.returncode:

@@ -15,12 +15,12 @@ import datetime
 import io
 import os
 import re
-import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import core
 from . import config, legacy, paths, project, ui
 from .ui import Abort, Plan, say, warn
 
@@ -184,11 +184,11 @@ def move_entries(root, rel, to_removed, message):
     if not data.get("removed"):
         data.pop("removed", None)
     body = yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False)
-    f.write_text(body, encoding="utf-8")
+    core.write_text(f, body)
     try:
         load(root)
     except Abort as e:
-        f.write_text(old, encoding="utf-8")
+        core.write_text(f, old)
         raise Abort(f"{FILE} not changed: the result could not be read ({e})")
     git(root, "add", "--", str(FILE))
     r = git(root, "commit", "-q", "-m", message, "--", str(FILE))
@@ -317,7 +317,7 @@ def exclude(d):
         return
     gi = pr.root / ".gitignore"
     have = gi.read_text(encoding="utf-8") if gi.is_file() else ""
-    gi.write_text(have + ("" if not have or have.endswith("\n") else "\n") + f"/{pr.rel}/\n", encoding="utf-8")
+    core.write_text(gi, have + ("" if not have or have.endswith("\n") else "\n") + f"/{pr.rel}/\n")
     git(pr.root, "add", "--", ".gitignore")
     r = git(pr.root, "commit", "-q", "-m", f"AIBOS: {pr.rel} als Projekt des Workspace ausgeschlossen",
             "--", ".gitignore")
@@ -373,7 +373,7 @@ def conflict(item, d):
 def host():
     """<user>@<machine> for commit messages and conflict copies (F235, H38)."""
     import socket
-    r = subprocess.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True) \
+    r = core.run(["scutil", "--get", "LocalHostName"], capture_output=True, text=True) \
         if Path("/usr/sbin/scutil").exists() else None
     name = r.stdout.strip() if r is not None and r.returncode == 0 else ""
     import getpass
@@ -381,7 +381,7 @@ def host():
 
 
 def git_bytes(d, *args):
-    return subprocess.run(["git", "-C", str(d), *args], capture_output=True).stdout
+    return core.run(["git", "-C", str(d), *args], capture_output=True).stdout
 
 
 def copy_name(path, day):
@@ -822,7 +822,7 @@ def new_workspace(plan, root):
         f.parent.mkdir(parents=True, exist_ok=True)
         body = yaml.safe_dump({"schema": 1, "remotes": remotes, "projects": entries},
                               sort_keys=False, allow_unicode=True, default_flow_style=False)
-        f.write_text(body, encoding="utf-8")
+        core.write_text(f, body)
         git(root, "add", "--", str(FILE))
         r = git(root, "commit", "-q", "-m", "AIBOS: workspace.yaml angelegt", "--", str(FILE))
         if r.returncode:
@@ -867,12 +867,12 @@ def add_entries(root, entries):
         lines += ["projects:"] + block
     else:
         lines[at:at] = block
-    f.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    core.write_text(f, "\n".join(lines) + "\n")
     try:                                            # B35: never commit a manifest that cannot be read
         data = yaml.safe_load(f.read_text(encoding="utf-8"))
         assert len(data["projects"]) >= len(entries)
     except Exception as e:
-        f.write_text(old, encoding="utf-8")
+        core.write_text(f, old)
         warn(f"{FILE} not updated: the result could not be read ({e}); add the entries by hand")
         return
     git(root, "add", "--", str(FILE))
@@ -1168,7 +1168,7 @@ def auto_push(path, on):
 
     def write_style():
         sfile.parent.mkdir(parents=True, exist_ok=True)
-        sfile.write_text(new, encoding="utf-8")
+        core.write_text(sfile, new)
 
     def write_config():
         config.set_key(cfile, "sync", "auto")
@@ -1267,7 +1267,7 @@ def handover(target, bound):
         return False
     say(f"=> hand over to the bound version {bound}: aibos --workspace sync")
     env = {k: v for k, v in os.environ.items() if k != "AIBOS_HOME"}
-    r = subprocess.run([str(Path(found[0]) / "bin" / "aibos"), "--workspace", "sync", "--yes"],
+    r = core.run([str(Path(found[0]) / "bin" / "aibos"), "--workspace", "sync", "--yes"],
                        cwd=str(target), env=env)
     if r.returncode:
         raise Abort(f"the sync in {bound} failed; run aibos --workspace sync in {target}")
@@ -1631,7 +1631,7 @@ def write_local(root, entries):
         return
     f.parent.mkdir(parents=True, exist_ok=True)
     body = yaml.safe_dump({"schema": 1, "detached": entries}, sort_keys=False, allow_unicode=True)
-    f.write_text(LOCAL_HEAD + body, encoding="utf-8")
+    core.write_text(f, LOCAL_HEAD + body)
 
 
 def local_entries(root):
@@ -1743,11 +1743,10 @@ def placeholder(root, d, rel, origins):
     d.mkdir(parents=True, exist_ok=True)
     since = datetime.date.today().isoformat()
     rows = "\n".join(f"| `{r}` | `{u}` |" for r, u in origins) or "| — | — |"
-    (d / "DETACHED.md").write_text(DETACHED_MD.format(name=d.name, since=since, root=root, rows=rows,
-                                                      path=rel, abs=d), encoding="utf-8")
+    core.write_text((d / "DETACHED.md"), DETACHED_MD.format(name=d.name, since=since, root=root, rows=rows,
+                                                      path=rel, abs=d))
     cmd = d / "DETACHED.command"
-    cmd.write_text(DETACHED_COMMAND, encoding="utf-8")
-    cmd.chmod(0o755)
+    core.write_script(cmd, DETACHED_COMMAND)
 
 
 def detach(path=None):
@@ -1903,11 +1902,11 @@ def rename_entries(root, old, new):
                     e["path"], n = to, n + 1
     if not n:
         return 0
-    f.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False), encoding="utf-8")
+    core.write_text(f, yaml.safe_dump(data, sort_keys=False, allow_unicode=True, default_flow_style=False))
     try:
         load(root)
     except Abort as e:
-        f.write_text(text, encoding="utf-8")
+        core.write_text(f, text)
         raise Abort(f"{FILE} not changed: the result could not be read ({e})")
     git(root, "add", "--", str(FILE))
     r = git(root, "commit", "-q", "-m", f"AIBOS: {old} in {new} umbenannt", "--", str(FILE))
@@ -1922,7 +1921,7 @@ def rename_gitignore(above, old_rel, new_rel):
     lines = gi.read_text(encoding="utf-8").splitlines(keepends=True)
     want = f"/{old_rel}/"
     out = [line.replace(want, f"/{new_rel}/", 1) if line.strip() == want else line for line in lines]
-    gi.write_text("".join(out), encoding="utf-8")
+    core.write_text(gi, "".join(out))
     git(above, "add", "--", ".gitignore")
     r = git(above, "commit", "-q", "-m", f"AIBOS: {old_rel} in {new_rel} umbenannt (.gitignore)", "--", ".gitignore")
     if r.returncode:

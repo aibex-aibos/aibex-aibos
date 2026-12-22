@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import core
 from . import config, paths, ui
 from .ui import Abort, Plan, confirm, say
 
@@ -67,8 +68,8 @@ def write(entries):
     f.parent.mkdir(parents=True, exist_ok=True)
     body = "workspaces:\n" + "".join(f"  - {scalar(e)}\n" for e in entries) if entries else "workspaces: []\n"
     tmp = f.with_name(f.name + ".aibos-tmp")
-    tmp.write_text(HEADER + body, encoding="utf-8")
-    os.replace(tmp, f)
+    core.write_text(tmp, HEADER + body)
+    core.replace(tmp, f)
 
 
 def add_entry(root):
@@ -107,7 +108,7 @@ def mounts():
                 out.append((unescape(parts[1]), parts[2]))
         return out
     try:                                            # macOS: mount lists the statfs entries
-        r = subprocess.run(["/sbin/mount"], capture_output=True, text=True, timeout=5)
+        r = core.run(["/sbin/mount"], capture_output=True, text=True, timeout=5)
     except (OSError, subprocess.SubprocessError):
         return []
     out = []

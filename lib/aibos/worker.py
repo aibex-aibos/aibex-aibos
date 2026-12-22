@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
+from . import core
 from . import deploy, elements, package, paths, ui
 from . import legacy
 from .install import make_readonly, make_writable
@@ -87,7 +87,7 @@ def write_state(data):
     f = state_file()
     f.parent.mkdir(parents=True, exist_ok=True)
     out = {"schema": 1, "programs": {k: sorted(v) for k, v in sorted(programs.items())}, "workers": workers}
-    f.write_text(yamlsub.dump(out, "written by AIBOS (worker setup), do not edit"), encoding="utf-8")
+    core.write_text(f, yamlsub.dump(out, "written by AIBOS (worker setup), do not edit"))
 
 
 # A plan over several projects (aibos --activate, B13) builds the fetch of each project as if the
@@ -151,7 +151,7 @@ def requirement_lines(text):
 # ---------------------------------------------------------------------------
 
 def run(cmd, **kw):
-    r = subprocess.run(cmd, capture_output=True, text=True, **kw)
+    r = core.run(cmd, capture_output=True, text=True, **kw)
     for line in (r.stdout + r.stderr).splitlines():
         say(f"   | {line}")
     if r.returncode:
@@ -232,12 +232,12 @@ def setup(d, m, project):
         if target.exists():
             make_writable(target)
             shutil.rmtree(target)
-        os.rename(new, target)
+        core.rename_dir(new, target)
         relocate(new, target)
         make_readonly(target)
     except BaseException:
         if w["kind"] == "script" and w.get("remove") and new.exists():
-            subprocess.run(["bash", str(d / w["remove"])], cwd=d, env=env_for(d, new), capture_output=True)
+            core.run(["bash", str(d / w["remove"])], cwd=d, env=env_for(d, new), capture_output=True)
         if new.exists():
             make_writable(new)
             shutil.rmtree(new)
@@ -258,7 +258,7 @@ def remove(pkg, version, d=None, m=None):
     if target.exists():
         make_writable(target)
         if m is not None and m.worker.get("kind") == "script" and m.worker.get("remove") and d:
-            subprocess.run(["bash", str(d / m.worker["remove"])], cwd=d, env=env_for(d, target),
+            core.run(["bash", str(d / m.worker["remove"])], cwd=d, env=env_for(d, target),
                            capture_output=True)
         shutil.rmtree(target)
     prune(target.parent)
@@ -335,8 +335,7 @@ def put_forwarder(prog):
         if old == text:
             return
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    target.chmod(0o755)
+    core.write_script(target, text)
 
 
 # ---------------------------------------------------------------------------
@@ -576,5 +575,5 @@ def run_command(args):
             if f.is_file() and p.deployed(name):
                 env = dict(os.environ, **legacy.package_env(AIBOS_PACKAGE=str(p.dir), AIBOS_PROJECT=str(ms.parent),
                            AIBOS_DATA=str(ms.parent / "@Data" / p.name)))
-                return subprocess.run(["bash", str(f), *rest], env=env).returncode
+                return core.run(["bash", str(f), *rest], env=env).returncode
     raise Abort(f"no deployed command {name} in the packages of the chain")

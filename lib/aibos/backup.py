@@ -14,6 +14,7 @@ import os
 import shutil
 from pathlib import Path
 
+from . import core
 from .install import make_writable
 
 
@@ -48,12 +49,11 @@ class Backup:
         if self.dir.exists():
             raise RuntimeError(f"{self.dir} exists; run aibos --fetch to restore it first")
         (self.dir / "data").mkdir(parents=True)
-        (self.dir / "created").write_text(datetime.datetime.now().isoformat(timespec="seconds") + "\n",
-                                          encoding="utf-8")
+        core.write_text((self.dir / "created"), datetime.datetime.now().isoformat(timespec="seconds") + "\n")
         lines = []
 
         def write():                                # the index is written before every move and
-            (self.dir / "index.txt").write_text("".join(x + "\n" for x in lines), encoding="utf-8")
+            core.write_text((self.dir / "index.txt"), "".join(x + "\n" for x in lines))
         write()                                     # after every copy, so a crash loses nothing
         self.started = True
         for i, path in enumerate(list(copy) + list(move)):

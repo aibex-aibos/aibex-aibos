@@ -7,7 +7,7 @@ v0.11.0 ist abgeschlossen (Tag `v0.11.0`); frühere Stände stehen in `STATUS.md
 | # | Teilziel | Ergebnis | Stand |
 |---|---|---|---|
 | T0 | Ausgangslage | `main` auf `6b8abb6` vorgespult (Spec 0.12.0); `tests/run` 2188 grün; Live-Tests `hooks` 9, `permit` 13, `workers` 14 grün | ☑ |
-| T1 | Core für macOS → rc1 | | ☐ |
+| T1 | Core für macOS → rc1 | `lib/aibos/core.py` (darwin); 47 `write_text` über `core.write_text` (LF, UTF-8, auch Python < 3.10), 22 `subprocess.run` über `core.run` (UTF-8), Rechte und `rmtree` im Core, `replace`/`rename_dir` mit Wiederholung unter Windows; `stdio_utf8` in `cli`, `context`, `permit`; `PYTHONUTF8=1` in `bin/aibos`; `.gitattributes` mit LF; `tests/py/test_core.py` 12 Tests; `tests/run` 2188 grün | ☑ |
 | T2 | Python finden, `aibos.cmd` → rc2 | | ☐ |
 | T3 | Weiterleiter in Texten → rc3 | | ☐ |
 | T4 | Windows-Core und Grundumfang → rc4 | | ☐ |

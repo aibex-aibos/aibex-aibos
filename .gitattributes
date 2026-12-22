@@ -1,0 +1,6 @@
+# line ending LF on every platform, also in git archive (v0.12.0, spec 04: FL7)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.pdf binary

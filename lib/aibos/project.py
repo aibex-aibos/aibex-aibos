@@ -8,11 +8,10 @@ from __future__ import annotations
 
 import os
 import re
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import config
+from . import config, core
 
 TEMPLATE = Path(__file__).resolve().parents[2] / "templates" / "gitignore"
 PREFIX = re.compile(r"^[A-Z][A-Z0-9]*$")
@@ -21,7 +20,7 @@ STEP = re.compile(r"^(?:[A-Z]|\d+)$")              # a child adds one capital le
 
 def git(p, *args):
     """git in p; paths with umlauts come unescaped (B34: core.quotePath)."""
-    return subprocess.run(["git", "-c", "core.quotePath=false", "-C", str(p), *args],
+    return core.run(["git", "-c", "core.quotePath=false", "-C", str(p), *args],
                           capture_output=True, text=True)
 
 

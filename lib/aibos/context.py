@@ -10,11 +10,11 @@ import json
 import os
 import re
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 
+from . import core
 from . import config, elements, paths, style, version
 
 LOAD, AVAILABLE, HIDDEN = 0, 1, 2                   # K2: order Laden < Verfuegbar < Verborgen
@@ -359,7 +359,7 @@ def write_parts(key, text):
         shutil.rmtree(d, ignore_errors=True)
         d.mkdir(parents=True)
         for i, part in enumerate(split(text), 1):
-            (d / f"part-{i}.md").write_text(part, encoding="utf-8")
+            core.write_text((d / f"part-{i}.md"), part)
         (d / ".complete").touch()
     os.utime(d)                                     # in use: not cleaned for another 7 days
     clean_cache(key)
@@ -670,13 +670,13 @@ def legacy(cmd, cwd, stdin=""):
     """Without activation aibos --context behaves like ai-brain (spec 02, Legacy-Modus)."""
     brain = shutil.which("ai-brain")
     if cmd == "--id":
-        out = subprocess.run([brain, "--id"], capture_output=True, text=True, cwd=cwd).stdout.strip() \
+        out = core.run([brain, "--id"], capture_output=True, text=True, cwd=cwd).stdout.strip() \
             if brain else ""
         print(f"{out} mode=legacy" if out.startswith("id=") else f"id=- files=0 cwd={cwd} mode=legacy")
         return 0
     if not brain:
         return 0
-    r = subprocess.run([brain, cmd], input=stdin, text=True, capture_output=True, cwd=cwd)
+    r = core.run([brain, cmd], input=stdin, text=True, capture_output=True, cwd=cwd)
     sys.stdout.write(r.stdout)
     return 0
 
@@ -687,6 +687,7 @@ USAGE = ("usage: aibos --context [<path>] | --session | --advise | --permit | --
 
 
 def main(argv):
+    core.stdio_utf8()                               # hook JSON and output in UTF-8 (W12)
     if argv and argv[0] in LATER:
         print(f"aibos --context {argv[0]}: not implemented yet (step {LATER[argv[0]]})", file=sys.stderr)
         return 2

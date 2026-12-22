@@ -10,6 +10,7 @@ import os
 import re
 from pathlib import Path
 
+from . import core
 from . import config, context, paths, project, registry, ui
 from .ui import Abort, Plan, say, warn
 
@@ -69,7 +70,7 @@ class Steps:
             def gitignore():
                 gi = p / ".gitignore"
                 have = gi.read_text(encoding="utf-8").splitlines() if gi.is_file() else []
-                gi.write_text("\n".join(have + missing) + "\n", encoding="utf-8")
+                core.write_text(gi, "\n".join(have + missing) + "\n")
                 self.written.append(".gitignore")
             self.act(".gitignore: " + ", ".join(missing), gitignore)
         if not self.root:
@@ -94,8 +95,7 @@ class Steps:
             if not pr.ignored:
                 gi = pr.root / ".gitignore"
                 have = gi.read_text(encoding="utf-8") if gi.is_file() else ""
-                gi.write_text(have + ("" if not have or have.endswith("\n") else "\n") + f"/{pr.rel}/\n",
-                              encoding="utf-8")
+                core.write_text(gi, have + ("" if not have or have.endswith("\n") else "\n") + f"/{pr.rel}/\n")
             if pr.tracked:
                 git(pr.root, "rm", "-r", "-q", "--cached", "--", pr.rel)
             if staged:

@@ -7,6 +7,8 @@
       echo '   usage: tests/run            # run all tests'
       echo '          tests/run t01        # run tests whose file name starts with t01'
       echo '          tests/run --version  # print version'
+      echo '   needs a python3 with PyYAML first in PATH, e.g. the python/bin of an installation'
+      echo '   core on every platform (v0.12.0): python3 -m unittest discover -s tests/py'
       echo '   see also: aibos'
       exit 1
    fi

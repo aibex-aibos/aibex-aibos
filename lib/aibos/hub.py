@@ -13,10 +13,10 @@ import json
 import os
 import re
 import shutil
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import core
 from . import config, package, paths, semver, ui
 from . import legacy
 from .resolver import FROM
@@ -109,7 +109,7 @@ def listing(cfg=None):
 
 
 def git(*args, cwd=None):
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    return core.run(["git", *args], cwd=cwd, capture_output=True, text=True)
 
 
 # ---------------------------------------------------------------------------
@@ -171,26 +171,26 @@ class GitSource:
                 # another hub of the same name, or no origin: fetch anew; the entry is replaced only
                 # when that works, without network the cache stays (spec 06, ohne Netz; FL127)
                 tmp = d.parent / (version + ".tmp")
-                shutil.rmtree(tmp, ignore_errors=True)
+                core.rmtree(tmp)
                 r = git("clone", "-q", "--depth", "1", "--branch", f"v{version}", self.repo(name, hub), str(tmp))
                 if r.returncode:
-                    shutil.rmtree(tmp, ignore_errors=True)
+                    core.rmtree(tmp)
                     return d
-                shutil.rmtree(d, ignore_errors=True)
-                tmp.rename(d)
+                core.rmtree(d)
+                core.rename_dir(tmp, d)
                 return d
             head = git("rev-parse", "HEAD", cwd=d).stdout.strip()
             if head and head == self.tag_commit(name, hub, version):
                 return d
-            shutil.rmtree(d, ignore_errors=True)
+            core.rmtree(d)
         d.parent.mkdir(parents=True, exist_ok=True)
         tmp = d.parent / (version + ".tmp")
-        shutil.rmtree(tmp, ignore_errors=True)
+        core.rmtree(tmp)
         r = git("clone", "-q", "--depth", "1", "--branch", f"v{version}", self.repo(name, hub), str(tmp))
         if r.returncode:
-            shutil.rmtree(tmp, ignore_errors=True)
+            core.rmtree(tmp)
             raise Abort(f"cannot fetch {name} {version} from {self.repo(name, hub)}: {r.stderr.strip()}")
-        tmp.rename(d)
+        core.rename_dir(tmp, d)
         return d
 
     def commit(self, name, hub, version):
@@ -230,7 +230,7 @@ def index(h):
                 for p in data.get("packages") or [] if p.get("name")]
     if h.url.startswith(GITHUB) and shutil.which("gh"):
         owner = h.url[len(GITHUB):].strip("/")
-        r = subprocess.run(["gh", "repo", "list", owner, "--topic", TOPIC, "--limit", "500",
+        r = core.run(["gh", "repo", "list", owner, "--topic", TOPIC, "--limit", "500",
                             "--json", "name,description"], capture_output=True, text=True)
         if r.returncode == 0:
             return [(x["name"], "", x.get("description") or "") for x in json.loads(r.stdout or "[]")]
@@ -331,7 +331,7 @@ def write(file, name, url, remove=False):
             block.append(entry)
         lines = lines[:start] + (["hubs:"] + block if block else []) + lines[end:]
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    core.write_text(file, "\n".join(lines) + "\n")
 
 
 def command(args):

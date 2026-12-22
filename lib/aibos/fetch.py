@@ -14,6 +14,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import core
 from . import backup, config, deploy, hub, package, paths, resolver, semver, ui, worker
 from . import legacy
 from .deploy import MARKER, digest_of, read_marker
@@ -114,7 +115,7 @@ def write_lock(project, lock):
     from . import yamlsub
     f = lock_file(project)
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(yamlsub.dump(lock, LOCK_HEAD.lstrip("# ").rstrip("\n")), encoding="utf-8")
+    core.write_text(f, yamlsub.dump(lock, LOCK_HEAD.lstrip("# ").rstrip("\n")))
 
 
 # ---------------------------------------------------------------------------
@@ -134,13 +135,13 @@ def mirror(src, dst, fields):
                         copy_function=shutil.copyfile)
         make_writable(tmp / dst.name)
         fields = dict(fields, digest=digest_of(tmp / dst.name))
-        (tmp / dst.name / MARKER).write_text(
+        core.write_text((tmp / dst.name / MARKER), 
             "# written by aibos --fetch, do not edit\n"
-            + "".join(f"{k}: {v}\n" for k, v in fields.items()), encoding="utf-8")
+            + "".join(f"{k}: {v}\n" for k, v in fields.items()))
         if dst.exists():
             make_writable(dst)
             shutil.rmtree(dst)
-        os.rename(tmp / dst.name, dst)
+        core.rename_dir(tmp / dst.name, dst)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

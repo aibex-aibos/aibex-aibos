@@ -17,7 +17,7 @@ import re
 import sys
 from pathlib import Path
 
-from . import config, paths
+from . import config, core, paths
 from . import legacy
 
 FORBIDDEN = (";", "&", "|", "`", "$(", ">", "<", "\n", "\r")      # E3: a single command only
@@ -337,6 +337,7 @@ def decision(raw):
 
 def main():
     """Read the hook JSON from stdin; never fails, errors go to the log only (spec 02)."""
+    core.stdio_utf8()                               # hook JSON in UTF-8 (W12)
     raw = "" if sys.stdin is None or sys.stdin.isatty() else sys.stdin.read()
     try:
         out = decision(raw)

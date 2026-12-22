@@ -65,6 +65,7 @@
    HERE="$(cd "$(dirname "$0")/.." && pwd)"      # installation or repo root
    PY="$HERE/python/bin/python"                  # venv of an installation
    [ -x "$PY" ] || PY="python3"                  # clone: system python (stdlib only)
+   export PYTHONUTF8=1                           # UTF-8 on every platform (v0.12.0, spec 04: FL7)
 
 #===============================================================================
 # print version: aibos --version

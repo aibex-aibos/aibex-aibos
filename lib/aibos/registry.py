@@ -17,6 +17,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
+from . import core
 from . import context, elements, paths
 from . import version as kernel_version
 from .install import SESSION_LINE, frontmatter, make_writable
@@ -175,8 +176,8 @@ def write_manifest(file, entries):
                   f"    version: {e.get('version') or ''}".rstrip(), f"    digest: {e['digest']}"]
     file.parent.mkdir(parents=True, exist_ok=True)
     tmp = file.with_name(file.name + ".tmp")
-    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    os.replace(tmp, file)
+    core.write_text(tmp, "\n".join(lines) + "\n")
+    core.replace(tmp, file)
 
 
 # ---------------------------------------------------------------------------
@@ -280,7 +281,7 @@ class Sync:
             tmp = Path(tempfile.mkdtemp(prefix=f".{name}.", dir=self.skills_dir))
             try:
                 (tmp / name).mkdir()
-                (tmp / name / "SKILL.md").write_text(text, encoding="utf-8")
+                core.write_text((tmp / name / "SKILL.md"), text)
                 if target.exists():
                     make_writable(target)
                     shutil.rmtree(target)
