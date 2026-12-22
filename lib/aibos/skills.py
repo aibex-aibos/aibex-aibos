@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import registry, version
+from . import core, registry, version
 from .install import frontmatter
 from .ui import Abort
 
@@ -47,7 +47,7 @@ def with_forwarder(text):
     """Every call in backticks that starts with aibos gets the absolute path of the forwarder, so that
     the model never calls an aibos from the PATH (V0.6, F42)."""
     from . import paths
-    return text.replace("`aibos ", f"`{paths.forwarder()} ")
+    return text.replace("`aibos ", f"`{core.forwarder_text()} ")
 
 
 def body(name, session_id=None):

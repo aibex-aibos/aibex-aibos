@@ -31,15 +31,13 @@ class Unreadable(Exception):
 
 def forwarders():
     """Absolute paths of the forwarders of the kernel (E2)."""
-    return [str(paths.forwarder()), str(paths.prefix() / "bin" / "aibos")]
+    return [str(paths.forwarder()), core.forwarder_text(), str(paths.prefix() / "bin" / "aibos")]
 
 
 def is_forwarder_call(command):
     """E2: the command starts with the absolute path of a forwarder, bare or in quotes (V0.6, B5),
-    then a blank or the end."""
-    c = command.strip()
-    return any(c == p or c.startswith(p + " ")
-               for f in forwarders() for p in (f, f'"{f}"', f"'{f}'"))
+    then a blank or the end; under Windows in every spelling (core.is_forwarder_call; W10)."""
+    return core.is_forwarder_call(command, forwarders())
 
 
 def single(command):
@@ -138,8 +136,7 @@ def is_worker_call(cwd, command):
 
 
 def managed_files():
-    env = legacy.env("AIBOS_MANAGED_SETTINGS")
-    return [Path(env)] if env else list(MANAGED)
+    return core.managed_settings_files()              # under Windows only AIBOS_MANAGED_SETTINGS (FL9)
 
 
 def settings_files(cwd):
@@ -225,6 +222,8 @@ def below(folder, file_path):
         return False
     top = Path(os.path.realpath(folder))
     p = Path(os.path.realpath(file_path))
+    if core.PLATFORM == "win32":                      # FL14: separators and case do not count
+        return not core.same_path(p, top) and any(core.same_path(top, x) for x in p.parents)
     return p != top and top in p.parents
 
 
@@ -266,6 +265,9 @@ def hits_read(rule, file_path):
     else:
         return False
     p = os.path.realpath(file_path)
+    if core.PLATFORM == "win32":                      # FL14: / and no case
+        pat = core.to_native(pat).lower()
+        return any(fnmatch.fnmatchcase(core.to_native(f).lower(), pat) for f in (file_path, p))
     return any(fnmatch.fnmatchcase(f, pat) for f in (file_path, p))
 
 

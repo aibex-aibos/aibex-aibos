@@ -209,7 +209,7 @@ def kernel_skills_block(cwd=None):
     """Block <aibos-kernel-skills> of the master context: name and call per kernel skill; the
     descriptions come with the registered wrappers (spec 02, Block der Kernel-Skills; V0.6, memo 46);
     then the index of the documentation of the running kernel, if it has one (B23)."""
-    fwd = paths.forwarder()
+    fwd = core.forwarder_text()                     # / under Windows (W10)
     lines = ["<aibos-kernel-skills>\n",
              "Kernel skills of AIBOS (descriptions in the registered skills). A skill is triggered by\n",
              "/<name> or by a matching request of the user; load its instructions with the call, run\n",
@@ -419,9 +419,9 @@ def uninitialized_message(ctx):
                if ctx.project else "(title, assistant, initialize)")
     return (f"PROJECT-UNINITIALIZED: {ctx.cwd} has no local masterspace (@/). Before your first\n"
             f"answer, call the skill /aibos-init (Skill tool) and follow it: it runs\n"
-            f"`{paths.forwarder()} --init \"{ctx.cwd}\" --plan`, shows the dialog \"Projekt initialisieren\"\n"
+            f"`{core.forwarder_text()} --init \"{ctx.cwd}\" --plan`, shows the dialog \"Projekt initialisieren\"\n"
             f"{choices} and, after the user's choice,\n"
-            f"runs {paths.forwarder()} --init with --yes. Without that skill, do the same yourself: run the plan,\n"
+            f"runs {core.forwarder_text()} --init with --yes. Without that skill, do the same yourself: run the plan,\n"
             f"ask these questions, then run with --yes. Never answer a question of aibos yourself.\n"
             f"Give no other answer until the user decides.")
 
@@ -479,7 +479,7 @@ def workers_message(ctx):
     if not gone:
         return ""
     return ("\nAIBOS-WORKERS: missing " + ", ".join(f"{p} {v}" for p, v in gone)
-            + f" — run {paths.forwarder()} --fetch")
+            + f" — run {core.forwarder_text()} --fetch")
 
 
 def context_check_message(ctx):
@@ -488,7 +488,7 @@ def context_check_message(ctx):
             f" Before answering, verify that BOTH exact markers <aibos-context id=\"{ident}\"\n"
             f" and </aibos-context id=\"{ident}\"> are present in your context (memory or a\n"
             f" summary of earlier loading does not count). If not: tell the user\n"
-            f" \"Ermittle Scope\", run `{paths.forwarder()} --context --load \"{ctx.cwd}\"` via Bash, read every\n"
+            f" \"Ermittle Scope\", run `{core.forwarder_text()} --context --load \"{ctx.cwd}\"` via Bash, read every\n"
             f" listed part file completely with the Read tool, then tell the user\n"
             f" \"Scope ermittelt (id {ident}, {len(ctx.loaded)} Dateien)\". If both markers are present, do nothing.")
 
@@ -564,7 +564,7 @@ def assistant_check_message(ctx, name, ver):
     return (f"AIBOS-ASSISTANT-CHECK: expected assistant={name} version={ver}.\n"
             f" Verify that BOTH markers <aibos-assistant name=\"{name}\" and\n"
             f" </aibos-assistant name=\"{name}\"> are present in your context. If not: run\n"
-            f" `{paths.forwarder()} --context --assistant {name} --load \"{ctx.cwd}\"` via Bash, read every\n"
+            f" `{core.forwarder_text()} --context --assistant {name} --load \"{ctx.cwd}\"` via Bash, read every\n"
             f" listed part file completely, and continue in this role.")
 
 
@@ -656,7 +656,7 @@ def ticket_message(ctx, name):
             except Abort:
                 folder = None
         packages = ticket.session_packages(ctx.cwd, folder, name)
-        return ticket.session_message(ctx.cfg.vault, packages, paths.forwarder())
+        return ticket.session_message(ctx.cfg.vault, packages, core.forwarder_text())
     except Exception as e:                          # noqa: BLE001 - a hook never fails the session
         paths.log("--session", ctx.cwd, f"aibos --context --session: AIBOS-TICKET failed: {e}")
         return ""

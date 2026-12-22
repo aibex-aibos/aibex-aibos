@@ -6,6 +6,7 @@ Windows. v0.12.0, T1: the darwin side behaves as before; the win32 side follows 
 """
 
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -177,6 +178,105 @@ if "%AIBOS_BASH%"=="" (
 )
 "%AIBOS_BASH%" "%~dp0aibos" %*
 """
+
+
+# ---------------------------------------------------------------------------
+# the forwarder in texts, hooks and the release (W10, W15; spec 02, 03, 04)
+# ---------------------------------------------------------------------------
+
+DRIVE = re.compile(r"^([A-Za-z]):[\\/]")
+MSYS = re.compile(r"^/([A-Za-z])(/|$)")
+
+
+def to_native(path):
+    """A path as the platform writes it; under Windows a Git Bash path /c/Users/x becomes C:/Users/x
+    (forward slashes, which Python and Git Bash both read)."""
+    s = str(path)
+    if PLATFORM != "win32":
+        return s
+    m = MSYS.match(s)
+    if m:
+        s = m.group(1).upper() + ":/" + s[len(m.group(0)):]
+    return s.replace("\\", "/")
+
+
+def to_posix(path):
+    """Under Windows C:\\Users\\x or C:/Users/x as Git Bash writes it, /c/Users/x; elsewhere unchanged."""
+    s = str(path)
+    if PLATFORM != "win32":
+        return s
+    s = s.replace("\\", "/")
+    m = DRIVE.match(s)
+    return "/" + m.group(1).lower() + "/" + s[3:] if m else s
+
+
+def home():
+    """The home folder; under Windows HOME from Git Bash (/c/Users/x) is converted, USERPROFILE is the fallback."""
+    h = os.environ.get("HOME") or (os.environ.get("USERPROFILE") if PLATFORM == "win32" else None)
+    return Path(to_native(h)) if h else Path.home()
+
+
+def forwarder_text(path=None):
+    """The forwarder as it stands in every text of AIBOS: absolute; under Windows with / and drive
+    letter (C:/Users/x/.aibos/bin/aibos), because Git Bash drops backslashes (W10)."""
+    if path is None:
+        from . import paths
+        path = paths.forwarder()
+    return to_native(path)
+
+
+def hook_command(args):
+    """Command of an AIBOS hook in settings.json: forwarder_text() and the arguments (spec 02)."""
+    return f"{forwarder_text()} {args}"
+
+
+def _norm(s):
+    """Comparable form of a path under Windows: /, no Git Bash prefix, lower case."""
+    return to_native(s).lower()
+
+
+def is_forwarder_call(command, forwarders):
+    """E2: the command starts with one of the forwarders, bare or in quotes, then a blank or the end.
+    Under Windows every spelling counts: C:/…, c:/…, /c/…, with \\ instead of /, any case (W10)."""
+    c = command.strip()
+    for f in forwarders:
+        for p in (f, f'"{f}"', f"'{f}'"):
+            if c == p or c.startswith(p + " "):
+                return True
+    if PLATFORM != "win32":
+        return False
+    for q in ('"', "'", ""):
+        if q and not c.startswith(q):
+            continue
+        body = c[len(q):]
+        end = body.find(q) if q else (body.find(" ") if " " in body else len(body))
+        if end < 0:
+            continue
+        head, rest = body[:end], body[end + len(q):]
+        if rest and not rest.startswith(" "):
+            continue
+        if any(_norm(head) == _norm(f) for f in forwarders):
+            return True
+    return False
+
+
+def same_path(a, b):
+    """Two paths are the same; under Windows without regard to case and separators (FL14)."""
+    if PLATFORM != "win32":
+        return str(a) == str(b)
+    return _norm(a) == _norm(b)
+
+
+def managed_settings_files():
+    """Managed settings of Claude Code read by the release (E4); under Windows none until the place is
+    known from a source; AIBOS_MANAGED_SETTINGS overrides everywhere (FL9)."""
+    env = os.environ.get("AIBOS_MANAGED_SETTINGS")
+    if env:
+        return [Path(env)]
+    if PLATFORM == "win32":
+        return []
+    return [Path("/Library/Application Support/ClaudeCode/managed-settings.json"),   # macOS
+            Path("/etc/claude-code/managed-settings.json")]                          # Linux
 
 
 def cmd_forwarder():

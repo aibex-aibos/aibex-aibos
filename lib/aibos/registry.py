@@ -57,7 +57,7 @@ def kernel_wrappers():
     """{name: text of SKILL.md} of the wrappers of the kernel skills and of the alias gui, with the
     absolute path of the forwarder; allowed-tools only for their own call (spec 03, Kernel-Skills
     im Vault; spec 04; V0.6, memos 29, 30, F20, F27)."""
-    fwd = paths.forwarder()
+    fwd = core.forwarder_text()                     # / under Windows (W10)
     base = Path(__file__).resolve().parents[2] / "skills" / "aibos"
     out = {}
     for name in context.kernel_skills():

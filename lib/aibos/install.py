@@ -514,7 +514,7 @@ def is_command(hook, cmd):
 
 def full_command(cmd):
     """aibos --context --… with the absolute path of the forwarder (spec 04; V0.6, memo 06)."""
-    return f"{paths.forwarder()} {cmd[len('aibos '):]}"
+    return core.hook_command(cmd[len('aibos '):])      # / under Windows (W10)
 
 
 def merge_hooks(settings):

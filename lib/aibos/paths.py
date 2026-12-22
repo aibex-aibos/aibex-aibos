@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 def home() -> Path:
-    return Path(os.environ.get("HOME", str(Path.home())))
+    from . import core                              # Git Bash HOME /c/Users/x under Windows (W15)
+    return core.home()
 
 
 def prefix() -> Path:
