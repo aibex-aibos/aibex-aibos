@@ -1,8 +1,8 @@
 ---
 title: "Installation und Konfiguration"
-date: 2026-12-12
+date: 2026-12-22
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.9, installation, konfiguration]
 number: 04
 related:
@@ -27,6 +27,7 @@ related:
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, models/, AIBOS_PRERELEASE"
   - "Memos 04, 10, 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, --prune, Umstieg auf v0.8, sync: auto-push"
   - "Memo 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, aibos --style"
+  - "Memos 06–19 (B-Basics/BW-Windows, @Memo): Plattformen und Core, Windows"
 ---
 
 # Installation und Konfiguration
@@ -395,6 +396,41 @@ Alle Argumente werden unverändert durchgereicht, auch `-?`, `--help` und `--ver
 
 Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 
+## Plattformen und Core
+
+AIBOS läuft auf **macOS** (und Linux) und ab dieser Version auf **Windows 11**. Es gibt eine Codebasis in drei Schichten (BW-Windows, Memos 06, 08: F1, 17: F14):
+
+| Schicht | Inhalt | sichtbar für |
+|---|---|---|
+| **Schale** | Befehle von `aibos`, Hook-Schnittstelle (Spec 02), Format des Master-Kontexts, Kernel-Skills und Hüllen (Spec 03); auf allen Plattformen gleich | KI, Apps, Pakete |
+| **Kernel** | Fachlogik in `lib/aibos/` | nur die Schale |
+| **Core** | `lib/aibos/core.py`: alles, was vom Betriebssystem abhängt, je Plattform eine Umsetzung (`darwin` für macOS und Linux, `win32`) | nur der Kernel |
+
+Außer `core.py` fragt kein Modul nach der Plattform (`sys.platform`, `os.name`).
+
+### Schnittstelle des Cores
+
+| Gruppe | Funktionen | macOS, Linux | Windows |
+|---|---|---|---|
+| Python | `find_python(min)`, `venv_python(venv)` | `python3`; `<venv>/bin/python` | `python`, dann `py -3`; `<venv>/Scripts/python.exe`; der Platzhalter aus `WindowsApps` zählt nicht |
+| Weiterleiter und Texte | `forwarder_text()`, `hook_command(args)`, `is_forwarder_call(cmd)` | absoluter Pfad wie bisher | absoluter Pfad mit `/` und Laufwerk, z. B. `C:/Users/<name>/.aibos/bin/aibos`; `is_forwarder_call` erkennt dazu `/c/Users/…` und Groß- und Kleinschreibung des Laufwerks |
+| Schreiben | `write_text(path, text)`, `write_script(path, text)` | LF, UTF-8; Skript ausführbar | LF, UTF-8; ohne Ausführbar-Recht |
+| Ein- und Ausgabe | `stdio_utf8()`, `run(cmd, …)` | UTF-8 | UTF-8 auch für Hook-JSON auf stdin, Ausgabe der Hooks und alle Unterprozesse |
+| Rechte und Löschen | `make_readonly`, `make_writable`, `rmtree`, `replace`, `rename_dir` | wie bisher (`chmod`) | Attribut *schreibgeschützt* auf Dateien; `rmtree` hebt es vorher auf, auch in `.git`; `replace` und `rename_dir` wiederholen bei WinError 5 und 32 bis zu fünfmal |
+| Orte | `home()`, `to_native()`, `to_posix()`, `prefix()`, `managed_settings_files()`, `cloud_roots()` | wie bisher | `home()` aus `USERPROFILE`; Pfade aus Git Bash (`/c/…`) werden umgesetzt; `prefix()` ohne Wert (kein `--system`); Managed Settings nur aus `AIBOS_MANAGED_SETTINGS` (BW-Windows, Memo 17: FL9) |
+| Hinweise | `kit_hints()`, `valid_folder_name()`, `junk_files()` | wie bisher | Git for Windows, Python von python.org oder `winget`; verbotene Zeichen `\ : * ? " < > \|` und Namen wie `CON`, `NUL`; `Thumbs.db`, `desktop.ini` |
+| Verknüpfungen | `link(src, dst)` | Symlink | Symlink; scheitert er mit WinError 1314, eine Kopie (BW-Windows, Memo 16: F12) |
+
+Alles, was AIBOS schreibt, steht auf allen Plattformen mit Zeilenende LF und in UTF-8. Der Weiterleiter setzt `PYTHONUTF8=1`; das Repo hat eine `.gitattributes` mit `* text=auto eol=lf` (BW-Windows, Memo 17: FL7).
+
+### Windows
+
+- **Grundausstattung:** Git for Windows (Pflicht: Claude Code führt Hooks und das Bash-Werkzeug in Git Bash aus, BW-Windows, Memo 14) und Python ≥ 3.11 mit `venv` und `pip`, als `python` oder `py`.
+- **Weiterleiter:** `~/.aibos/bin/aibos` ist auch unter Windows ein Bash-Skript; Hooks und Kernel-Skills rufen ihn aus Git Bash auf. Er findet das Python einer Installation unter `python/Scripts/python.exe`. Für Menschen in PowerShell oder `cmd` legt `aibos --install` daneben `~/.aibos/bin/aibos.cmd` an. Es ruft den Weiterleiter mit dem `bash.exe` von Git for Windows auf und reicht alle Argumente durch; so gilt dieselbe Wahl der Version wie in Hooks und Skills. Hooks und Hüllen nennen es nie (BW-Windows, Memo 15: F11; Memo 19: FL12).
+- **Hooks und Hüllen** schreiben den Weiterleiter in der Form von `forwarder_text()`.
+- **Kein Systemort:** `--system` und `/opt/aibos` gibt es unter Windows nicht (BW-Windows, Memo 17: FL8).
+- **Grundumfang:** Unter Windows sind freigegeben: die Hooks (`--context --session`, `--advise`, `--permit`) und `aibos --context`, Registrieren, `--assistant`, `--init`, `--integrity`, `--activate`, `--deactivate`, `--fetch` und `--deploy` für Pakete ohne Arbeitspferde, `--install` des Kernels, `--versions`, `--config`, `--style`, `--ticket`, `--skill`, `--gui`, `--library`, `--hubs`. Alle übrigen Befehle (`--workspace …`, `--workspaces` außer zum Lesen, `--worker`, `--mod`, `--run`, `--contribute`, `--install distribution-…` mit Arbeitspferden, `--fetch` eines Pakets mit Arbeitspferden, `--prepare`) enden unter Windows mit dem festen Satz `*** aibos <befehl>: not available on Windows in AIBOS <version>; see the spec 04, "Plattformen und Core"`, Exit 1, ohne etwas zu schreiben (BW-Windows, Memos 11: F8, 17: FL6).
+
 ## CLI `aibos`
 
 | Befehl | Wirkung |
@@ -432,7 +468,7 @@ Die Weiterleiter lesen nur kleine Dateien und greifen nie auf das Netzwerk zu.
 | `aibos --ticket [<paket>] [--type <typ>] [--paths]` | offene Tickets im Postfach der Vault-Root listen, nur lesend; mit `--paths` nur ihre absoluten Pfade, eine Zeile je Ticket (Spec 06, *Tickets*; ab v0.7.1, `--paths` ab v0.7.2) |
 | `aibos --mod [install <mod> [--to <projekt>] \| uninstall <mod>]` | geholte Mods zeigen bzw. auf Wunsch des Users bei Claude Code an- und abmelden (Spec 06, *Mods*; ab v0.7.1) |
 
-Alle schreibenden Befehle zeigen zuerst einen Plan und fragen `[Y/n]` (I7). Für Skills, die im Bash-Werkzeug keine Rückfrage beantworten können, gibt es zwei Schalter: `--plan` zeigt nur den Plan und schreibt nichts (Exit 0), `--yes` überspringt die Frage. Ein Skill zeigt den Plan, fragt im Chat und ruft erst nach Ja mit `--yes` auf; ohne Eingabe auf stdin wird nie geschrieben. Mit `--yes` gibt ein Befehl nur noch das Ergebnis in wenigen Zeilen und Fehler aus. **Ohne gültiges Arbeitsverzeichnis** (der Ordner der Shell wurde gelöscht oder ausgelagert): Nennt der Aufruf einen absoluten Pfad, arbeiten Weiterleiter und `aibos` mit ihm weiter und lesen das Arbeitsverzeichnis nicht. Ohne Pfad, oder mit relativem Pfad, enden sie mit Exit 1 und `*** aibos: the current directory no longer exists; change to an existing one (e.g. cd ~) or give an absolute path`, ohne Python-Fehler (Weiterleiter 0.4.3; V0.6, Memo 204: H34). Hooks schreiben in diesem Fall nur ins Log (Spec 02). **Sprache:** Alle Ausgaben von `aibos` auf stdout und stderr sind englisch, auch Berichte und Aufstellungen; deutsch bleiben nur die Commit-Nachrichten, die AIBOS schreibt, die Meldung `Kein AIBOS-Workspace` sowie die Rümpfe der Kernel-Skills (V0.3, Memo 53, 54). Claude spricht mit dem User in dessen Sprache. `bin/aibos` und die Weiterleiter sind Bash-Skripte nach der Bash-Konvention (Help-, Version- und Dispatch-Blöcke, Fallback); die Logik hinter `aibos` läuft in Python im venv der Installation (`python/`). `--prepare`, `--install`, `--versions`, `--remove-version` und `--uninstall` verwenden nur die Standardbibliothek, weil sie aus einem Klon mit dem `python3` des Systems laufen, bevor eine venv existiert. Voraussetzung ist die **Grundausstattung**: `python3` ≥ 3.11 mit den Modulen `venv` und `pip`, `git`. `aibos --install` prüft sie selbst (unten).
+Alle schreibenden Befehle zeigen zuerst einen Plan und fragen `[Y/n]` (I7). Für Skills, die im Bash-Werkzeug keine Rückfrage beantworten können, gibt es zwei Schalter: `--plan` zeigt nur den Plan und schreibt nichts (Exit 0), `--yes` überspringt die Frage. Ein Skill zeigt den Plan, fragt im Chat und ruft erst nach Ja mit `--yes` auf; ohne Eingabe auf stdin wird nie geschrieben. Mit `--yes` gibt ein Befehl nur noch das Ergebnis in wenigen Zeilen und Fehler aus. **Ohne gültiges Arbeitsverzeichnis** (der Ordner der Shell wurde gelöscht oder ausgelagert): Nennt der Aufruf einen absoluten Pfad, arbeiten Weiterleiter und `aibos` mit ihm weiter und lesen das Arbeitsverzeichnis nicht. Ohne Pfad, oder mit relativem Pfad, enden sie mit Exit 1 und `*** aibos: the current directory no longer exists; change to an existing one (e.g. cd ~) or give an absolute path`, ohne Python-Fehler (Weiterleiter 0.4.3; V0.6, Memo 204: H34). Hooks schreiben in diesem Fall nur ins Log (Spec 02). **Sprache:** Alle Ausgaben von `aibos` auf stdout und stderr sind englisch, auch Berichte und Aufstellungen; deutsch bleiben nur die Commit-Nachrichten, die AIBOS schreibt, die Meldung `Kein AIBOS-Workspace` sowie die Rümpfe der Kernel-Skills (V0.3, Memo 53, 54). Claude spricht mit dem User in dessen Sprache. `bin/aibos` und die Weiterleiter sind Bash-Skripte nach der Bash-Konvention (Help-, Version- und Dispatch-Blöcke, Fallback), auch unter Windows (dort in Git Bash, *Plattformen und Core*); die Logik hinter `aibos` läuft in Python im venv der Installation (`python/`). `--prepare`, `--install`, `--versions`, `--remove-version` und `--uninstall` verwenden nur die Standardbibliothek, weil sie aus einem Klon mit dem Python des Systems laufen, bevor eine venv existiert. Voraussetzung ist die **Grundausstattung**: Python ≥ 3.11 mit den Modulen `venv` und `pip` (gefunden mit `core.find_python`: `python3` auf macOS und Linux, `python` oder `py` unter Windows), `git`; unter Windows dazu Git for Windows mit Git Bash. `aibos --install` prüft sie selbst (unten).
 
 ### `aibos --prepare`
 
