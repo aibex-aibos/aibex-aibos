@@ -27,7 +27,7 @@ related:
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, models/, AIBOS_PRERELEASE"
   - "Memos 04, 10, 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, --prune, Umstieg auf v0.8, sync: auto-push"
   - "Memo 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, aibos --style"
-  - "Memos 06–19 (B-Basics/BW-Windows, @Memo): Plattformen und Core, Windows"
+  - "Memos 06–22 (B-Basics/BW-Windows, @Memo): Plattformen und Core, Windows"
 ---
 
 # Installation und Konfiguration

@@ -349,9 +349,9 @@ Arbeitskopien unter `.claude/worktrees/` schließt die `.gitignore`-Vorlage aus 
 
 ## Hooks
 
-`aibos --install` trägt in `~/.claude/settings.json` drei Hooks ein, jeden mit dem absoluten Pfad des Weiterleiters, und entfernt dabei die Hooks von `ai-brain` (Spec 04). Alle drei rufen nur den Weiterleiter auf.
+`aibos --install` trägt in `~/.claude/settings.json` drei Hooks ein, jeden mit dem absoluten Pfad des Weiterleiters, und entfernt dabei die Hooks von `ai-brain` (Spec 04). Alle drei rufen nur den Weiterleiter auf. Die Wirkung beschreibt die Tabelle für den A/W; außerhalb eines A/W geben sie nichts aus, in einem Legacy-Vault und einem Vault mit Altbindung gilt *Arten von Vaults*.
 
-**Unter Windows** führt Claude Code Hooks und das Bash-Werkzeug in Git Bash aus (BW-Windows, Memo 14: P1, P2); der Pfad des Weiterleiters steht deshalb in der Form `C:/Users/…/.aibos/bin/aibos` (`core.hook_command`). Die Hooks lesen das Hook-JSON auf stdin und schreiben ihre Ausgabe auf allen Plattformen in UTF-8, damit `§`, Umlaute und Anführungszeichen erhalten bleiben (`core.stdio_utf8`; BW-Windows, Memo 17: W12). Die Wirkung beschreibt die Tabelle für den A/W; außerhalb eines A/W geben sie nichts aus, in einem Legacy-Vault und einem Vault mit Altbindung gilt *Arten von Vaults*.
+**Unter Windows** führt Claude Code Hooks und das Bash-Werkzeug in Git Bash aus (BW-Windows, Memo 14: P1, P2); der Pfad des Weiterleiters steht deshalb in der Form `C:/Users/…/.aibos/bin/aibos` (`core.hook_command`). Die Hooks lesen das Hook-JSON auf stdin und schreiben ihre Ausgabe auf allen Plattformen in UTF-8, damit `§`, Umlaute und Anführungszeichen erhalten bleiben (`core.stdio_utf8`; BW-Windows, Memo 17: W12).
 
 | Hook | Aufruf | Verhalten |
 |---|---|---|

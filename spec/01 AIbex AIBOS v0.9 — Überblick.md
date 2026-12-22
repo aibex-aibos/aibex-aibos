@@ -209,7 +209,7 @@ v0.11.0 bringt die übrigen Themen aus dem Aufgreifen der Tickets an `aibos` (V0
 
 ### Windows (Arbeitstitel; Nummer bei Freigabe der Spec)
 
-Die Version „Windows“ bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06–20; Absicht `@Plan/Intent.md` 1.1); auf macOS und Linux ändert sich das Verhalten nicht. Der Abnahmetest steht dort in `@Spec/01 Abnahme Windows.md`. Die Nummer ist die nächste freie Minor-Version bei der Freigabe dieser Spec (BW-Windows, Memo 08: F3).
+Die Version „Windows“ bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06–22; Absicht `@Plan/Intent.md` 1.1); auf macOS und Linux ändert sich das Verhalten nicht. Der Abnahmetest steht dort in `@Spec/01 Abnahme Windows.md`. Die Nummer ist die nächste freie Minor-Version bei der Freigabe dieser Spec (BW-Windows, Memo 08: F3).
 
 | in „Windows“ | Memos (BW-Windows) |
 |---|---|
