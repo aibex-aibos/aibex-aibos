@@ -59,8 +59,9 @@ class Release(unittest.TestCase):
 
     def test_darwin_exact_only(self):
         f = "/Users/hux/.aibos/bin/aibos"
-        self.assertTrue(core.is_forwarder_call(f"{f} --skill x", [f]))
-        self.assertFalse(core.is_forwarder_call("/users/hux/.aibos/bin/aibos --skill x", [f]))
+        with mock.patch.object(core, "PLATFORM", "darwin"):   # also when the suite runs on Windows (B4)
+            self.assertTrue(core.is_forwarder_call(f"{f} --skill x", [f]))
+            self.assertFalse(core.is_forwarder_call("/users/hux/.aibos/bin/aibos --skill x", [f]))
 
     def test_permit_uses_core(self):
         with win(), mock.patch("aibos.paths.forwarder", return_value=Path(r"C:\Users\HP\.aibos\bin\aibos")):
@@ -69,7 +70,8 @@ class Release(unittest.TestCase):
     def test_same_path(self):
         with win():
             self.assertTrue(core.same_path(r"C:\Users\HP\X", "c:/users/hp/x"))
-        self.assertFalse(core.same_path("/Users/HP/X", "/users/hp/x"))
+        with mock.patch.object(core, "PLATFORM", "darwin"):   # B4
+            self.assertFalse(core.same_path("/Users/HP/X", "/users/hp/x"))
 
 
 class Managed(unittest.TestCase):

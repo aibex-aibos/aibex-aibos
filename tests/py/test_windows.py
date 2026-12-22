@@ -59,7 +59,7 @@ class Places(unittest.TestCase):
             self.assertEqual(paths.prefix(), paths.user_dir())
         with mock.patch.object(core, "PLATFORM", "darwin"):
             os.environ.pop("AIBOS_PREFIX", None)
-            self.assertEqual(str(paths.prefix()), "/opt/aibos")
+            self.assertEqual(paths.prefix(), Path("/opt/aibos"))   # as a path: \ under Windows (B4)
 
     def test_uid(self):
         with win():

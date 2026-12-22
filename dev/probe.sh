@@ -150,6 +150,16 @@
    fi
 
 #===============================================================================
+# A6: the Python suite of the candidate on this platform (FL17); failing tests are named (B4)
+#===============================================================================
+
+   PY=python3; "$PY" -c "" >/dev/null 2>&1 || PY=python
+   "$PY" -m unittest discover -s "$K/tests/py" > "$WORK/probe-a6.log" 2>&1; RC=$?
+   N6="$(grep -o 'Ran [0-9]* tests' "$WORK/probe-a6.log" | head -1)"
+   grep -E '^(FAIL|ERROR):' "$WORK/probe-a6.log" > "$WORK/probe-a6-fail.log"
+   check A6 "python suite: ${N6:-no tests} OK" "$RC" "$WORK/probe-a6-fail.log"
+
+#===============================================================================
 # A7: the installation of the real user stays untouched (sandbox only)
 #===============================================================================
 
@@ -164,8 +174,8 @@
 # report and cleanup
 #===============================================================================
 
-   printf '%s\n' "${ROWS[@]}"
-   echo "=> $PASS passed, $FAIL failed"
+   { echo "=> probe of $TAG ($(date '+%Y-%m-%d %H:%M'))"; printf '%s\n' "${ROWS[@]}"; echo "=> $PASS passed, $FAIL failed"; } \
+      | tee "$WORK/probe-result.txt"                # readable for others, e.g. from the Mac user hux
    if [ -z "$LIVE" ] && [ -z "$KEEP" ]; then
       chmod -R u+w "$SBX" && rm -rf "$SBX"          # installations are read-only (spec 04, I5)
    elif [ -z "$LIVE" ]; then
