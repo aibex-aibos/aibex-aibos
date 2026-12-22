@@ -1,8 +1,8 @@
 ---
 title: "AIbex AIBOS v0.9 — Überblick"
-date: 2026-12-21
+date: 2026-12-22
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.9]
 number: 01
 related:
@@ -135,6 +135,9 @@ Die Begründungen stehen in den Memos der Konzeptprojekte unter `§AIBOS/A-AIOS/
 | **Altbindung** | Bindung eines Vaults mit dem alten Schlüssel `aios:` in `<vault>/.aios/config.yaml` an eine Version 0.6.x. v0.8 liest sie nicht mehr: Ein solcher Vault ist kein Workspace, und AIBOS meldet, dass er zuerst mit v0.7.3 umgebunden werden muss (Spec 04, *Umstieg auf v0.8*; V0.8, Memo 13: F471) |
 | **Legacy-Modus** | Verhalten eines Vaults mit der Markierung `legacy: ai-brain`: Den Kontext liefert `ai-brain` wie vor AIBOS; kein A/W (Spec 02) |
 | **Weiterleiter** | Programm ohne eigene Logik, das die gültige Version bestimmt und deren Programm aufruft: `~/.aibos/bin/aibos` für den Kernel, `~/.aibos/bin/<programm>` für Arbeitspferde |
+| **Plattform** | Betriebssystem, auf dem AIBOS läuft: macOS (und Linux) oder Windows 11 (Spec 04, *Plattformen und Core*) |
+| **Schale**, **Kernel**, **Core** | die drei Schichten von AIBOS: die Schale ist alles, was KI, Apps und Pakete sehen (Befehle, Hooks, Master-Kontext, Kernel-Skills), auf allen Plattformen gleich; der Kernel die Fachlogik; der Core (`lib/aibos/core.py`) alles, was vom Betriebssystem abhängt, je Plattform eine Umsetzung (Spec 04; BW-Windows, Memo 06) |
+| **Grundumfang** | die Befehle, die unter Windows freigegeben sind; die übrigen enden dort mit einem festen Satz (Spec 04, *Plattformen und Core*) |
 
 ## Grundregeln
 
@@ -203,6 +206,26 @@ v0.11.0 bringt die übrigen Themen aus dem Aufgreifen der Tickets an `aibos` (V0
 | Ordnername des Code-Repos `@Package/aibex-aios/` (V0.8, Memo 13: H97) | offen |
 | Workflows, Wissen mit Rohwissen und Fassung | v0.10 oder später |
 | Wünsche aus V0.99, Memo 19 (Auslagern, Drive für große Dateien, weitere Sync-Dienste) | offen |
+
+### Windows (Arbeitstitel; Nummer bei Freigabe der Spec)
+
+Die Version „Windows“ bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06–20; Absicht `@Plan/Intent.md` 1.1); auf macOS und Linux ändert sich das Verhalten nicht. Der Abnahmetest steht dort in `@Spec/01 Abnahme Windows.md`. Die Nummer ist die nächste freie Minor-Version bei der Freigabe dieser Spec (BW-Windows, Memo 08: F3).
+
+| in „Windows“ | Memos (BW-Windows) |
+|---|---|
+| Schichten Schale, Kernel, Core; `lib/aibos/core.py` mit Umsetzungen für `darwin` und `win32` (Spec 04, *Plattformen und Core*) | 06, 08, 17, 18 (F1, F14) |
+| Grundumfang unter Windows mit festem Satz für die übrigen Befehle (Spec 04) | 11, 17, 20 (F8, FL6, FL11) |
+| Weiterleiter in Bash auf allen Plattformen, unter Windows über Git Bash; `aibos.cmd` für PowerShell; Python unter `Scripts/python.exe` (Spec 04) | 14, 15, 20 (F11, F16) |
+| Pfade in Hooks, Hüllen und Texten in der Form von `core.forwarder_text()`; Freigabe erkennt alle Schreibweisen unter Windows (Spec 02, 03) | 17 (W10) |
+| LF und UTF-8 für alles, was AIBOS schreibt und liest; `.gitattributes` im Repo (Spec 02, 04) | 17 (W12, W13, FL7) |
+| Python-Suite mit `unittest` für Core und Grundumfang, auf macOS und Windows; Bash-Suite bleibt für macOS | 11 (F9) |
+| Tutorial 06 *AIBOS unter Windows* | 17 |
+
+| später | |
+|---|---|
+| Workspaces (`sync`, `attach`, `detach`, `restore`), Arbeitspferde, Mods, `--run` unter Windows | BW-Windows, Memo 11 (F8) |
+| Desktop-App unter Windows | BW-Windows, Memo 07 |
+| Ort der Managed Settings unter Windows aus einer Quelle | BW-Windows, Memo 17 (FL9) |
 
 ## Vorabversionen
 

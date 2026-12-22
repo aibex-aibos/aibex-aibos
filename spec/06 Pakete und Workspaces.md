@@ -1,8 +1,8 @@
 ---
 title: "Pakete und Workspaces"
-date: 2026-12-21
+date: 2026-12-22
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.9, pakete, workspaces]
 number: 06
 related:
@@ -265,6 +265,8 @@ Zyklen in `depends` sind erlaubt, solange die Bereiche erfüllbar sind. Ein Pake
 
 `aibos --fetch` holt Pakete ganz in ein Projekt (Anwender-Site, V0.4, Memos 09, 23). Die Skills dazu sind `/aibos-fetch` und darüber `/aibos-package` (Spec 03).
 
+**Unter Windows** holt `aibos --fetch` nur Pakete, die selbst und über ihre Abhängigkeiten kein Arbeitspferd brauchen; sonst endet es vor dem Plan mit dem festen Satz aus Spec 04, *Plattformen und Core*, und schreibt nichts. Klone der Hubs löscht es über `core.rmtree`, auch mit schreibgeschützten Dateien in `.git` (BW-Windows, Memos 11: F8, 17: W14).
+
 | CLI | Wirkung |
 |---|---|
 | `aibos --fetch <paket>[<bereich>] [--hub <hub>] [--to <projekt>]` | Paket in `packages:` aufnehmen bzw. dort ändern, auflösen, holen, Arbeitspferde einrichten, ausrollen, registrieren (**Paket laden**) |
@@ -408,7 +410,7 @@ workspace:
 
 ## Arbeitspferde
 
-Arbeitspferde sind Pakete vom Typ `worker` und stehen in Spec 07. Das Feld `workers:` aus v0.4 gibt es nicht mehr.
+Arbeitspferde sind Pakete vom Typ `worker` und stehen in Spec 07. Das Feld `workers:` aus v0.4 gibt es nicht mehr. Unter Windows gibt es noch keine Arbeitspferde (Spec 04, *Plattformen und Core*).
 
 ## Paketwechsel bei der Aktivierung
 
@@ -471,6 +473,8 @@ Unter dem Kopf steht der Ordner des Postfachs mit absolutem Pfad (`Mailbox: …`
 ## Workspaces
 
 Ein **Workspace** (A/W) ist ein Vault, dessen Vault-Root an AIBOS gebunden ist, mit allen Projekten darunter, gleich wie er über Rechner geführt wird (*Arten der Führung*; Spec 01, *Begriffe*; V0.8, Memos 07, 11: F459, F468). Die Workspaces eines Rechners nennt die Workspace-Liste (Spec 04, *`aibos --workspaces`*). Dieser Abschnitt regelt vor allem den **AIBOS-Drive**: eine Vault-Root mit `.aibos/workspace.yaml` und alle Projekte darunter (V0.4, Memo 10; V0.6, Memos 163–174); Datei und Befehle behalten den Namen *workspace*. Die Vault-Root ist das **Wurzelprojekt** (F156). Sie hat ein eigenes Repo; die Projekte liegen verschachtelt darunter, jedes mit eigenem Repo an seinem eigenen Remote, und sind im jeweils darüberliegenden Repo ausgeschlossen (Spec 05, S4). Ein Paket im Workspace liegt als Checkout an seinem Pfad (Entwickler-Site), in einem Vault als Kopie in `@!Package/` (Anwender-Site).
+
+**Unter Windows** gibt es den AIBOS-Drive noch nicht: `aibos --workspace …` endet mit dem festen Satz aus Spec 04, *Plattformen und Core*; der SessionStart-Hook holt nichts, auch bei `sync: auto` (BW-Windows, Memo 11: F8).
 
 Ein **Projekt des Workspace** ist ein Repo an seinem Pfad. Mit `@/` ist es zugleich ein AIBOS-Projekt. Ohne `@/` ist es ein **Fremd-Repo**, z. B. ein Paket-Repo oder das Code-Repo: kein Container, nicht Teil des Master-Kontexts, und `aibos --integrity` prüft es nur über `workspace.yaml` (V0.4, Memo 18, L2). Projekte des Workspace müssen keine Pakete sein.
 

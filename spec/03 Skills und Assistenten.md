@@ -1,8 +1,8 @@
 ---
 title: "Skills und Assistenten"
-date: 2026-12-12
+date: 2026-12-22
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.9, skills, assistenten]
 number: 03
 related:
@@ -85,7 +85,7 @@ Die Kernel-Skills (16 Skills `aibos-*`; mit v0.6.4 neu `aibos-attach`, `aibos-sy
 | **registrierte Hülle** | `/<name>` in jedem Host, auch in der interaktiven CLI, die einen unbekannten Slash-Befehl selbst ablehnt (V0.6, Memo 27) | wo sie registriert ist: Vault-Root und Projekte; Claude Code sucht Skills vom `cwd` aufwärts bis zur Wurzel des Git-Repos, die Hülle an der Vault-Root gilt also für die Vault-Root und für Ordner ohne eigenes Repo |
 | **Block im Master-Kontext** (Spec 02) | Name und Aufruf jedes Kernel-Skills; `/<name>` in Hosts, die einen unbekannten Slash-Befehl an die KI weiterreichen (Desktop-App, `claude -p`). Die Auslösung über einen Satz stützt sich auf die Beschreibungen der registrierten Hüllen (V0.6, Memo 46) | im ganzen A/W |
 
-**Hülle:** Beim Registrieren schreibt AIBOS je Kernel-Skill eine Hülle mit dem absoluten Pfad des Weiterleiters, z. B.:
+**Hülle:** Beim Registrieren schreibt AIBOS je Kernel-Skill eine Hülle mit dem absoluten Pfad des Weiterleiters in der Form von `core.forwarder_text()` (Spec 04, *Plattformen und Core*; unter Windows `C:/Users/…/.aibos/bin/aibos` mit `/`), mit Zeilenende LF, damit die Prüfsumme beim nächsten Registrieren stimmt (BW-Windows, Memo 17: W10, W13), z. B.:
 
 ```markdown
 ---

@@ -1,8 +1,8 @@
 ---
 title: "Master-Kontext"
-date: 2026-12-12
+date: 2026-12-22
 author: iHux
-status: Spec
+status: Entwurf
 tags: [spec, aibos, v0.9, master-kontext]
 number: 02
 related:
@@ -21,6 +21,7 @@ related:
   - "Memos 116–123 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.3, Freigabe der Arbeitspferde"
   - "Memos 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Ende der Übergänge, Wissen nur aus dem nächsten Masterspace, sync: auto-push"
   - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, Dialog-Stil, Block <aibos-style>, K7"
+  - "Memos 14, 17, 21 (B-Basics/BW-Windows, @Memo): Hooks und Freigabe unter Windows"
 ---
 
 # Master-Kontext
@@ -270,7 +271,7 @@ The master context is loaded once </aibos-context id="<id>"> (end of the last pa
 | `<aibos-available>` | Inhaltsverzeichnis des verfügbaren Wissens (Teil des Master-Kontexts) |
 | `<aibos-kernel-skills>` | Block der Kernel-Skills (Teil des Master-Kontexts) |
 
-In allen Texten, die AIBOS ausgibt (Master-Kontext, Anweisungen, Texte der Hooks), steht für `aibos` der absolute Pfad des Weiterleiters, z. B. `/Users/…/.aibos/bin/aibos --context --load "<cwd>"`; `~/.aibos/bin` steht beim User in der Regel nicht im `PATH` (Spec 04). Die Beispiele in dieser Spec schreiben kurz `aibos`.
+In allen Texten, die AIBOS ausgibt (Master-Kontext, Anweisungen, Texte der Hooks), steht für `aibos` der absolute Pfad des Weiterleiters in der Form von `core.forwarder_text()` (Spec 04, *Plattformen und Core*), z. B. `/Users/…/.aibos/bin/aibos --context --load "<cwd>"`, unter Windows `C:/Users/…/.aibos/bin/aibos …` mit `/`, weil Claude Code die Befehle dort in Git Bash ausführt und Backslashes verloren gingen (BW-Windows, Memos 14, 17: W10); `~/.aibos/bin` steht beim User in der Regel nicht im `PATH` (Spec 04). Die Beispiele in dieser Spec schreiben kurz `aibos`.
 
 Die Anweisungen zur Struktur des Projekts stehen vor dem Master-Kontext:
 
@@ -348,7 +349,9 @@ Arbeitskopien unter `.claude/worktrees/` schließt die `.gitignore`-Vorlage aus 
 
 ## Hooks
 
-`aibos --install` trägt in `~/.claude/settings.json` drei Hooks ein, jeden mit dem absoluten Pfad des Weiterleiters, und entfernt dabei die Hooks von `ai-brain` (Spec 04). Alle drei rufen nur den Weiterleiter auf. Die Wirkung beschreibt die Tabelle für den A/W; außerhalb eines A/W geben sie nichts aus, in einem Legacy-Vault und einem Vault mit Altbindung gilt *Arten von Vaults*.
+`aibos --install` trägt in `~/.claude/settings.json` drei Hooks ein, jeden mit dem absoluten Pfad des Weiterleiters, und entfernt dabei die Hooks von `ai-brain` (Spec 04). Alle drei rufen nur den Weiterleiter auf.
+
+**Unter Windows** führt Claude Code Hooks und das Bash-Werkzeug in Git Bash aus (BW-Windows, Memo 14: P1, P2); der Pfad des Weiterleiters steht deshalb in der Form `C:/Users/…/.aibos/bin/aibos` (`core.hook_command`). Die Hooks lesen das Hook-JSON auf stdin und schreiben ihre Ausgabe auf allen Plattformen in UTF-8, damit `§`, Umlaute und Anführungszeichen erhalten bleiben (`core.stdio_utf8`; BW-Windows, Memo 17: W12). Die Wirkung beschreibt die Tabelle für den A/W; außerhalb eines A/W geben sie nichts aus, in einem Legacy-Vault und einem Vault mit Altbindung gilt *Arten von Vaults*.
 
 | Hook | Aufruf | Verhalten |
 |---|---|---|
@@ -365,9 +368,9 @@ Die Hooks erzeugen außer der Registrierung, dem Merker der Session und dem Log 
 | # | Bedingung |
 |---|---|
 | E1 | `cwd` liegt in einem A/W. |
-| E2 | Der Befehl beginnt mit dem absoluten Pfad eines Weiterleiters des Kernels (`~/.aibos/bin/aibos` oder `/opt/aibos/bin/aibos`, ausgeschrieben), auch in einfachen oder doppelten Anführungszeichen um genau diesen Pfad, gefolgt von einem Leerzeichen oder dem Ende. Ab v0.7.3 ebenso der Weiterleiter eines **Arbeitspferds** `~/.aibos/bin/<programm>` (ausgeschrieben, wie oben), wenn der Weiterleiter für dieses `cwd` eine Version wählen würde (Spec 07, *Aktivierung und Weiterleiter*, Schritte 1 und 2): `<programm>` steht unter `programs` in `workers.yaml`, und ein Paket, das es bereitstellt, steht in `.aibos/lock.yaml` des nächsten Projekts von `cwd` aufwärts, das eines dieser Pakete nennt (V0.7, Memos 117, 122: F432, F438). Weiterleiter unter `/opt/aibos/bin/` außer dem des Kernels, Programme aus dem `PATH` und alle anderen Befehle gibt es nicht frei (F440). |
+| E2 | Der Befehl beginnt mit dem absoluten Pfad eines Weiterleiters des Kernels (`~/.aibos/bin/aibos` oder `/opt/aibos/bin/aibos`, ausgeschrieben), auch in einfachen oder doppelten Anführungszeichen um genau diesen Pfad, gefolgt von einem Leerzeichen oder dem Ende. Ab v0.7.3 ebenso der Weiterleiter eines **Arbeitspferds** `~/.aibos/bin/<programm>` (ausgeschrieben, wie oben), wenn der Weiterleiter für dieses `cwd` eine Version wählen würde (Spec 07, *Aktivierung und Weiterleiter*, Schritte 1 und 2): `<programm>` steht unter `programs` in `workers.yaml`, und ein Paket, das es bereitstellt, steht in `.aibos/lock.yaml` des nächsten Projekts von `cwd` aufwärts, das eines dieser Pakete nennt (V0.7, Memos 117, 122: F432, F438). Weiterleiter unter `/opt/aibos/bin/` außer dem des Kernels, Programme aus dem `PATH` und alle anderen Befehle gibt es nicht frei (F440). **Unter Windows** gilt der Pfad auch in den Schreibweisen von Git Bash und Windows: `C:/Users/…`, `c:/Users/…`, `/c/Users/…` und mit `\` statt `/`; Laufwerk und Pfad werden ohne Unterschied von Groß- und Kleinschreibung verglichen (`core.is_forwarder_call`; BW-Windows, Memo 17: W10). |
 | E3 | Der Befehl ist ein einzelner Befehl: Er enthält keines der Zeichen bzw. keine der Folgen `;`, `&`, `|`, `` ` ``, `$(`, `>`, `<`, Zeilenumbruch. |
-| E4 | Keine `deny`- oder `ask`-Regel aus `~/.claude/settings.json`, aus `.claude/settings.json` und `.claude/settings.local.json` im `cwd` und aus den Managed Settings (macOS `/Library/Application Support/ClaudeCode/managed-settings.json`, Linux `/etc/claude-code/managed-settings.json`) trifft den Befehl. Ausgewertet werden `Bash`, `Bash(<befehl>)`, `Bash(<präfix>:*)` und `Bash(<muster mit *>)`; ein Muster anderer Form zählt als Treffer. Eine unlesbare Einstellungsdatei gibt nichts frei (V0.6, Memo 47). |
+| E4 | Keine `deny`- oder `ask`-Regel aus `~/.claude/settings.json`, aus `.claude/settings.json` und `.claude/settings.local.json` im `cwd` und aus den Managed Settings (macOS `/Library/Application Support/ClaudeCode/managed-settings.json`, Linux `/etc/claude-code/managed-settings.json`; unter Windows nur die Datei aus `AIBOS_MANAGED_SETTINGS`, bis der Ort aus einer Quelle feststeht, `core.managed_settings_files`; BW-Windows, Memo 17: W11, FL9) trifft den Befehl. Ausgewertet werden `Bash`, `Bash(<befehl>)`, `Bash(<präfix>:*)` und `Bash(<muster mit *>)`; ein Muster anderer Form zählt als Treffer. Eine unlesbare Einstellungsdatei gibt nichts frei (V0.6, Memo 47). |
 
 Für das **Skill-Werkzeug** gibt der Hook `permissionDecision: "allow"` aus, wenn alle Bedingungen gelten (V0.6, Memo 65, B10):
 
@@ -382,8 +385,8 @@ Für das Werkzeug **`Read`** gibt der Hook `permissionDecision: "allow"` aus, we
 | # | Bedingung |
 |---|---|
 | R1 | `cwd` liegt in einem A/W. |
-| R2 | `tool_input.file_path` ist ein absoluter Pfad, der nach dem Auflösen von `..` und Symlinks unter `~/.aibos/cache/` oder unter `<installation>/doc/` liegt (nicht der Ordner selbst). `<installation>` ist das Verzeichnis der Version, an die der Vault des `cwd` gebunden ist (`aibos:` der Vault-Root), wie es `installations.yaml` nennt (`~/.aibos/versions/v<version>/` oder `/opt/aibos/v<version>/`, Spec 04). Ist die gebundene Version nicht installiert, gibt es diesen Ort nicht. Die Dateinamen unter `doc/` nennt `doc/README.md` (Spec 04, *Repo*; B22). Ab v0.7.1 ebenso eine Datei unter `<vault-root>/@/@!Ticket/` des Vaults von `cwd` (Postfach, Spec 06, *Tickets*) (V0.7, Memos 68, 72, 75: W1, F380, F392). `doc/` anderer installierter Versionen, das Postfach anderer Vaults und andere Dateien gibt er nicht frei, auch nicht in `~/.aibos/` oder sonst im Masterspace. |
-| R3 | Keine `deny`- oder `ask`-Regel aus den Dateien von E4 trifft die Datei. Ausgewertet werden `Read`, `Read(~/<muster>)` und `Read(//<muster>)` mit `*` und `**`; `Read(**)` und ein Muster mit `[`, `]` oder `?` zählen als Treffer. Andere Formen beziehen sich auf ein Projekt oder den Ordner einer Einstellungsdatei und treffen diese Orte nicht. |
+| R2 | `tool_input.file_path` ist ein absoluter Pfad, der nach dem Auflösen von `..` und Symlinks unter `~/.aibos/cache/` oder unter `<installation>/doc/` liegt (nicht der Ordner selbst). `<installation>` ist das Verzeichnis der Version, an die der Vault des `cwd` gebunden ist (`aibos:` der Vault-Root), wie es `installations.yaml` nennt (`~/.aibos/versions/v<version>/` oder `/opt/aibos/v<version>/`, Spec 04). Ist die gebundene Version nicht installiert, gibt es diesen Ort nicht. Die Dateinamen unter `doc/` nennt `doc/README.md` (Spec 04, *Repo*; B22). Ab v0.7.1 ebenso eine Datei unter `<vault-root>/@/@!Ticket/` des Vaults von `cwd` (Postfach, Spec 06, *Tickets*) (V0.7, Memos 68, 72, 75: W1, F380, F392). `doc/` anderer installierter Versionen, das Postfach anderer Vaults und andere Dateien gibt er nicht frei, auch nicht in `~/.aibos/` oder sonst im Masterspace. Unter Windows werden Pfade vor dem Vergleich mit `core.to_native` umgesetzt und ohne Unterschied von Groß- und Kleinschreibung verglichen (BW-Windows, Memo 21). |
+| R3 | Keine `deny`- oder `ask`-Regel aus den Dateien von E4 trifft die Datei. Ausgewertet werden `Read`, `Read(~/<muster>)` und `Read(//<muster>)` mit `*` und `**`; `Read(**)` und ein Muster mit `[`, `]` oder `?` zählen als Treffer. Andere Formen beziehen sich auf ein Projekt oder den Ordner einer Einstellungsdatei und treffen diese Orte nicht. Unter Windows werden Muster und Pfad mit `/` und ohne Unterschied von Groß- und Kleinschreibung verglichen (BW-Windows, Memo 21). |
 
 Sonst gibt der Hook nichts aus, und der Host fragt wie gewohnt; ebenso für ein anderes Werkzeug als `Bash`, `Skill` oder `Read` im Hook-JSON. Ein Fehler gibt nie frei. Regeln, die den Weiterleiter mit `~` schreiben, trifft E4 nicht; Claude Code achtet sie selbst (V0.6, Memo 47, F55). Claude Code lässt `deny`- und `ask`-Regeln einem `allow` aus `PreToolUse` ohnehin vorgehen (V0.6, Memo 22); E4 bleibt als zweite Sicherung für Hosts, die das anders handhaben. Befehle in `` !`…` `` eines Skills laufen nicht durch `PreToolUse`; sie gibt das `allowed-tools` der Hülle frei (Spec 03; V0.6, Memo 29).
 
