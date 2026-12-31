@@ -239,6 +239,22 @@ assistant: gaertner" "startup: marker written"
    P1="$(printf '%s\n' "$OUT" | grep -o "$HOME/.aibos/cache/a-gaertner-[0-9a-f]*/part-1.md")"
    assert_file "$P1"
    case "$OUT" in *"AIBOS-ASSISTANT ("*) fail "mandatory: no inline assistant" ;; *) ok ;; esac
+
+   printf 'inline_limit: 100\n' > "$HOME/.aibos/config.yaml"      # v0.13.1: ticket 2026-12-31-2319
+   OUT="$(SH --session s7 startup "$D/Garten")"
+   assert_contains "$OUT" " answer, read every part file listed below completely with the Read tool,
+ and load the assistant of this session (AIBOS-ASSISTANT below) as well.
+ Only after both, tell the user once, in the form the assistant prescribes
+ for it, \"Ermittle Scope\" and \"Scope ermittelt (id $ID, 2 Dateien)\"." "mandatory with assistant: sentences after scope and assistant"
+   assert_not_contains "$OUT" "tell the user \"Ermittle Scope\", read every part file" "mandatory with assistant: no sentence before reading"
+   case "$OUT" in *"AIBOS-CONTEXT-MANDATORY"*"AIBOS-ASSISTANT-MANDATORY"*) ok ;; *) fail "mandatory with assistant: context first, then the assistant" ;; esac
+   mk "$D/Garten/.aibos/config.yaml" $'assistant: none\n'
+   OUT="$(SH --session s8 startup "$D/Garten")"
+   assert_contains "$OUT" "tell the user \"Ermittle Scope\", read every part file" "mandatory without assistant: sentences as before"
+   printf '# written by AIBOS (session), do not edit\ncwd: "%s"\nassistant: weg\nused: 2026-01-01T00:00:00\n' "$D/Garten" > "$M/s9.yaml"
+   OUT="$(SH --session s9 resume "$D/Garten")"
+   assert_contains "$OUT" "tell the user \"Ermittle Scope\", read every part file" "mandatory with unknown assistant: sentences as before"
+   mk "$D/Garten/.aibos/config.yaml" $'assistant: gaertner\n'
    rm "$HOME/.aibos/config.yaml"
 
 #===============================================================================

@@ -446,8 +446,15 @@ def worktree_message(w):
             f" instead of only reporting it as done.")
 
 
-def mandatory_message(ctx, size, limit):
+def mandatory_message(ctx, size, limit, with_assistant=False):
     ident = ctx.id
+    if with_assistant:                              # v0.13.1: sentences after scope and assistant
+        return (f"AIBOS-CONTEXT-MANDATORY: the master context of this project is too large\n"
+                f" for direct injection ({size} > {limit} characters). Before your first\n"
+                f" answer, read every part file listed below completely with the Read tool,\n"
+                f" and load the assistant of this session (AIBOS-ASSISTANT below) as well.\n"
+                f" Only after both, tell the user once, in the form the assistant prescribes\n"
+                f" for it, \"Ermittle Scope\" and \"Scope ermittelt (id {ident}, {len(ctx.loaded)} Dateien)\".")
     return (f"AIBOS-CONTEXT-MANDATORY: the master context of this project is too large\n"
             f" for direct injection ({size} > {limit} characters). Before your first\n"
             f" answer, tell the user \"Ermittle Scope\", read every part file listed\n"
@@ -628,17 +635,19 @@ def session(ctx, source="startup", sid=None):
             msg = f"AIBOS-SYNC: not updated: {type(e).__name__}: {e}"
         if msg:
             out.append(msg)
+    name, origin = assistant_of_session(ctx, source, sid)
+    a_lines = assistant_lines(ctx, name, origin) if name != "none" else []
+    with_assistant = bool(a_lines) and a_lines[0].startswith("AIBOS-ASSISTANT")
     text = ctx.render()
     limit = ctx.cfg.inline_limit
     if len(text) <= limit:
         out.append("AIBOS-CONTEXT (loaded automatically by SessionStart hook):")
         out.append(text.rstrip("\n"))
     else:
-        out.append(mandatory_message(ctx, len(text), limit))
+        out.append(mandatory_message(ctx, len(text), limit, with_assistant))
         out.append(load_message(ctx, load(ctx)))
-    name, origin = assistant_of_session(ctx, source, sid)
     if name != "none":
-        out += assistant_lines(ctx, name, origin)
+        out += a_lines
         out += start_lines(ctx, name, source)       # v0.13: step 8a, every source
     msg = ticket_message(ctx, name)                 # v0.7.1: every source, also compact (F386)
     if msg:

@@ -435,6 +435,18 @@ AIBOS-CONTEXT-MANDATORY: the master context of this project is too large
 AIBOS-CONTEXT-LOAD … (Ausgabe von --load)
 ```
 
+Hat die Session einen Assistenten (`AIBOS-ASSISTANT` bzw. `AIBOS-ASSISTANT-MANDATORY` folgt), lautet die Meldung stattdessen (ab v0.13.1; Ticket `2026-12-31-2319`, Lauf `rp-2026-12-31-03`). Die Sätze kommen dann erst, wenn Scope und Assistent gelesen sind, einmal und in der Form, die der Assistent dafür vorgibt (etwa mit seinem Prefix):
+
+```
+AIBOS-CONTEXT-MANDATORY: the master context of this project is too large
+ for direct injection (<n> > <inline_limit> characters). Before your first
+ answer, read every part file listed below completely with the Read tool,
+ and load the assistant of this session (AIBOS-ASSISTANT below) as well.
+ Only after both, tell the user once, in the form the assistant prescribes
+ for it, "Ermittle Scope" and "Scope ermittelt (id <id>, <n> Dateien)".
+AIBOS-CONTEXT-LOAD … (Ausgabe von --load)
+```
+
 ```
 AIBOS-ASSISTANT (assistant of this session, from <herkunft>):
  Take on this role for the whole session. In your first answer, confirm

@@ -1,3 +1,11 @@
+# Stand der Umsetzung AIBOS v0.13.1
+
+v0.13.1 (Patch) entsteht als Rapid Prototyping (Lauf `rp-2026-12-31-03`) aus dem Ticket `2026-12-31-2319 Scope-Meldung erst nach dem Laden des Assistenten` (AA-AIbex-AIBOS, `@/@!Ticket/§AIBOS-MAA-Anja-AIBOS-Expert/`).
+
+| # | Teilziel | Ergebnis | Stand |
+|---|---|---|---|
+| S1 | Scope-Sätze nach Scope und Assistent → rc1 | `context.mandatory_message(…, with_assistant)`: mit Assistent der Session verlangt `AIBOS-CONTEXT-MANDATORY` „Ermittle Scope“ und „Scope ermittelt …“ erst nach Scope und Assistent, einmal, in der Form des Assistenten; ohne oder mit unbekanntem Assistenten wie bisher; Spec 02 *Texte der Hooks*; `t06` 99 Prüfungen; `tests/run` 2248 grün | ☑ |
+
 # Stand der Umsetzung AIBOS v0.13.0
 
 v0.13.0 („Startbefehl des Assistenten“, Beta) entsteht als Rapid Prototyping (Lauf `rp-2026-12-31-01`) nach dem Plan `AA-AIbex-AIBOS/@Spec/V0.13/03 Plan 0.13.0.md` 1.0 (V0.13, Memo 03); Absicht `@Plan/Intent.md` 5.0, Spec `@Spec/V0.13/01 Startbefehl des Assistenten.md` 1.0, Abnahmetest `@Spec/V0.13/02 Abnahme 0.13.0.md` 1.0.
