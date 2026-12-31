@@ -29,9 +29,11 @@ LEVELS = {                                          # key -> levels where it is 
     "packages": ("vault", "project"),              # wanted packages, not inherited (spec 06)
     "hubs": ("vault", "home"),                     # hub list (spec 06, Hub-Liste)
     "inline_limit": ("home",),
+    "start_timeout": ("home",),                    # v0.13: time limit of a start command (spec 04)
     "sync": ("vault",),                            # sync of a workspace: auto, manual, off (spec 06)
 }
 INLINE_LIMIT = 9000
+START_TIMEOUT = 10                                 # seconds (spec 04, start_timeout; v0.13)
 ASSISTANT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 RESERVED = ("none", "inherit")                     # values of assistant:, never names of assistants
 ROOT_ONLY = ("aibos", "legacy")                     # keys that count only at the vault root (I14)
@@ -291,6 +293,10 @@ class Config:
     def inline_limit(self):
         return int(self.values.get("inline_limit", INLINE_LIMIT))
 
+    @property
+    def start_timeout(self):
+        return int(self.values.get("start_timeout", START_TIMEOUT))
+
     def take(self, file, level, data):
         for key, val in data.items():
             if key not in LEVELS:
@@ -347,8 +353,8 @@ class Config:
                 continue
             if key == "hosts" and not isinstance(val, list):
                 val = [val]
-            if key == "inline_limit" and not str(val).isdigit():
-                self.warnings.append(f"{file}: inline_limit must be a number, ignored")
+            if key in ("inline_limit", "start_timeout") and not str(val).isdigit():
+                self.warnings.append(f"{file}: {key} must be a number, ignored")
                 continue
             if key not in self.values:
                 self.values[key], self.source[key] = val, file

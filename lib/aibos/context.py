@@ -639,10 +639,30 @@ def session(ctx, source="startup", sid=None):
     name, origin = assistant_of_session(ctx, source, sid)
     if name != "none":
         out += assistant_lines(ctx, name, origin)
+        out += start_lines(ctx, name, source)       # v0.13: step 8a, every source
     msg = ticket_message(ctx, name)                 # v0.7.1: every source, also compact (F386)
     if msg:
         out.append(msg)
     return "\n".join(out)
+
+
+def start_lines(ctx, name, source):
+    """Step 8a of the SessionStart hook (v0.13): the start command of the assistant of the session,
+    if it has one (spec 02, Hooks; spec 03, Startbefehl). An error never fails the hook."""
+    from . import assistant
+    from .ui import Abort
+    try:
+        name, (_, meta) = assistant.resolve(ctx, name)
+    except Abort:
+        return []                                   # assistant_lines has warned already
+    cmd = assistant.start_command(meta)
+    if cmd is None:
+        return []
+    try:
+        return assistant.run_start(ctx, name, cmd, source, ctx.cfg.start_timeout)
+    except Exception as e:                          # noqa: BLE001 - a hook never fails the session
+        paths.log("--session", ctx.cwd, f"start of assistant {name} failed: {type(e).__name__}: {e}")
+        return [f"AIBOS-WARNING: start of assistant {name} not run: {type(e).__name__}: {e}"]
 
 
 def ticket_message(ctx, name):

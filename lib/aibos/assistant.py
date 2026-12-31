@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import shlex
+import subprocess
 import unicodedata
 from pathlib import Path
 
-from . import config, elements, permit, registry
+from . import config, core, elements, paths, permit, registry
 from .context import AVAILABLE, LOAD, classify, title
 from .skills import strip_frontmatter
 from .ui import Abort
@@ -93,6 +95,63 @@ def start_problem(command, cwd):
     if first == "aibos" or first in dict(permit.workers(cwd)):              # ST1 = E2
         return None
     return f"{first} is neither aibos nor a program of a workhorse for this project"
+
+
+START_LIMIT = 4000                                  # characters of stdout in the context (spec 02, Ausgabe)
+START_STDERR = 20                                   # lines of stderr in the log
+
+
+def start_argv(command, cwd):
+    """Words of an allowed start command with the absolute path of its forwarder in front (spec 03)."""
+    words = start_words(command)
+    first = words[0]
+    fwd = str(paths.forwarder()) if first == "aibos" else dict(permit.workers(cwd))[first]
+    return [fwd, *words[1:]]
+
+
+def run_start(ctx, name, command, source, timeout):
+    """Run the start command of the assistant name without a shell (spec 02, Hooks step 8a; spec 03,
+    Startbefehl): ST1/ST2, then ST3 against the deny and ask rules; cwd is the project of the session.
+    Returns the lines for the context (block AIBOS-ASSISTANT-START and warnings); never raises for
+    the command itself and never asks (spec 06, P3: consent with the assignment)."""
+    def warn(why):
+        return [f"AIBOS-WARNING: start of assistant {name} {why}"]
+    problem = start_problem(command, ctx.cwd)
+    if problem:
+        return warn(f"not run: {problem}")
+    argv = start_argv(command, ctx.cwd)
+    try:
+        rules = permit.rules(ctx.cwd)                                       # ST3 = E4
+    except permit.Unreadable as e:
+        return warn(f"not run: a settings file cannot be read ({e})")
+    if any(permit.hits(r, " ".join(argv)) for r in rules):
+        return warn("not run: a deny or ask rule matches it")
+    if not Path(argv[0]).is_file():
+        return warn(f"not run: {argv[0]} does not exist")
+    env = dict(os.environ, AIBOS_SESSION_SOURCE=source, AIBOS_ASSISTANT=name)
+    try:
+        r = core.run(argv, cwd=str(ctx.project or ctx.cwd), env=env, stdin=subprocess.DEVNULL,
+                     capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        paths.log("--session", ctx.cwd, f"start of assistant {name} timed out after {timeout} s: {command}")
+        return warn(f"timed out after {timeout} s")
+    if r.stderr.strip():
+        err = r.stderr.strip().splitlines()[:START_STDERR]
+        paths.log("--session", ctx.cwd, f"start of assistant {name} (exit {r.returncode}) stderr: "
+                  + " | ".join(err))
+    text = r.stdout or ""
+    if len(text) > START_LIMIT:
+        text = text[:START_LIMIT].rstrip("\n") + f"\n… (truncated at {START_LIMIT} characters)"
+    out = []
+    if text.strip() or r.returncode != 0:
+        out.append(f"AIBOS-ASSISTANT-START (start command of assistant {name}, exit {r.returncode}):")
+        out.append(f'<aibos-assistant-start name="{name}">')
+        if text.strip():
+            out.append(text.rstrip("\n"))
+        out.append(f'</aibos-assistant-start name="{name}">')
+    if r.returncode != 0:
+        out += warn(f"exited with {r.returncode}")
+    return out
 
 
 def start_line(meta, cwd):
