@@ -34,6 +34,32 @@ def label(ctx, name):
     return str(found[name][1].get("title", name)) if name in found else f"{name} (not found)"
 
 
+def start_of(ctx, name):
+    """Start command of the assistant name for the plan (spec 03, Wechsel; v0.13), or None."""
+    if name == "none":
+        return None
+    found, _ = assistant.assistants(ctx)
+    return assistant.start_line(found[name][1], ctx.cwd) if name in found else None
+
+
+def run_start(cwd, name):
+    """After the switch: the start command of the new effective assistant of the session, with
+    AIBOS_SESSION_SOURCE=assistant (spec 03, Wechsel, step 3; spec 02, Ausgabe). Never fails."""
+    sctx = context.Context(cwd)
+    try:
+        name, (_, meta) = assistant.resolve(sctx, name)
+    except Abort:
+        return []
+    cmd = assistant.start_command(meta)
+    if cmd is None:
+        return []
+    try:
+        return assistant.run_start(sctx, name, cmd, "assistant", sctx.cfg.start_timeout)
+    except Exception as e:                          # noqa: BLE001 - the switch is done already
+        paths.log("--assistant", cwd, f"start of assistant {name} failed: {type(e).__name__}: {e}")
+        return [f"AIBOS-WARNING: start of assistant {name} not run: {type(e).__name__}: {e}"]
+
+
 def target_of(cwd, ctx, to):
     """The project of the session, or with --to a project of its chain (or the vault root)."""
     if to is None:
@@ -95,6 +121,9 @@ def assign(value, to=None, session_id=None):
         plan.add(f"project {name}: {label(tctx, old)} → {label(tctx, new)}  (assistant: {value} in {file})",
                  lambda: config.set_key(file, "assistant", value))
         plan.add(f"applies to all new chats in {name} and in its subprojects with inherit")
+        start = start_of(tctx, new)
+        if start:
+            plan.add(f"start: {start}")
     if plan and ui.MODE == "yes":
         plan.run()
     elif plan:
@@ -113,4 +142,8 @@ def assign(value, to=None, session_id=None):
             lines.append(f"   session {session_id}: {now}")
     for line in lines:
         say(line)
+    now = effective(cwd)
+    if plan and now != "none" and (to is None or now != session_before):
+        for line in run_start(cwd, now):            # v0.13: start command of the new assistant
+            say(line)
     return 0

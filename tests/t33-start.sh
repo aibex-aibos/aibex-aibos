@@ -146,3 +146,27 @@ esac
    assert_contains "$OUT" "AIBOS-WARNING: start of assistant starter not run: a deny or ask rule matches it" "ST3: deny rule"
    assert_not_contains "$OUT" "AIBOS-ASSISTANT-START" "ST3: nothing run"
    rm -f "$HOME/.claude/settings.json"
+
+#===============================================================================
+# T4: switch with aibos --assistant (spec 03, Wechsel): plan names start, --yes runs it
+#===============================================================================
+
+   AI() { IN "$1" "$SRC/bin/aibos" --assistant "${@:2}" 2>&1; }
+   mk "$D/P-wechsel/@/p.md" $'# P\n'; mk "$D/P-wechsel/.aibos/config.yaml" $'assistant: ohne\n'
+   OUT="$(AI "$D/P-wechsel" starter --plan)"
+   assert_contains "$OUT" "start: aibos --version" "plan: start line of the new assistant"
+   assert_not_contains "$OUT" "AIBOS-ASSISTANT-START" "plan: nothing run"
+   assert_contains "$(cat "$D/P-wechsel/.aibos/config.yaml")" "assistant: ohne" "plan: nothing written"
+   OUT="$(AI "$D/P-wechsel" starter --yes --session s-w1)"
+   assert_contains "$OUT" "=> P-wechsel: assistant starter" "--yes: assigned"
+   assert_contains "$OUT" "AIBOS-ASSISTANT-START (start command of assistant starter, exit 0):" "--yes: block"
+   assert_contains "$OUT" "source=assistant assistant=starter pwd=$D/P-wechsel" "--yes: AIBOS_SESSION_SOURCE=assistant, cwd of the project"
+   OUT="$(AI "$D/P-wechsel" starter --yes)"
+   assert_not_contains "$OUT" "AIBOS-ASSISTANT-START" "unchanged assignment: nothing run"
+   OUT="$(AI "$D/P-wechsel" none --yes)"
+   assert_not_contains "$OUT" "AIBOS-ASSISTANT-START" "none: nothing run"
+   assert_not_contains "$(AI "$D/P-wechsel" ohne --plan)" "start:" "plan: no start line without start"
+   OUT="$(AI "$D/P-wechsel" fremd --yes)"
+   assert_contains "$OUT" "AIBOS-WARNING: start of assistant fremd not run: rm is neither aibos" "switch to an invalid start: warning, assigned anyway"
+   assert_contains "$(cat "$D/P-wechsel/.aibos/config.yaml")" "assistant: fremd" "switch to an invalid start: written"
+   assert_not_contains "$(AC "$D/P-starter" --assistant starter --load)" "AIBOS-ASSISTANT-START" "--load does not run the start command"
