@@ -22,6 +22,7 @@ related:
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, Arten der Führung, Bereiche bis 1.0, Ende der Übergänge, sync: auto-push"
   - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, trust.sync statt sync: auto-push"
   - "Memo 01 (AA-AIbex-AIBOS, @Memo/V0.11): v0.11, Typ workflow, Logo, Laufzeit von aibos --run, rename"
+  - "Memo 03 (AA-AIbex-AIBOS, @Memo/V0.13): v0.13, P3 mit dem Startbefehl eines Assistenten"
 ---
 
 # Pakete und Workspaces
@@ -782,7 +783,7 @@ Zusätzlich zu Spec 01 (I1–I9):
 |---|---|
 | P1 | AIBOS schreibt in `@!Package/` nur mit `aibos --fetch` und nur ganze Paketordner mit Marke. |
 | P2 | `lock.yaml` schreiben nur `aibos --fetch`, `aibos --install` (Distribution), `aibos --activate` (Umstellung) und `aibos --workspace freeze`. |
-| P3 | Skripte und Installationen eines Pakets (setup und remove von Arbeitspferden, Befehle) laufen nie ohne Bestätigung, außer `aibos --run` mit einem Befehl, den der User selbst aufruft; der Plan zeigt bei `kind: python` die Pakete, bei Skripten den Inhalt (Spec 07). |
+| P3 | Skripte und Installationen eines Pakets (setup und remove von Arbeitspferden, Befehle) laufen nie ohne Bestätigung, außer `aibos --run` mit einem Befehl, den der User selbst aufruft, und ab v0.13 der Startbefehl eines Assistenten: Mit der Zuordnung des Assistenten zum Projekt stimmt der User auch ihm zu (Spec 03, *Startbefehl*; V0.13, Memo 03: F564); der Plan zeigt bei `kind: python` die Pakete, bei Skripten den Inhalt (Spec 07). |
 | P4 | `aibos --workspace` ändert nie die Geschichte (kein Rebase, kein Zurücksetzen eines Zweigs) und verwirft nie Änderungen: `sync` sichert sie (Drive-Modell, Memo 204), `restore` legt Überschriebenes vorher in den Papierkorb. Es pusht nur den ausgecheckten Zweig, nie Tags, nie mit `--force`, und nie ein Repo mit Geheimnissen in den ausgehenden Commits. `detach` entfernt nur nach der Prüfung und nur in den Papierkorb. |
 | P5 | `aibos --contribute` schreibt nur in einen neuen Zweig; es pusht nie auf den Standardzweig. |
 | P6 | `@Data/<paket>/` wird von keinem Befehl außer dem Paket selbst geändert; `--remove` lässt ihn stehen. Das Postfach `@/@!Ticket/` liest AIBOS nur; es schreibt, verschiebt und löscht dort nichts. |

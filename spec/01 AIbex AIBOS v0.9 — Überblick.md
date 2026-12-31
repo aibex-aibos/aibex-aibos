@@ -27,6 +27,7 @@ related:
   - "Memos 01–18 (AA-AIbex-AIBOS, @Memo/V0.8), v0.8: Bewertung Memo 08, Konsolidierung Memos 09–17, Proben Memos 11, 18"
   - "Memos 01, 03–07 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9: Dialog-Stil, Skizze Memo 06"
   - "Memos 36–42 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9.1: Patch B89, B90, Skizze Memo 41"
+  - "Memos 01–03 (AA-AIbex-AIBOS, @Memo/V0.13), v0.13: Startbefehl des Assistenten, Abnahme @Spec/V0.13/02"
 ---
 
 # AIbex AIBOS v0.9 — Überblick
@@ -227,6 +228,22 @@ v0.12.0 bringt AIBOS auf Windows 11 (Konzept in `B-Basics/BW-Windows`, Memos 06�
 | Desktop-App unter Windows | BW-Windows, Memo 07 |
 | Ort der Managed Settings unter Windows aus einer Quelle | BW-Windows, Memo 17 (FL9) |
 
+### v0.13.0 — Startbefehl des Assistenten
+
+v0.13.0 (Beta) bringt den Startbefehl eines Assistenten (Absicht `@Plan/Intent.md` 5.0 im Konzept-Repo; V0.13, Memos 01–03; Spec `@Spec/V0.13/01`); sonst gilt v0.12.0 unverändert. Der Abnahmetest steht im Konzept-Repo, `@Spec/V0.13/02 Abnahme 0.13.0.md`. „Resources“ rückt auf v0.14.0 (V0.13, Memo 01: F558).
+
+| in v0.13.0 | Memos (V0.13) |
+|---|---|
+| Feld `start` in `ASSISTANT.md`, Prüfung ST1–ST4, `start` in `<aibos-assistant-meta>` und `--assistants` (Spec 03, *Startbefehl*) | 01, 02 (F559–F561) |
+| Ausführung im SessionStart-Hook (Schritt 8a), Block `AIBOS-ASSISTANT-START`, Warnungen, `start_timeout` (Spec 02, 04) | 02 (F562, F563) |
+| Startbefehl beim Wechsel mit `/aibos-assistant` (Spec 03, *Wechsel*) | 02 (F563) |
+| Zustimmung mit der Zuordnung, ohne Rückfrage (Spec 06, P3; I7) | 03 (F564) |
+
+| später | |
+|---|---|
+| Eigenes Protokoll der Startbefehle | V0.13, Memo 03 (F565) |
+| Resources | v0.14.0 (V0.9, Memo 02; V0.13, Memo 01: F558) |
+
 ## Vorabversionen
 
 Alle Versionen unter 1.0 sind Alpha- und Beta-Versionen; an Kunden wird erst ab v1.0 ausgeliefert. Das gilt für AIBOS selbst und für die Pakete der Grundausstattung, die deshalb mit `0.1.0` beginnen (Ausnahme: `memo` behält seine Versionsfolge, 6.0.0).
@@ -247,7 +264,7 @@ AIBOS hält diese Regeln in jedem Befehl ein (für Pakete zusätzlich P1–P8, S
 | I4 | AIBOS fasst in Vaults ohne Bindung nichts an und liefert dort keinen Kontext. Ausnahmen sind `aibos --activate`, das die Bindung schreibt, `aibos --install distribution-<name>`, das den Vault an den Kernel der Distribution bindet, der Umstieg, der nach Rückfrage `legacy: ai-brain` einträgt (Spec 04), und `aibos --workspace attach <repo>`, das einen gebundenen Vault aus einem Repo holt (Spec 06); `aibos --fetch`, `aibos --deploy`, `aibos --workspace`, `aibos --init`, `aibos --assistant` und die Registrierung brechen ab bzw. tun nichts. In einem Legacy-Vault liefert `ai-brain` den Kontext. |
 | I5 | AIBOS verändert nie eine installierte Version (`v<version>/` oder `workers/<paket>/v<version>/` unter `~/.aibos` bzw. `/opt/aibos`); es entfernt sie nur ganz. |
 | I6 | AIBOS fasst in `.claude/skills/` nur Ordner an, die in `.aibos/registry` stehen oder die es beim Registrieren neu anlegt; Ordner, die schon da sind und nicht in der Registry stehen, nie. In `~/.claude/skills/` entfernt der Umstieg nur die Hüllen früherer Versionen (Spec 04). |
-| I7 | Jeder schreibende Befehl zeigt vorher, was er tut, und wartet auf Bestätigung. Ausnahmen sind beim Session-Start die Registrierung, der Merker der Session (`~/.aibos/sessions/`), das Log (`~/.aibos/log/`) und im Workspace mit `sync: auto` das Holen und Zusammenführen neuer Stände für das Projekt der Session, nur ohne lokale Änderungen und ohne Konflikt, sodass nichts verloren gehen kann (Spec 02, *Hooks*; V0.6, Memo 174: F189; Memo 204: F230). Ab v0.9 bestimmt der Dialog-Stil (Spec 02, *Dialog-Stil*), wann gefragt wird: Bei `trust.sync: auto` sichert und pusht `/aibos-sync` ohne Rückfrage und nennt Konfliktkopien und Commits anderer Sessions im Bericht; bei `trust.general: high` laufen auch Schritte nach außen ohne Rückfrage, und die KI nennt danach die Commits anderer Sessions, die mit hinausgingen (V0.9, Memo 01, Punkte 3, 7; Memo 06: FL177, FL185). Der Befehl selbst wartet weiter auf `--yes`; den Dialog-Stil wertet die KI aus. Ein Skill holt den Plan mit `--plan`, fragt im Chat und ruft erst nach Ja mit `--yes` auf (Spec 04). Prüfungen (Konsistenzprüfung, `/aibos-integrity`) schreiben nie; sie bieten eine Ergänzung nur an. |
+| I7 | Jeder schreibende Befehl zeigt vorher, was er tut, und wartet auf Bestätigung. Ausnahmen sind beim Session-Start die Registrierung, der Merker der Session (`~/.aibos/sessions/`), das Log (`~/.aibos/log/`), ab v0.13 der Startbefehl des zugeordneten Assistenten (Zustimmung mit der Zuordnung, Spec 03, *Startbefehl*; V0.13, Memo 03: F564) und im Workspace mit `sync: auto` das Holen und Zusammenführen neuer Stände für das Projekt der Session, nur ohne lokale Änderungen und ohne Konflikt, sodass nichts verloren gehen kann (Spec 02, *Hooks*; V0.6, Memo 174: F189; Memo 204: F230). Ab v0.9 bestimmt der Dialog-Stil (Spec 02, *Dialog-Stil*), wann gefragt wird: Bei `trust.sync: auto` sichert und pusht `/aibos-sync` ohne Rückfrage und nennt Konfliktkopien und Commits anderer Sessions im Bericht; bei `trust.general: high` laufen auch Schritte nach außen ohne Rückfrage, und die KI nennt danach die Commits anderer Sessions, die mit hinausgingen (V0.9, Memo 01, Punkte 3, 7; Memo 06: FL177, FL185). Der Befehl selbst wartet weiter auf `--yes`; den Dialog-Stil wertet die KI aus. Ein Skill holt den Plan mit `--plan`, fragt im Chat und ruft erst nach Ja mit `--yes` auf (Spec 04). Prüfungen (Konsistenzprüfung, `/aibos-integrity`) schreiben nie; sie bieten eine Ergänzung nur an. |
 | I8 | Jeder Befehl ist idempotent: Ein zweiter Aufruf ohne Änderung ändert nichts. |
 | I9 | AIBOS committet nur, was es selbst angelegt oder geändert hat: den ersten Commit eines Projekts (mit den Dateien, die es dabei aus dem Repo darüber übernimmt, Spec 05) den Ausschluss eines Unterprojekts im Repo darüber (Spec 05, Spec 06 *Workspaces*) mit `aibos --workspace sync` die nachgeführte `workspace.yaml` (Spec 06), mit `aibos --workspace remove` und `attach <pfad>` die geänderte `workspace.yaml` (Spec 06, *remove*), dazu mit `aibos --contribute` die genannten Dateien in einem eigenen Zweig eines Paket-Repos (Spec 06). Arbeitsstände des Users committet es nur mit `aibos --workspace sync` nach dem Drive-Modell, nach Plan und Ja bzw. mit `--yes`: das Sichern („AIBOS: gesichert von …", F225) und das Zusammenführen mit Merge-Commit und Konfliktkopien („AIBOS: zusammengeführt auf …", F226, F227); der Hook beim Start führt nur ohne lokale Änderungen zusammen (F230). Sonst committet AIBOS Arbeitsstände des Users nie, auch Hooks und Prüfungen nicht (V0.6, Memo 229). |
 | I10 | Ein Weiterleiter oder Skill löst nie ein setup aus; fehlt ein Arbeitspferd, meldet er das und nennt höchstens `aibos --fetch` (Spec 07). |

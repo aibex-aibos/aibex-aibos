@@ -22,6 +22,7 @@ related:
   - "Memos 77, 78 (AA-AIbex-AIBOS, @Memo/V0.7): v0.7.1, Mods in /aibos-package"
   - "Memos 15–18 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Sync im Hintergrund mit stehendem Ja"
   - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, Dialog-Stil, style: im Frontmatter, trust.sync"
+  - "Memos 01–03 (AA-AIbex-AIBOS, @Memo/V0.13), @Spec/V0.13/01: v0.13, Startbefehl des Assistenten"
 ---
 
 # Skills und Assistenten
@@ -280,14 +281,34 @@ tools: [read, search]
 | `gui` | nein | Name des Skills mit der Oberfläche des Assistenten; muss in `skills` stehen (siehe *Oberflächen*) |
 | `model` | nein | Wunsch an den Host, Modell je Host; in der Desktop-App nur ein Hinweis an den User |
 | `tools` | nein | Wunsch an den Host, neutrale Namen; in v0.7 nur dokumentierend, nicht erzwungen |
+| `start` | nein | ab v0.13: **ein** Befehl, den AIBOS beim Laden des Assistenten ausführt, ohne das Modell, z. B. `start: aibos --run <befehl> init` (siehe *Startbefehl*) |
 
 **Auflösung von `prompt`, `skills` und `gui`:** zuerst im Assistentenordner (`<assistant>/@!Prompt/<prompt>.md`, `<assistant>/@!Skill/<skill>/SKILL.md`), danach in den Masterspaces der Kette vom Projekt aufwärts (`<D>/@/@!Prompt/…`, `<D>/@/@!Skill/…`, `<D>/@/@!Package/<paket>/skills/…`); der nächstgelegene Treffer gewinnt. Ein nicht gefundener Name, ein Skill ohne gültige `version` und ein `gui`, das nicht in `skills` steht, sind Fehler, die `aibos --context --assistant` meldet.
 
-**Assistenten der Kette:** alle `<D>/@/@!Assistant/<name>/ASSISTANT.md` und `<D>/@/@!Package/<paket>/assistants/<name>/ASSISTANT.md`; bei gleichem Namen gewinnt der nächstgelegene Masterspace, darin der lokale Assistent vor dem Paket. `name` muss dem Verzeichnisnamen entsprechen, `version` muss gültig sein; ein Assistent, der das nicht erfüllt, wird nicht aufgelöst und von `aibos --context --assistants` und `/aibos-assistant` gemeldet. Das Frontmatter wird mit der YAML-Untermenge von Spec 04 gelesen (mit Blocktexten wie `description: >`); `model` darf ein einzelner Wert (`model: opus`) oder je Host angegeben sein. Assistenten gibt es nur in einem mit AIBOS aktivierten Vault. `aibos --context --assistants` listet sie mit Titel, Version und Beschreibung.
+**Assistenten der Kette:** alle `<D>/@/@!Assistant/<name>/ASSISTANT.md` und `<D>/@/@!Package/<paket>/assistants/<name>/ASSISTANT.md`; bei gleichem Namen gewinnt der nächstgelegene Masterspace, darin der lokale Assistent vor dem Paket. `name` muss dem Verzeichnisnamen entsprechen, `version` muss gültig sein; ein Assistent, der das nicht erfüllt, wird nicht aufgelöst und von `aibos --context --assistants` und `/aibos-assistant` gemeldet. Das Frontmatter wird mit der YAML-Untermenge von Spec 04 gelesen (mit Blocktexten wie `description: >`); `model` darf ein einzelner Wert (`model: opus`) oder je Host angegeben sein. Assistenten gibt es nur in einem mit AIBOS aktivierten Vault. `aibos --context --assistants` listet sie mit Titel, Version und Beschreibung, ab v0.13 dazu den Startbefehl (`start: <befehl>`), wenn einer eingetragen ist.
 
 **Wissen des Assistenten:** Der Assistentenordner wird nach den Klassen von Spec 02 eingeteilt, als wäre er ein Masterspace: Dateien und Ordner ohne Präfix werden geladen (ohne `ASSISTANT.md`), `@@…` ist verfügbar, `@!…` (auch `@!Prompt`, `@!Skill`) verborgen. Dateien, deren Name mit `.` beginnt (z. B. `.aibos-deploy`), werden übergangen.
 
-**Kontext eines Assistenten:** `aibos --context --assistant <name>` gibt in `<aibos-assistant name="…" title="…" version="…" src="…">` … `</aibos-assistant name="…">` aus: einen Block `<aibos-assistant-meta>` mit `description`, `model`, `tools`, `skills`, `gui`, dann als `<aibos-file class="…">` den Prompt (`prompt`), den Text der `ASSISTANT.md` ohne Frontmatter (`assistant`), die geladenen Dateien des Assistentenordners (`load`), das Inhaltsverzeichnis seines verfügbaren Wissens (`<aibos-available>`) und die `SKILL.md` aller genannten Skills (`skill`). Die Endmarke zeigt, dass alles gelesen wurde. Diese Ausgabe verwenden die Hooks (Spec 02) und `/aibos-assistant`.
+**Kontext eines Assistenten:** `aibos --context --assistant <name>` gibt in `<aibos-assistant name="…" title="…" version="…" src="…">` … `</aibos-assistant name="…">` aus: einen Block `<aibos-assistant-meta>` mit `description`, `model`, `tools`, `skills`, `gui` und, wenn eingetragen, `start` (ab v0.13; der Befehl wird dabei nicht ausgeführt), dann als `<aibos-file class="…">` den Prompt (`prompt`), den Text der `ASSISTANT.md` ohne Frontmatter (`assistant`), die geladenen Dateien des Assistentenordners (`load`), das Inhaltsverzeichnis seines verfügbaren Wissens (`<aibos-available>`) und die `SKILL.md` aller genannten Skills (`skill`). Die Endmarke zeigt, dass alles gelesen wurde. Diese Ausgabe verwenden die Hooks (Spec 02) und `/aibos-assistant`.
+
+### Startbefehl
+
+Ab v0.13 kann ein Assistent mit `start` einen Befehl eintragen, den AIBOS beim Laden des Assistenten ausführt, ohne das Modell (V0.13, Memos 01–03: F558–F565; `@Spec/V0.13/01`). **AIBOS kennt nur den Befehl, nicht das, was er tut:** Spec und Code nennen kein Paket, das ein Startbefehl anstößt; das Feld ist allgemein.
+
+- **Form:** genau ein Befehl als Zeichenkette. Das erste Wort ist der Name eines Weiterleiters: `aibos` oder ein Programm eines Arbeitspferds (Spec 07). AIBOS setzt den absoluten Pfad des Weiterleiters ein (`~/.aibos/bin/<name>`, unter Windows in der Form von `core.hook_command`, Spec 02, *Hooks*); die `ASSISTANT.md` bleibt so ohne Pfade des Rechners. Der Rest sind Argumente nach den Regeln der Shell für Wörter (Anführungszeichen erlaubt); ausgeführt wird **ohne Shell**. Eine Liste mehrerer Befehle gibt es nicht.
+- **Erlaubt**, nach den Bedingungen der *Freigabe* in Spec 02:
+
+  | # | Bedingung |
+  |---|---|
+  | ST1 | Das erste Wort ist `aibos` oder ein Programm, das der Weiterleiter für das `cwd` freigeben würde (Spec 02, *Freigabe*, E2: `programs` in `workers.yaml` und ein Paket in `lock.yaml` der Kette). |
+  | ST2 | Der Befehl enthält keines der Zeichen bzw. keine der Folgen aus E3 (`;`, `&`, `\|`, `` ` ``, `$(`, `>`, `<`, Zeilenumbruch). |
+  | ST3 | Keine `deny`- oder `ask`-Regel aus den Dateien von E4 trifft den Befehl mit dem eingesetzten absoluten Pfad. |
+  | ST4 | Der Assistent ist der Assistent der Session (Spec 02, *Assistent der Session*) bzw. der neue wirksame Assistent nach einem *Wechsel*, und er ist auflösbar. |
+
+  Ist eine Bedingung verletzt, wird nichts ausgeführt, und es folgt `AIBOS-WARNING: start of assistant <name> not run: <grund>`. Einen Startbefehl, der ST1 oder ST2 verletzt, meldet `aibos --context --assistant <name>` als Fehler des Assistenten, wie ein nicht auflösbares `gui`.
+- **Zustimmung:** Der Startbefehl läuft **ohne Rückfrage**. Mit der Zuordnung eines Assistenten zum Projekt (*Zuordnung*, *Wechsel*) stimmt der User auch seinem Startbefehl zu (Spec 06, P3; V0.13, Memo 03: F564). `aibos --context --assistants` und der Plan von `aibos --assistant` nennen den Startbefehl, damit sichtbar ist, was die Zustimmung deckt.
+- **Ausführung, Ausgabe, Zeitpunkte:** Spec 02, *Hooks* (Schritt 8a) und *Ausgabe*. Beim *Wechsel* läuft er mit `AIBOS_SESSION_SOURCE=assistant`; beim bloßen Neuladen mit `aibos --context --assistant <name> [--load]` läuft er nicht.
+- **Kein eigenes Protokoll:** Nur Fehler kommen nach `~/.aibos/log/context.log` (V0.13, Memo 03: F565).
 
 ### Zuordnung
 
@@ -341,9 +362,12 @@ Mit `--to <projekt>` schreibt der Aufruf in ein anderes Projekt der Kette, z. B.
    applies to all new chats in G-Garten and in its subprojects with inherit
    ```
 
+   Hat der neue Assistent einen Startbefehl (*Startbefehl*), nennt der Plan ihn in einer Zeile `start: <befehl>` (ab v0.13).
+
    Hat der User den Wechsel in seinem Aufruf schon ausdrücklich bestätigt, entfällt die Rückfrage.
 3. Nach Ja `aibos --assistant <wert> [--to <projekt>] --yes --session <session-id>`: schreibt `assistant:` in `.aibos/config.yaml` (nur diese Zeile; Kommentare und andere Zeilen bleiben) und setzt den Merker der Session auf den neuen wirksamen Assistenten (Spec 02). Die Session-ID nennt die Hülle in einer Textzeile mit dem Platzhalter `${CLAUDE_SESSION_ID}`, den Claude Code im Text eines Skills ersetzt (V0.3, Memo 31; Spec 04).
-4. Ist der neue wirksame Assistent nicht `none`: `aibos --context --assistant <name>` ausführen und die Ausgabe vollständig lesen. Bei `none`: die bisherige Rolle ablegen.
+   Ab v0.13 führt `--yes` danach den Startbefehl des neuen wirksamen Assistenten aus, wenn er einen hat (*Startbefehl*, `AIBOS_SESSION_SOURCE=assistant`), und gibt den Block `AIBOS-ASSISTANT-START` bzw. die Warnungen nach Spec 02, *Ausgabe*, aus.
+4. Ist der neue wirksame Assistent nicht `none`: `aibos --context --assistant <name>` ausführen und die Ausgabe vollständig lesen, ebenso die Ausgabe des Startbefehls aus Schritt 3. Bei `none`: die bisherige Rolle ablegen.
 5. Titel setzen, wenn einer angegeben ist (unten).
 6. Kurz bestätigen („Astronom aktiv" bzw. „kein Assistent"), `model` gegebenenfalls als Hinweis nennen, danach in der Rolle antworten.
 

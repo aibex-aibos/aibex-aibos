@@ -7,7 +7,7 @@ v0.12.0 ist abgeschlossen (Tag `v0.12.0`); frühere Stände stehen in `STATUS.md
 | # | Teilziel | Ergebnis | Stand |
 |---|---|---|---|
 | T0 | Ausgangslage | `main` auf `v0.12.0` (`443bd30`); `tests/run` 2189 grün; `VERSION` bleibt `0.12.0` bis zum Kandidaten (wie in 0.12.0) | ☑ |
-| T1 | Spec im Code-Repo → rc1 | Spec 01, 02, 03, 04, 06 nach `@Spec/V0.13/01` und F564 | ☐ |
+| T1 | Spec im Code-Repo → rc1 | Spec 01 (Abschnitt v0.13.0, I7), 02 (Hooks Schritt 8a, `AIBOS-ASSISTANT-START`, Warnungen), 03 (Feld `start`, *Startbefehl* mit ST1–ST4, Meta-Block, `--assistants`, *Wechsel*), 04 (`start_timeout`), 06 (P3) nach `@Spec/V0.13/01` und F564, F565; neue Zeilen ohne „Workflow“ (0 Treffer); `tests/run` grün | ☑ |
 | T2 | Feld und Prüfung | `start` in `assistant.py`, ST1, ST2, Meta-Block, `--assistants` | ☐ |
 | T3 | Ausführung im Hook | SessionStart: ST3, ohne Shell, Umgebung, Zeitgrenze, Ausgabe, Warnungen | ☐ |
 | T4 | Wechsel | `aibos --assistant` mit `AIBOS_SESSION_SOURCE=assistant` | ☐ |

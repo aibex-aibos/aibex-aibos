@@ -28,6 +28,7 @@ related:
   - "Memos 04, 10, 13, 16 (AA-AIbex-AIBOS, @Memo/V0.8): v0.8, Workspace-Liste, --prune, Umstieg auf v0.8, sync: auto-push"
   - "Memo 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, aibos --style"
   - "Memos 06–22 (B-Basics/BW-Windows, @Memo): Plattformen und Core, Windows"
+  - "Memos 01–03 (AA-AIbex-AIBOS, @Memo/V0.13): v0.13, start_timeout, Feld start"
 ---
 
 # Installation und Konfiguration
@@ -206,6 +207,7 @@ hosts: [claude-code]
 | `hubs` | Home, Vault-Root | Liste von Namen bzw. `name: url` | Hub-Liste in Suchreihenfolge; die Vault-Root vor Home, bei gleichem Namen gilt die Vault-Root; ohne Eintrag `[aibex-aibos]` (Spec 06, *Hub-Liste*) |
 | `sync` | Vault-Root | `auto`, `manual`, `off`; `auto-push` (v0.8) im Übergang bis v0.10 | Abgleich des Workspace mit den Remotes (Spec 06, *Schlüssel `sync:`*); Standard `auto` mit `workspace.yaml`, sonst `off`; das stehende Ja ist ab v0.9 `trust.sync: auto` im Dialog-Stil (Spec 02), gesetzt nur vom User (von Hand oder mit `aibos --workspace sync --auto-push on`); in einem Cloud-Ordner (Cloud-Drive) gilt immer `off`, auf einem Netz-Drive wird `off` empfohlen (V0.6, Memos 174, 224; Spec 06, *Arten der Führung*) |
 | `inline_limit` | Home | Zeichenzahl | Grenze für die Inline-Ladung von Master-Kontext und Assistent, Standard 9000 |
+| `start_timeout` | Home | Sekunden | ab v0.13: Zeitgrenze für den Startbefehl eines Assistenten (Spec 02, *Hooks*, Schritt 8a; Spec 03, *Startbefehl*), Standard 10 |
 
 `aibos`, `legacy` und `assistant` in `~/.aibos/config.yaml` sind nicht erlaubt: Die Voreinstellung des Rechners darf keinen Vault binden (Grundregel 6) und keinen Assistenten festlegen (Grundregel 8). Unbekannte Schlüssel, Schlüssel auf einer Ebene, auf der sie nicht erlaubt sind, ein `aibos`-Wert, der keine Version ist, und ein `assistant`-Wert, der kein gültiger Name ist, werden mit Warnung ignoriert.
 
