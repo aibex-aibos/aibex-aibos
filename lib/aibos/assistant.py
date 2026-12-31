@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import hashlib
+import shlex
 import unicodedata
 from pathlib import Path
 
-from . import config, elements, registry
+from . import config, elements, permit, registry
 from .context import AVAILABLE, LOAD, classify, title
 from .skills import strip_frontmatter
 from .ui import Abort
@@ -64,9 +65,52 @@ def origin(d):
     return ms.parent.name + (f", package {pkg}" if pkg else "")
 
 
-def available_lines(found, problems=()):
-    lines = [f"{n:20} {m.get('title', n)} {registry.version_of(m)} — {m.get('description', '')}  ({origin(d)})"
-             for n, (d, m) in sorted(found.items())]
+def start_command(meta):
+    """The start command of an assistant (spec 03, Startbefehl; v0.13), or None."""
+    value = meta.get("start")
+    if value is None:
+        return None
+    return str(value).strip() or None      # a list or mapping becomes text and fails ST1 (one command only)
+
+
+def start_words(command):
+    """Words of a start command after the rules of the shell for words; ValueError if unbalanced."""
+    return shlex.split(command)
+
+
+def start_problem(command, cwd):
+    """ST2 and ST1 (spec 03, Startbefehl): None if the command may run for cwd, else the reason.
+    ST3 (deny/ask rules) and ST4 (assistant of the session) are checked when it runs (spec 02, step 8a)."""
+    if not permit.single(command):                                          # ST2 = E3
+        return "not a single command (; & | ` $( > < or a line break)"
+    try:
+        words = start_words(command)
+    except ValueError as e:
+        return f"cannot split into words: {e}"
+    if not words:
+        return "empty"
+    first = words[0]
+    if first == "aibos" or first in dict(permit.workers(cwd)):              # ST1 = E2
+        return None
+    return f"{first} is neither aibos nor a program of a workhorse for this project"
+
+
+def start_line(meta, cwd):
+    """Value of start for <aibos-assistant-meta> and --assistants, with the reason if it may not run."""
+    cmd = start_command(meta)
+    if cmd is None:
+        return None
+    problem = start_problem(cmd, cwd)
+    return cmd if problem is None else f"{cmd} (not run: {problem})"
+
+
+def available_lines(found, problems=(), cwd=None):
+    lines = []
+    for n, (d, m) in sorted(found.items()):
+        lines.append(f"{n:20} {m.get('title', n)} {registry.version_of(m)} — {m.get('description', '')}  ({origin(d)})")
+        start = start_line(m, cwd) if cwd is not None else start_command(m)
+        if start:
+            lines.append(f"{'':20} start: {start}")
     if not found:
         lines = ["no assistants in the chain (@!Assistant/<name>/ASSISTANT.md)"]
     return lines + [f"skipped: {p}" for p in problems]
@@ -109,12 +153,20 @@ def as_list(value):
     return value if isinstance(value, list) else [value]
 
 
-def render(ctx, query):
+def render(ctx, query, strict=False):
+    """Context of an assistant (spec 03). strict (aibos --context --assistant <name>): a start command
+    against ST1/ST2 is an error like an unresolved gui; otherwise (hooks, --load) it is only marked
+    in the meta block, so that the session keeps its assistant (spec 02, step 8a)."""
     name, (d, meta) = resolve(ctx, query)
     prompt = lookup(d, ctx, "prompt", meta["prompt"]) if meta.get("prompt") else None
     skills = [lookup(d, ctx, "skill", s) for s in as_list(meta.get("skills"))]
     if meta.get("gui") and meta["gui"] not in as_list(meta.get("skills")):
         raise Abort(f"gui {meta['gui']} of the assistant {name} is not in its skills")
+    start = start_command(meta)
+    if start is not None and strict:
+        problem = start_problem(start, ctx.cwd)
+        if problem:
+            raise Abort(f"start of the assistant {name}: {problem}")
     found = classify(d)
     knowledge = [p for p in found[LOAD] if p != d / "ASSISTANT.md"]
     available = found[AVAILABLE]
@@ -127,8 +179,10 @@ def render(ctx, query):
            f"model: {model or '-'}\n",
            f"tools: {', '.join(as_list(meta.get('tools'))) or '-'}\n",
            f"skills: {', '.join(as_list(meta.get('skills'))) or '-'}\n",
-           f"gui: {meta.get('gui') or '-'}\n",
-           "</aibos-assistant-meta>\n"]
+           f"gui: {meta.get('gui') or '-'}\n"]
+    if start is not None:                                   # v0.13: shown, never run here
+        out.append(f"start: {start_line(meta, ctx.cwd)}\n")
+    out.append("</aibos-assistant-meta>\n")
 
     def file(cls, p, text):
         out.append(f'<aibos-file class="{cls}" src="{p}">\n')

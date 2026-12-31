@@ -761,13 +761,13 @@ def assistant_cmd(argv):
         return 1
     try:
         if argv[0] == "--assistants":
-            print("\n".join(assistant.available_lines(*assistant.assistants(ctx))))
+            print("\n".join(assistant.available_lines(*assistant.assistants(ctx), cwd=ctx.cwd)))
         elif argv[2:3] == ["--load"]:
             name, _ = assistant.resolve(ctx, argv[1])
             ver, parts = assistant.load_parts(ctx, name)
             print(assistant.load_message(name, ver, parts))
         else:
-            sys.stdout.write(assistant.render(ctx, argv[1]))
+            sys.stdout.write(assistant.render(ctx, argv[1], strict=True))
     except Abort as e:
         print(f"*** aibos --context {argv[0]}: {e}", file=sys.stderr)
         return 1
