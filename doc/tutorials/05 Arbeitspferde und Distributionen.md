@@ -243,6 +243,21 @@ aibos --fetch --remove distribution-rothirsch --plan
 
 Die Bindung an den Kernel bleibt; Daten in `@Data/` bleiben stehen. Die Dateien eines Paketordners, die noch nicht committet sind, nennt der Plan zusammengefasst mit ihrer Zahl.
 
+### Streng oder tolerant (ab AIBOS 0.14)
+
+Rothirsch bindet jedes Paket **streng**: Eine andere Version eines seiner Pakete ist ein Konflikt, und eine neuere kommt nur mit einer neuen Version der Distribution. Ab AIBOS 0.14 kann eine Distribution Pakete auch **tolerant** binden. Dann ist ihre Version die erprobte und zugleich das Minimum: Sie wird installiert, solange nichts anderes verlangt ist, eine höhere ist erlaubt, eine tiefere nicht. Das hilft, wenn du an einem Paket einer Distribution gerade entwickelst:
+
+```yaml
+requires:
+  aibos: ">=0.14,<1.0"
+pinning: strict
+depends:
+  skill-video-analyse: "==0.4.1"
+  assistant-anja: {range: "==0.16.0", pinning: tolerant}
+```
+
+Trägst du dann `assistant-anja: "~=0.17.0"` in `packages:` der Vault-Root ein, holt `aibos --fetch` die höhere Version. `lock.yaml` vermerkt die erprobte Version mit `tested: 0.16.0`, und der Plan, `/aibos-context` und `/aibos-integrity` nennen die Abweichung als Hinweis. Zurück zur erprobten Version geht es mit `aibos --fetch --upgrade assistant-anja`, nachdem du den Eintrag wieder entfernt hast. Ohne `pinning` bleibt jede Distribution streng, wie Rothirsch. `/aibos-distribution` fragt beim Zusammenstellen, wie streng die Distribution binden soll (Spec 06, *Distributionen*, *Strenge*).
+
 ## 7. Was du gesehen hast
 
 | Begriff | im Tutorial |
