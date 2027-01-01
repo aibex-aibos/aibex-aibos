@@ -56,6 +56,9 @@ import sys; t=open(sys.argv[1],encoding='utf-8').read(); e=t.find('\n---',3); pr
    B="$(at "$D" aibos --skill aibos-distribution)"
    assert_contains "$B" 'aibos --install distribution-<name> "<scratchpad>/§Probe-<name>" --from "<entwurf>" --plan' "aibos-distribution: check with the resolver"
    assert_contains "$B" "tag v<version>\` (lokal, nicht gepusht)" "aibos-distribution: local tag"
+   assert_contains "$B" "„Wie streng bindet die Distribution?“ mit *streng (Empfohlen)*" "aibos-distribution: v0.14, the question on pinning (spec 03, step 3a)"
+   assert_contains "$B" "bei *streng* also als \`tolerant\`" "aibos-distribution: v0.14, exceptions against the last release"
+   assert_contains "$B" '<paket-in-entwicklung>: {range: "==<version>", pinning: tolerant}' "aibos-distribution: v0.14, template with a mapping"
    assert_contains "$(at "$D" aibos --skill aibos-package)" "## Distribution installieren" "aibos-package: recognizes distributions"
    assert_not_contains "$(at "$D" aibos --skill aibos-fetch)" "<paket>/<name> install" "aibos-fetch: no workers of v0.4 any more"
 
