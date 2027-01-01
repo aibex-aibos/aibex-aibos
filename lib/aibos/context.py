@@ -463,8 +463,8 @@ def mandatory_message(ctx, size, limit, with_assistant=False):
 
 
 def check_message(ctx, sid=None):
-    msg = context_check_message(ctx)
     a = session_assistant(ctx, sid)
+    msg = context_check_message(ctx, with_assistant=bool(a))
     return (msg + ("\n" + assistant_check_message(ctx, *a) if a else "") + workers_message(ctx)
             + style_low_message(ctx))
 
@@ -491,8 +491,18 @@ def workers_message(ctx):
             + f" — run {core.forwarder_text()} --fetch")
 
 
-def context_check_message(ctx):
+def context_check_message(ctx, with_assistant=False):
     ident = ctx.id
+    if with_assistant:                              # v0.13.2: like the start message (v0.13.1)
+        return (f"AIBOS-CONTEXT-CHECK: expected id={ident} (files={len(ctx.loaded)}, cwd={ctx.cwd}).\n"
+                f" Before answering, verify that BOTH exact markers <aibos-context id=\"{ident}\"\n"
+                f" and </aibos-context id=\"{ident}\"> are present in your context (memory or a\n"
+                f" summary of earlier loading does not count). If not: run\n"
+                f" `{core.forwarder_text()} --context --load \"{ctx.cwd}\"` via Bash and read every listed part file\n"
+                f" completely with the Read tool, and load the assistant as well if its check\n"
+                f" below says so. Only after both, tell the user once, in the form the assistant\n"
+                f" prescribes for it, \"Ermittle Scope\" and \"Scope ermittelt (id {ident}, {len(ctx.loaded)} Dateien)\".\n"
+                f" If both markers are present, do nothing.")
     return (f"AIBOS-CONTEXT-CHECK: expected id={ident} (files={len(ctx.loaded)}, cwd={ctx.cwd}).\n"
             f" Before answering, verify that BOTH exact markers <aibos-context id=\"{ident}\"\n"
             f" and </aibos-context id=\"{ident}\"> are present in your context (memory or a\n"

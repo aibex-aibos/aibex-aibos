@@ -1,3 +1,11 @@
+# Stand der Umsetzung AIBOS v0.13.2
+
+v0.13.2 (Patch) entsteht als Rapid Prototyping (Lauf `rp-2027-01-01-02`) aus dem Wunsch von iHux, dass die Prüfzeile bei jeder Nachricht denselben Wortlaut bekommt wie die neue Startmeldung.
+
+| # | Teilziel | Ergebnis | Stand |
+|---|---|---|---|
+| S1 | Prüfzeile wie Startmeldung → rc1 | `context.context_check_message(…, with_assistant)`: mit `AIBOS-ASSISTANT-CHECK` verlangt `AIBOS-CONTEXT-CHECK` die Scope-Sätze erst nach Scope und Assistent, einmal, in der Form des Assistenten; ohne Assistent wie bisher; Spec 02 *Texte der Hooks*; `t06` 101 Prüfungen; `tests/run` 2250 grün | ☑ |
+
 # Stand der Umsetzung AIBOS v0.13.1
 
 v0.13.1 (Patch) entsteht als Rapid Prototyping (Lauf `rp-2026-12-31-03`) aus dem Ticket `2026-12-31-2319 Scope-Meldung erst nach dem Laden des Assistenten` (AA-AIbex-AIBOS, `@/@!Ticket/§AIBOS-MAA-Anja-AIBOS-Expert/`).

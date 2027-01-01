@@ -466,6 +466,20 @@ AIBOS-CONTEXT-CHECK: expected id=<id> (files=<n>, cwd=<cwd>).
  "Scope ermittelt (id <id>, <n> Dateien)". If both markers are present, do nothing.
 ```
 
+Folgt `AIBOS-ASSISTANT-CHECK` (die Session hat einen Assistenten), lautet die Prüfzeile stattdessen wie die Startmeldung mit Assistent: erst alles lesen, dann einmal melden (ab v0.13.2; V0.13, Memo 12, ersetzt FL256):
+
+```
+AIBOS-CONTEXT-CHECK: expected id=<id> (files=<n>, cwd=<cwd>).
+ Before answering, verify that BOTH exact markers <aibos-context id="<id>"
+ and </aibos-context id="<id>"> are present in your context (memory or a
+ summary of earlier loading does not count). If not: run
+ `aibos --context --load "<cwd>"` via Bash and read every listed part file
+ completely with the Read tool, and load the assistant as well if its check
+ below says so. Only after both, tell the user once, in the form the assistant
+ prescribes for it, "Ermittle Scope" and "Scope ermittelt (id <id>, <n> Dateien)".
+ If both markers are present, do nothing.
+```
+
 ```
 AIBOS-ASSISTANT-CHECK: expected assistant=<name> version=<version>.
  Verify that BOTH markers <aibos-assistant name="<name>" and

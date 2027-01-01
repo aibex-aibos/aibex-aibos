@@ -200,6 +200,13 @@ assistant: gaertner" "startup: marker written"
  \`$HOME/.aibos/bin/aibos --context --assistant gaertner --load \"$D/Garten\"\` via Bash, read every
  listed part file completely, and continue in this role." "advise: assistant check after the context check"
    case "$OUT" in AIBOS-CONTEXT-CHECK*) ok ;; *) fail "advise: context check first" ;; esac
+   assert_contains "$OUT" " summary of earlier loading does not count). If not: run
+ \`$HOME/.aibos/bin/aibos --context --load \"$D/Garten\"\` via Bash and read every listed part file
+ completely with the Read tool, and load the assistant as well if its check
+ below says so. Only after both, tell the user once, in the form the assistant
+ prescribes for it, \"Ermittle Scope\" and \"Scope ermittelt (id $ID, 2 Dateien)\".
+ If both markers are present, do nothing." "advise with assistant: sentences after scope and assistant (v0.13.2)"
+   assert_not_contains "$OUT" "tell the user"$'\n'" \"Ermittle Scope\", run" "advise with assistant: no sentence before loading"
    OUT="$(SH --session s1 clear "$D/Garten")"
    case "$OUT" in *AIBOS-ASSISTANT*) fail "clear: new chat, assignment none" ;; *) ok ;; esac
    assert_contains "$(cat "$M/s1.yaml")" "assistant: none" "clear: marker rewritten"
