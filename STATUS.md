@@ -1,3 +1,19 @@
+# Stand der Umsetzung AIBOS v0.14.0
+
+v0.14.0 („Strenge und tolerante Distributionen“) entsteht als Rapid Prototyping (Lauf `rp-2027-01-01-05`) nach dem Plan `AA-AIbex-AIBOS/@Spec/V0.14/03 Plan 0.14.0.md` 1.0 (V0.14, Memo 06); Absicht `@Plan/Intent.md` 6.0, Spec `@Spec/V0.14/02 Strenge und tolerante Distributionen.md` 1.0, Abnahmetest `@Spec/V0.14/01 Abnahme 0.14.0.md` 1.0.
+
+v0.13.2 ist abgeschlossen (Tag `v0.13.2`); die Stände von 0.13.0–0.13.2 stehen unten.
+
+| # | Teilziel | Ergebnis | Stand |
+|---|---|---|---|
+| T0 | Ausgangslage | `main` auf `v0.13.2` (`886fc8a`); `tests/run` 2250 grün (mit dem Python der Installation 0.13.2 vorn im `PATH`); `VERSION` bleibt `0.13.2` bis zum Kandidaten (wie in 0.13.0) | ☑ |
+| T1 | Spec im Code-Repo → rc1 | Spec 06, 03, 01 nach `@Spec/V0.14/02` | ☐ |
+| T2 | Manifest | `pinning`, Abbildung, FL261; Test-Hub; `t34-pinning.sh` | ☐ |
+| T3 | Resolver | Bindung, Vorzug, Notizen; Abbruch nur bei strenger Bindung | ☐ |
+| T4 | Lock und Anzeige | `tested`, Plan-Zeile, Hinweise in Kontext und Integrität | ☐ |
+| T5 | Skill `/aibos-distribution` | Frage nach der Strenge, Vorschlag der Ausnahmen | ☐ |
+| T6 | Kandidat zur Abnahme | Doku, `VERSION`, `manifest.yaml`, Tag; Verbraucher; alle ☑ | ☐ |
+
 # Stand der Umsetzung AIBOS v0.13.2
 
 v0.13.2 (Patch) entsteht als Rapid Prototyping (Lauf `rp-2027-01-01-02`) aus dem Wunsch von iHux, dass die Prüfzeile bei jeder Nachricht denselben Wortlaut bekommt wie die neue Startmeldung.
