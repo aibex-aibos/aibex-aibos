@@ -47,6 +47,7 @@ class Manifest:
     userdata: object = None
     warnings: list = field(default_factory=list)
     requires_key: str = "aibos"
+    pinning: dict = field(default_factory=dict)     # v0.14, type: distribution: name -> strict | tolerant
 
     @property
     def is_module(self):
@@ -92,6 +93,21 @@ def as_list(value, where):
 def exact(text):
     """True if a range names exactly one version (==X.Y.Z), as a distribution needs (spec 06)."""
     return bool(re.match(r"^==\s*\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$", str(text).strip()))
+
+
+PINNINGS = ("strict", "tolerant")                   # v0.14 (spec 06, Distributionen, Strenge)
+
+
+def pinning_value(value, where):
+    """strict or tolerant, else ManifestError (spec 06, Prüfung beim Holen; V0.14, memo 05)."""
+    if value not in PINNINGS:
+        raise ManifestError(f"{where}: pinning must be strict or tolerant, not {value!r}")
+    return value
+
+
+def allows_013(req):
+    """True if requires.aibos admits a version 0.13.x, i.e. a kernel before 0.14 (FL261, FL269)."""
+    return any(req.contains(semver.Version.parse(v)) for v in ("0.13.0", "0.13.999"))
 
 
 def parse_worker(spec, where):
@@ -187,16 +203,37 @@ def parse(data, where="manifest.yaml", kernel=False):
         raise ManifestError(f"{where}: requires needs aibos: \"<range>\"")
     try:
         req = semver.Range.parse(requires[req_key])
-        depends = {}
+        # v0.14: pinning: and {range, pinning} in depends, only for a distribution (spec 06, Strenge)
+        default = "strict"
+        used = "pinning" in data
+        if used:
+            if kind != "distribution":
+                raise ManifestError(f"{where}: pinning: is only allowed for type: distribution")
+            default = pinning_value(data["pinning"], where)
+        depends, pinning = {}, {}
         for dep, rng in (data.get("depends") or {}).items():
             if dep == "aibos":
                 raise ManifestError(f"{where}: depends must not name aibos, use requires")
             problem = name_problem(dep)
             if problem:
                 raise ManifestError(f"{where}: depends: {problem}")
+            own = None
+            if isinstance(rng, dict):
+                if kind != "distribution":
+                    raise ManifestError(f"{where}: pinning: is only allowed for type: distribution")
+                unknown = sorted(set(rng) - {"range", "pinning"})
+                if unknown or rng.get("range") in (None, ""):
+                    raise ManifestError(f"{where}: depends: {dep}: a mapping has range and optional pinning")
+                if "pinning" in rng:
+                    own = pinning_value(rng["pinning"], f"{where}: depends: {dep}")
+                used, rng = True, rng["range"]
             depends[dep] = semver.Range.parse(rng)
             if kind == "distribution" and not exact(rng):
                 raise ManifestError(f"{where}: a distribution names exact versions: {dep}: {rng!r} is not ==X.Y.Z")
+            if kind == "distribution":
+                pinning[dep] = own or default
+        if used and allows_013(req):
+            raise ManifestError(f"{where}: a distribution with pinning needs requires.aibos >=0.14")
         kernel_range = None
         if data.get("kernel") is not None:
             if kind != "distribution":
@@ -231,7 +268,7 @@ def parse(data, where="manifest.yaml", kernel=False):
         raise ManifestError(f"{where}: a plugin has no contents; its files lie in plugin/ (spec 06, Plugins)")
     return Manifest(name, version, kind, str(data["description"]), req, depends, contents, worker,
                     kernel_range, str(data.get("license") or ""), data.get("userdata"), warnings,
-                    requires_key=req_key)
+                    requires_key=req_key, pinning=pinning)
 
 
 def load(folder, kernel=False):

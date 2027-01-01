@@ -1,0 +1,10 @@
+name: assistant-probe
+version: 0.1.0
+type: knowledge
+description: Probepaket für strenge und tolerante Distributionen (v0.14, Spec V0.14/02)
+requires:
+  aibos: ">=0.9,<1.0"
+contents:
+  knowledge: true
+depends:
+  skill-probe: "~=0.1.0"

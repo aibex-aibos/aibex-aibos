@@ -1,0 +1,9 @@
+name: distribution-streng
+version: 1.0.0
+type: distribution
+description: Testdistribution für strenge und tolerante Bindungen (v0.14, Spec V0.14/02)
+requires:
+  aibos: ">=0.9,<1.0"
+depends:
+  assistant-probe: "==0.2.0"
+  skill-probe: "==0.1.0"

@@ -165,6 +165,12 @@ for d in sorted(pathlib.Path('$SRC/tests/hub').glob('*/*/*/manifest.yaml')):
         except package.ManifestError as e:
             'must not be listed in worker.programs too' in str(e) or print(d.parent, e)
         continue
+    if d.parent.parent.name == 'distribution-alt':     # v0.14: broken on purpose (t34, FL261)
+        try:
+            package.load(d.parent); print(d.parent, 'not rejected')
+        except package.ManifestError as e:
+            'a distribution with pinning needs requires.aibos >=0.14' in str(e) or print(d.parent, e)
+        continue
     m = package.load(d.parent)
     problems = package.check_tree(d.parent, m)
     if d.parent.parent.name == 'mod-kaputt':            # v0.7.1: broken on purpose (t26)
