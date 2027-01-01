@@ -246,6 +246,10 @@ class Fetch:
                 return None                         # does not run with the binding (V0.6, memo 72, B15)
             picks[name] = resolver.Pick(name, m.version, key, m, e.get("requested"),
                                         list(e.get("required_by") or []))
+            if e.get("tested"):                        # v0.14: keep tested: without the network
+                dist = next((r for r in picks[name].required_by if r.startswith("distribution-")), None)
+                picks[name].tested = str(e["tested"])
+                picks[name].tested_by = f"{dist} {entries.get(dist, {}).get('version', '')}".strip() if dist else None
         needed = {d for p in picks.values() for d in p.manifest.depends} | set(packages)
         return picks if needed == set(picks) else None
 
@@ -355,6 +359,8 @@ class Fetch:
             e["commit"] = self.source.commit(name, p.hub, str(p.version))
             if name in packages:
                 e["requested"] = str(request(packages[name]).range)
+            if getattr(p, "tested", None):              # v0.14 (spec 06, Strenge; V0.14, memo 02)
+                e["tested"] = p.tested
             if p.required_by:
                 e["required_by"] = p.required_by
             lock["packages"][name] = e
@@ -368,6 +374,8 @@ class Fetch:
         users = Plan()                              # a missing entry in workers.yaml alone is a plan (B8)
         self.worker_users(users, picks)
         pre = prerelease_notes(picks, packages) + list(self.skipped)   # v0.7.3: F436, FL121; v0.9.1: B90
+        pre += [f"note: {n} {p.version} is above {p.tested} tested by {p.tested_by}"   # v0.14 (spec 06, Strenge)
+                for n, p in sorted(picks.items()) if getattr(p, "tested", None)]
         if not plan and not machine and not users:
             return Built(None, lines + pre, None, None)
         plan.steps += [(line, None) for line in pre]

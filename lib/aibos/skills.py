@@ -153,6 +153,9 @@ def listing(ctx):
         for i, item in enumerate(items):
             out.append(f"  {label if i == 0 else '':13}{item}")
     out += package_lines(ctx)
+    from .integrity import tested_notes                  # v0.14: tested: in the locks of the chain (FL265, FL273)
+    for ms in ctx.masterspaces:
+        out += [f"{n} ({ms.parent.name})" for n in tested_notes(ms.parent)]
     if sync and (sync or sync.removed):
         out.append("Note: blueprints and registered skills differ — /aibos-register")
     out += [f"Skipped: {p}" for p in problems]

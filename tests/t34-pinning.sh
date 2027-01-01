@@ -105,11 +105,32 @@ except package.ManifestError as e:
    vault A2; OUT="$(F distribution-tolerant --yes)"; RC=$?
    assert_eq "$RC" "0" "A2: a tolerant distribution is fetched"
    assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.2.0 0.1.0" "A2: without an own entry the tested versions (FL263)"
+   assert_eq "$(grep -c '^    tested:' "$V/.aibos/lock.yaml")" "0" "A2: no line tested: at the tested versions"
 
+   OUT="$(F 'assistant-probe~=0.3.0' --plan)"
+   assert_contains "$OUT" "note: assistant-probe 0.3.0 is above 0.2.0 tested by distribution-tolerant 1.0.0" "A3: the plan names the deviation"
+   assert_contains "$OUT" "note: skill-probe 0.2.0 is above 0.1.0 tested by distribution-tolerant 1.0.0" "A3: also for the dependency"
    OUT="$(F 'assistant-probe~=0.3.0' --yes)"; RC=$?
    assert_eq "$RC" "0" "A3: a higher version over a tolerant binding"
    assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.3.0 0.2.0" "A3: the higher package and its dependency above the tested one"
    assert_not_contains "$OUT" "overridden only with only" "A3: no hint on Übersteuern"
+   L="$(cat "$V/.aibos/lock.yaml")"
+   assert_contains "$L" "$(printf '  assistant-probe:\n    version: 0.3.0\n')" "A3: lock, version of assistant-probe"
+   assert_eq "$(tested() { awk -v p="  $1:" '$0 == p {f=1; next} f && /^  [^ ]/ {exit} f && /^    tested:/ {print $2; exit}' "$V/.aibos/lock.yaml"; }; echo "$(tested assistant-probe) $(tested skill-probe)")" \
+      "0.2.0 0.1.0" "A3: tested: next to version in lock.yaml (V0.14, memo 02)"
+   T="$(awk '/^  assistant-probe:/ {f=1; next} f && /^  [^ ]/ {exit} f {print}' "$V/.aibos/lock.yaml")"
+   [ "$(printf '%s\n' "$T" | grep -n '^    tested:' | cut -d: -f1)" -lt "$(printf '%s\n' "$T" | grep -n '^    required_by:' | cut -d: -f1)" ] \
+      && ok || fail "A3: tested: before required_by, flat in the subset of spec 04"
+   OUT="$("$SRC/bin/aibos" --integrity "$V" 2>&1)"
+   assert_contains "$OUT" "note: assistant-probe 0.3.0 is above 0.2.0 tested by distribution-tolerant 1.0.0" "A6: integrity names tested: as a note (FL265)"
+   W="$SANDBOX/work/§A2-ohne"; cp -R "$V" "$W"; sed -i.bak '/^    tested:/d' "$W/.aibos/lock.yaml"; rm -f "$W/.aibos/lock.yaml.bak"
+   OUT2="$("$SRC/bin/aibos" --integrity "$W" 2>&1)"
+   assert_eq "$(grep '^Result:' <<< "$OUT") $(grep -c '^Project\|missing' <<< "$OUT")" \
+      "$(grep '^Result:' <<< "$OUT2") $(grep -c '^Project\|missing' <<< "$OUT2")" "A6: the note is no finding (same result without tested:)"
+   OUT="$("$SRC/bin/aibos" --context --list "$V" 2>&1)"
+   assert_contains "$OUT" "note: assistant-probe 0.3.0 is above 0.2.0 tested by distribution-tolerant 1.0.0 (§A2)" "A6: the listing of /aibos-context names it with the project (FL273)"
+   OUT="$(F --yes)"
+   assert_eq "$(grep -c '^    tested:' "$V/.aibos/lock.yaml")" "2" "A3: reconciling keeps tested:"
 
    OUT="$(F 'assistant-probe==0.1.0' --plan)"; RC=$?
    [ "$RC" != "0" ] && ok || fail "A4: a version below a tolerant binding is a conflict"
@@ -132,6 +153,7 @@ except package.ManifestError as e:
    OUT="$(F --upgrade assistant-probe --yes)"; RC=$?
    assert_eq "$RC" "0" "A9: --upgrade of a dependency in lock.yaml (FL272)"
    assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.2.0 0.1.0" "A9: back to the tested versions with --upgrade"
+   assert_eq "$(grep -c '^    tested:' "$V/.aibos/lock.yaml")" "0" "A9: back at the tested versions, no line tested:"
    OUT="$(F --upgrade kein-paket --plan)"; RC=$?
    [ "$RC" != "0" ] && ok || fail "A9: --upgrade of a package neither in packages: nor in lock.yaml"
    assert_contains "$OUT" "kein-paket is not in packages:" "A9: the message stays"

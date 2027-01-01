@@ -198,6 +198,45 @@ def exclusion_hints(p):
     return hints
 
 
+LOCK_ENTRY = re.compile(r"^  ([A-Za-z0-9._-]+):\s*$")
+LOCK_FIELD = re.compile(r"^    (version|tested|required_by):\s*(.*?)\s*$")
+
+
+def tested_notes(p):
+    """v0.14 (spec 06, Distributionen, Strenge; V0.14, memo 05: FL265, FL273): one note per line
+    tested: in .aibos/lock.yaml of p, as in the plan of aibos --fetch. Read line by line in the
+    subset of spec 04, without PyYAML (t12 runs without it); a note, never a finding."""
+    try:
+        lines = (Path(p) / ".aibos" / "lock.yaml").read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return []
+    entries, cur, inside = {}, None, False
+    for line in lines:
+        if line.startswith("packages:"):
+            inside = True
+            continue
+        if line and not line.startswith(" "):
+            inside = False
+        if not inside:
+            continue
+        m = LOCK_ENTRY.match(line)
+        if m:
+            cur = entries.setdefault(m.group(1), {})
+            continue
+        m = LOCK_FIELD.match(line)
+        if m and cur is not None:
+            cur[m.group(1)] = m.group(2).strip("\"'")
+    notes = []
+    for name, e in sorted(entries.items()):
+        if not e.get("tested"):
+            continue
+        by = [x.strip() for x in e.get("required_by", "").strip("[]").split(",") if x.strip()]
+        dist = next((x for x in by if x.startswith("distribution-")), None)
+        who = f"{dist} {entries.get(dist, {}).get('version', '')}".strip() if dist else "a distribution"
+        notes.append(f"note: {name} {e.get('version', '')} is above {e['tested']} tested by {who}")
+    return notes
+
+
 def registration_hints(p):
     """v0.7.1 (spec 05, Integrität, Veraltete Registrierung; F390, FL68): wrappers aibos --register
     would create, change or remove in p; only in an A/W; never changes the result."""
@@ -225,6 +264,7 @@ def check(p, depth):
     r.hints += binding_hints(p)
     r.hints += exclusion_hints(p)
     r.hints += registration_hints(p)
+    r.hints += tested_notes(p)                      # v0.14: a note, not a finding (FL265)
     if r.repo and not project.git(p, "ls-files", "@").stdout.strip():
         r.hints.append("@/ holds no tracked file, a clone lacks it; commit @/.gitkeep (B32)")
     name = project.check_name(p)

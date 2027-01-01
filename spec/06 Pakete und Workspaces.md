@@ -405,7 +405,7 @@ depends:
 - **Tiefer:** Ein Bereich, den nur Versionen unter `v` erfüllen, ist ein Konflikt mit der Notiz `… tests <paket> <v>; a version below <v> is not allowed`.
 - **Vorabversionen:** Der tolerante Bereich nimmt sie nur nach den Regeln von *Versionen und Bereiche* an.
 - **Lock:** Weicht die gewählte Version von `v` ab, steht in `lock.yaml` neben `version:` die Zeile `tested: <v>` (*Konfiguration und Lock*). Der Plan von `aibos --fetch` nennt die Abweichung mit `note: <paket> <version> is above <v> tested by distribution-<name> <version>`.
-- **Anzeige:** `/aibos-context` und `/aibos-integrity` nennen jede Zeile `tested` als Hinweis in derselben Form, nicht als Befund (FL265).
+- **Anzeige:** `/aibos-context` und `/aibos-integrity` nennen jede Zeile `tested` als Hinweis in derselben Form, nicht als Befund (FL265). Die Aufstellung von `/aibos-context` (`aibos --context --list`) zeigt die Hinweise aller Projekte der Kette, je mit dem Projekt in Klammern; `/aibos-integrity` zeigt sie je Projekt unter *Notes*. Beide lesen `lock.yaml` ohne PyYAML (V0.14, FL273).
 - **Rückkehr:** Entfällt der eigene Eintrag, bleibt die gebundene Version stehen, solange sie alle Bereiche erfüllt. Zurück zu `v` geht es mit `aibos --fetch --upgrade <paket>` (FL266), auch wenn das Paket dann nur noch als Abhängigkeit in `lock.yaml` steht (FL272).
 - **Verträglichkeit:** Eine Distribution mit `pinning` oder einer Abbildung verlangt `requires.aibos` ab 0.14 (*Prüfung beim Holen*; FL261). Ältere Kernel lehnen die Abbildung ab und holen die Distribution deshalb nicht.
 
