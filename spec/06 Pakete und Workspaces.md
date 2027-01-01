@@ -23,6 +23,7 @@ related:
   - "Memos 01, 06 (AA-AIbex-AIBOS, @Memo/V0.9): v0.9, trust.sync statt sync: auto-push"
   - "Memo 01 (AA-AIbex-AIBOS, @Memo/V0.11): v0.11, Typ workflow, Logo, Laufzeit von aibos --run, rename"
   - "Memo 03 (AA-AIbex-AIBOS, @Memo/V0.13): v0.13, P3 mit dem Startbefehl eines Assistenten"
+  - "Memos 01–06 (AA-AIbex-AIBOS, @Memo/V0.14): v0.14, strenge und tolerante Distributionen, Spec @Spec/V0.14/02"
 ---
 
 # Pakete und Workspaces
@@ -31,7 +32,7 @@ Diese Spec regelt Pakete und Module: das Paket-Manifest `manifest.yaml`, Version
 
 ## Pakete
 
-Ein **Paket** ist eine versionierte Einheit aus einem oder mehreren Elementen, die eine Datei `manifest.yaml` beschreibt. **Elemente** sind die Teile, die in einem Projekt wirken: Skills, Assistenten, Wissen und Befehle. Ein **Modul** ist ein Paket, nach dessen Holen AIBOS etwas Neues kann. Eine **App** ist ein Modul, das der Anwender direkt benutzt. Eine **Distribution** ist ein Paket, das optional einen Kernel und andere Pakete in exakten Versionen zusammenstellt (*Distributionen*; V0.4, Memos 04, 07; V0.5, Memos 25–27). Ein **Arbeitspferd** ist ein Paket vom Typ `worker` (Spec 07).
+Ein **Paket** ist eine versionierte Einheit aus einem oder mehreren Elementen, die eine Datei `manifest.yaml` beschreibt. **Elemente** sind die Teile, die in einem Projekt wirken: Skills, Assistenten, Wissen und Befehle. Ein **Modul** ist ein Paket, nach dessen Holen AIBOS etwas Neues kann. Eine **App** ist ein Modul, das der Anwender direkt benutzt. Eine **Distribution** ist ein Paket, das optional einen Kernel und andere Pakete in exakten Versionen zusammenstellt, den erprobten Versionen; ab v0.14 bindet sie jedes Paket streng oder tolerant (*Distributionen*; V0.4, Memos 04, 07; V0.5, Memos 25–27; V0.14, Memos 01–06). Ein **Arbeitspferd** ist ein Paket vom Typ `worker` (Spec 07).
 
 Jedes Paket liegt in einem eigenen Git-Repo in einem Hub. Eine Version ist ein Tag `v<version>` in diesem Repo, und `version` in `manifest.yaml` des getaggten Stands muss übereinstimmen. Der Kernel von AIBOS ist ebenfalls ein Paket (`type: kernel`, Name `aibos`, Repo `aibex-aibos/aibex-aibos`), wird aber mit `aibos --install` installiert, nicht geholt (Spec 04).
 
@@ -94,7 +95,8 @@ license: MIT
 | `type` | ja | `kernel`, `app`, `assistant`, `skill`, `knowledge`, `tutorial`, `distribution`, `worker`, ab v0.7.1 `mod`, ab v0.10 `plugin`, ab v0.11 `workflow`; unbekannte Werte werden mit Warnung als `knowledge` behandelt |
 | `description` | ja | ein Satz |
 | `requires` | ja | `aibos: "<bereich>"`, Bereich der AIBOS-Version, in der das Paket läuft; ab v0.8 mit der Obergrenze `<1.0` (*Versionen und Bereiche*) |
-| `depends` | nein | Name → Bereich anderer Pakete; `aibos` ist hier nicht erlaubt, dafür gibt es `requires` |
+| `depends` | nein | Name → Bereich anderer Pakete; `aibos` ist hier nicht erlaubt, dafür gibt es `requires`. Ab v0.14 bei `type: distribution` auch Name → `{range: "==<version>", pinning: strict \| tolerant}` (*Distributionen*, *Strenge*) |
+| `pinning` | nein | ab v0.14, nur bei `type: distribution`: `strict` (Default) oder `tolerant` für alle Einträge in `depends` (*Distributionen*, *Strenge*) |
 | `contents` | nein | `skills`, `assistants`, `commands`, `hooks` (Listen von Namen), `knowledge` (`true`), `gui` (Name eines Skills aus `skills`) |
 | `worker` | bei `type: worker` | Art, Programme, Prüfung und Bauanleitung des Arbeitspferds (Spec 07); bei anderen Typen nicht erlaubt |
 | `kernel` | nein | nur bei `type: distribution`: `"==<version>"` des Kernels (*Distributionen*) |
@@ -105,7 +107,7 @@ license: MIT
 
 **Elemente** eines Pakets und ihre Namen beim Ausrollen: jeder Skill und jeder Assistent unter seinem Namen, jeder Befehl unter seinem Namen und das Wissen als `knowledge`. Die Namen sind innerhalb eines Pakets eindeutig.
 
-**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`, bei `type: plugin` die Regeln unter *Plugins*. Ein Logo, das die Regeln unter *Logo* verletzt, ergibt nur eine Warnung. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
+**Prüfung beim Holen:** Jeder in `contents` genannte Name muss als Ordner bzw. Datei vorhanden sein, jeder Skill braucht eine gültige `version` (Spec 03), `gui` muss in `skills` stehen, Elementnamen dürfen sich nicht wiederholen. Bei `type: worker` gelten die Regeln von Spec 07 (`kind`, `programs`, Datei mit Hashes bzw. Skripte; ab v0.7.3 `python` nur bei `kind: python`, nach den Regeln eines Namens in `programs` und nicht zugleich dort), bei `type: distribution` exakte Versionen (`==`) in `kernel` und `depends`, auch in `range` einer Abbildung, `pinning` nur mit `strict` oder `tolerant` und ab v0.14 bei `pinning` oder einer Abbildung `requires.aibos` ab 0.14, sonst der Fehler `a distribution with pinning needs requires.aibos >=0.14` (V0.14, Memo 05: FL261); `pinning` und die Abbildung bei einem anderen Typ ergeben den Fehler `pinning: is only allowed for type: distribution`; bei `type: plugin` die Regeln unter *Plugins*. Ein Logo, das die Regeln unter *Logo* verletzt, ergibt nur eine Warnung. Ein Paket mit dem Feld `workers:` aus v0.4 wird abgelehnt, mit Hinweis auf `type: worker` (V0.5, Memo 30, L9). Ein Paket, das die Prüfung nicht besteht, wird nicht geholt.
 
 **Hooks** (`contents.hooks`) sind im Format vorgesehen, in v0.7 aber ohne Wirkung: `aibos --fetch` meldet sie und holt das Paket ohne sie. Hooks einer Mod liegen in ihrem Ordner `mod/` und gehören nicht zu `contents.hooks` (*Mods*).
 
@@ -251,13 +253,19 @@ Der Index dient nur der Suche: `aibos --library [<suchwort>]` listet je Hub der 
 Der Resolver bestimmt aus den gewünschten Paketen eines Projekts (`packages:` in seiner eigenen `.aibos/config.yaml`) die zu holenden Versionen (V0.4, Memo 15, F5). Pakete der Projekte darüber zählen nicht (V0.4, Memo 17):
 
 1. Für jedes gewünschte Paket den Hub bestimmen (*Paket finden*, bei gebundenen Paketen aus `lock.yaml`) und seine Versionen aus den Tags holen.
-2. Je Paket die **höchste Version** wählen, die alle Bereiche erfüllt, die bis jetzt dafür gelten (aus `packages:` und aus `depends` bereits gewählter Pakete). Eine Version mit unlesbarem Manifest gilt als nicht passend, wie beim *Standardbereich* (ab v0.9.1, B90); endet die Auflösung in einem Konflikt (Schritt 5), stehen die Hinweise `note: … skipped` unter der Liste der Konflikte, damit die Meldung des Manifests sichtbar bleibt.
+2. Je Paket die **höchste Version** wählen, die alle Bereiche erfüllt, die bis jetzt dafür gelten (aus `packages:` und aus `depends` bereits gewählter Pakete). Eine Version mit unlesbarem Manifest gilt als nicht passend, wie beim *Standardbereich* (ab v0.9.1, B90); endet die Auflösung in einem Konflikt (Schritt 5), stehen die Hinweise `note: … skipped` unter der Liste der Konflikte, damit die Meldung des Manifests sichtbar bleibt. Ab v0.14 gilt davor: Hat das Paket einen **Vorzug** aus einer toleranten Bindung einer Distribution (*Distributionen*, *Strenge*) und erfüllt die erprobte Version alle Bereiche, wird sie gewählt statt der höchsten; die gebundene Version aus `lock.yaml` geht beidem vor, solange sie alle Bereiche erfüllt (V0.14, Memo 05: FL263).
 3. Ihr `manifest.yaml` lesen (aus dem Cache bzw. nach Download): `requires.aibos` gegen die für das Zielprojekt gültige AIBOS-Version prüfen (ohne Vorabkennung), `depends` als neue Bereiche aufnehmen. Eine Abhängigkeit wird **zuerst im Hub des verlangenden Pakets** gesucht, auch wenn dieser nicht in der Hub-Liste steht, dann in der Hub-Liste (V0.4, Memos 21, 26). Mehrere Treffer in der Hub-Liste führen zum Abbruch wie unter *Paket finden*.
 4. Ändert ein neuer Bereich die Wahl eines bereits gewählten Pakets, wird dieses neu gewählt und Schritt 3 wiederholt, bis sich nichts mehr ändert.
-5. Erfüllt keine Version alle Bereiche eines Pakets oder passt `requires.aibos` bei keiner passenden Version: Abbruch mit einer Liste der Konflikte (Paket, Bereiche, Herkunft je Bereich). Es gibt kein Backtracking über ältere Versionen anderer Pakete. Stammt ein Bereich mit `==` aus einer Distribution (Herkunft `distribution-<name>`), folgt nach der Liste je solcher Distribution eine Zeile (ab v0.7.1; V0.7, Memo 68: W4, Memo 73: F387; MAA, Memo 188: B67):
+5. Erfüllt keine Version alle Bereiche eines Pakets oder passt `requires.aibos` bei keiner passenden Version: Abbruch mit einer Liste der Konflikte (Paket, Bereiche, Herkunft je Bereich). Es gibt kein Backtracking über ältere Versionen anderer Pakete. Stammt ein Bereich mit `==` aus einer strengen Bindung einer Distribution (Herkunft `distribution-<name>`), folgt nach der Liste je solcher Distribution eine Zeile (ab v0.7.1; V0.7, Memo 68: W4, Memo 73: F387; MAA, Memo 188: B67; Wortlaut ab v0.14, V0.14, Memo 05: FL264). Sie kommt auch, wenn ein gewähltes Paket eine höhere Version eines streng gebundenen Pakets verlangt: Ein höheres Paket hebt eine strenge Bindung nie an.
 
    ```
-   note: distribution-<name> <version> pins <paket> to ==<v>; a newer <paket> needs a new version of distribution-<name>, or remove it with aibos --fetch --remove distribution-<name>
+   note: distribution-<name> <version> pins <paket> to ==<v>; a newer <paket> needs a new version of distribution-<name> (or pinning: tolerant for <paket>), or remove it with aibos --fetch --remove distribution-<name>
+   ```
+
+   Verlangt ein Bereich eine Version unter der erprobten Version einer toleranten Bindung, folgt ab v0.14 stattdessen:
+
+   ```
+   note: distribution-<name> <version> tests <paket> <v>; a version below <v> is not allowed
    ```
 
 Zyklen in `depends` sind erlaubt, solange die Bereiche erfüllbar sind. Ein Paket, das in `lock.yaml` steht und dessen Version alle Bereiche weiter erfüllt, bleibt bei dieser Version (kein stilles Update). Ein Update gibt es nur mit `aibos --fetch --upgrade [<name>]`.
@@ -337,7 +345,7 @@ Ein ausgerolltes Element wirkt über die Masterspace-Kette (Spec 02, 03):
 
 ## Distributionen
 
-Eine Distribution stellt eine geprüfte Zusammenstellung zusammen: optional einen Kernel und Pakete in exakten Versionen (V0.5, Memos 25–27, 34).
+Eine Distribution stellt eine geprüfte Zusammenstellung zusammen: optional einen Kernel und Pakete in exakten Versionen, den erprobten Versionen (V0.5, Memos 25–27, 34). Ab v0.14 legt sie fest, wie streng sie die Pakete bindet (*Strenge*; V0.14, Memos 01–06).
 
 ```yaml
 name: distribution-rothirsch
@@ -354,7 +362,8 @@ depends:
 
 | Regel | |
 |---|---|
-| Versionen | `kernel` und alle Einträge in `depends` mit `==`; neue Stände sind eine neue Version der Distribution, deren Version unabhängig von der des Kernels ist |
+| Versionen | `kernel` und alle Einträge in `depends` mit `==`, auch `range` einer Abbildung; neue Stände sind eine neue Version der Distribution, deren Version unabhängig von der des Kernels ist |
+| Strenge | ab v0.14: `pinning: strict` (Default) oder `tolerant` für alle Pakete, je Paket überschreibbar mit `{range: "==<v>", pinning: …}`; `kernel:` bleibt immer streng (V0.14, Memo 03). Einzelheiten unter *Strenge* |
 | Kernel | `kernel:` ist optional; ohne `kernel:` ist die Distribution eine reine Sammlung von Paketen, und `requires.aibos` aller Pakete muss zum gebundenen Kernel passen |
 | Abhängigkeiten | Abhängigkeiten der Pakete (z. B. `worker-yt-dlp` der Video-Analyse) stehen nicht in `depends`; der Resolver holt sie |
 | Installieren | `aibos --install distribution-<name> [<vault>] [--from <repo>]` (Spec 04): erst der Rechner (Kernel, Arbeitspferde), dann der Vault (binden, holen, registrieren); ein Plan, ein Ja. Scheitert der Rechnerteil, bleibt der Vault unberührt; schon Installiertes bleibt liegen. Scheitert der Vaultteil, gilt die Sicherung (*Holen*); nach einem Rechnerteil lautet die Meldung dann `the plan failed (<fehler>); the vault is restored, what is installed on the machine stays` (ab v0.9.1; V0.9, Memos 39, 41: F530, FL213) |
@@ -363,12 +372,42 @@ depends:
 | anderer Kernel | ist der Vault an einen anderen Kernel gebunden, zeigt der Plan die Umstellung (`aibos: 0.7.0 → 0.7.1`) samt dem Paketwechsel (*Paketwechsel bei der Aktivierung*) und führt sie im selben Plan aus. Den Paketwechsel der Vault-Root übernimmt dabei der Plan der Distribution selbst, bevor er auflöst; die Umstellung holt die Pakete der Root nicht ein zweites Mal, und es gibt eine Sicherung je Projekt (ab v0.9.1; V0.9, Memos 38, 39, 42: B89, F528, FL218). Umgekehrt nennt `aibos --activate` eine Distribution, deren `kernel:` die neue Bindung nicht erfüllt, nur als Hinweis mit dem Befehl zum Aktualisieren (Spec 04, *`aibos --activate`*, Zeile *Distribution*; V0.6, Memo 120, H5) |
 | Aktualisieren | `aibos --install distribution-<name>` erneut, ohne Version die höchste; der Plan zeigt `upgrade 1.0.0 → 1.1.0` mit Kernel, Arbeitspferden und Paketen |
 | Entfernen | `aibos --fetch --remove distribution-<name>` nach den allgemeinen Regeln (*Holen*); die Bindung an den Kernel bleibt |
-| Übersteuern | nur mit `only` (*Ausrollen*); eine andere Version eines Pakets der Distribution, z. B. durch einen eigenen Eintrag in `packages:`, ist ein Konflikt im Plan |
+| Übersteuern | mit `only` (*Ausrollen*); bei einer strengen Bindung ist eine andere Version eines Pakets der Distribution, z. B. durch einen eigenen Eintrag in `packages:`, ein Konflikt im Plan, und `aibos --install distribution-<name>` bricht mit dem Hinweis auf dieses Übersteuern ab; bei einer toleranten Bindung ist eine höhere Version erlaubt (*Strenge*) |
 | `--from` | nimmt die Distribution aus einem lokalen Repo, eine getaggte Version wie `aibos --fetch --from` (auch ein lokaler, nicht gepushter Tag; V0.5, Memo 56); ihre Pakete kommen weiter aus den Hubs |
 
 Zusammengestellt werden Distributionen mit dem Kernel-Skill `/aibos-distribution` (Spec 03). Gepflegt werden die Distributionen des Hubs `aibex-aibos` in eigenen Projekten des Vaults `§AIBOS` (`D-Distribution/DC-Capricorn`, `D-Distribution/DR-Rothirsch`; V0.6, Memo 83).
 
 **Vorabversionen:** Ein Bereich mit `==` nimmt eine Vorabversion nur an, wenn er sie selbst nennt (*Versionen und Bereiche*). Für die Abnahme eines Release-Kandidaten des Kernels (z. B. `v0.6.1-rc1`) gibt es deshalb Testversionen der Distribution mit Vorabversion (`1.1.0-rc1` mit `kernel: "==0.6.1-rc1"`), nur lokal getaggt; die endgültige Version nennt den endgültigen Kernel (V0.6, Memo 82, F49). Liegt ein Paket der Distribution noch in keinem Hub, weil es mit dem Kernel erst veröffentlicht wird, kommt sein Kandidat für die Abnahme aus einem lokalen Hub in der Hub-Liste des Probe-Vaults (`aibos --hubs add <name> file://<ordner> --vault`), der nach dem Veröffentlichen wieder entfernt wird (V0.6, Memo 122, F94).
+
+### Strenge
+
+Ab v0.14 legt eine Distribution fest, wie streng sie ihre Pakete bindet (Konzept-Repo, `@Spec/V0.14/02`; V0.14, Memos 01–06). Jeder Eintrag in `depends` ergibt eine **Bindung** mit der erprobten Version `v` und einer Strenge: der Angabe am Eintrag, sonst `pinning` der Distribution, sonst `strict`.
+
+```yaml
+name: distribution-capricorn
+version: 0.17.0
+type: distribution
+requires:
+  aibos: ">=0.14,<1.0"
+kernel: "==0.14.0"
+pinning: strict
+depends:
+  skill-memo: "==6.1.1"
+  assistant-anja: {range: "==0.16.0", pinning: tolerant}
+```
+
+| Strenge | Bereich im Resolver | Vorzug |
+|---|---|---|
+| `strict` | `==v`, wie vor v0.14 | — |
+| `tolerant` | `>=v,<U`; `U` ist die nächste Hauptversion, bei `v` unter 1.0 also `1.0` (V0.14, Memo 05: FL262) | `v` (*Resolver*, Schritt 2; FL263) |
+
+- **Höher:** Ein eigener Eintrag in `packages:` oder die `depends` eines gewählten Pakets ergeben weitere Bereiche. Erfüllt `v` sie nicht, gilt bei einer toleranten Bindung die höchste Version, die alle Bereiche erfüllt. Bei einer strengen Bindung ist es ein Konflikt (*Resolver*, Schritt 5).
+- **Tiefer:** Ein Bereich, den nur Versionen unter `v` erfüllen, ist ein Konflikt mit der Notiz `… tests <paket> <v>; a version below <v> is not allowed`.
+- **Vorabversionen:** Der tolerante Bereich nimmt sie nur nach den Regeln von *Versionen und Bereiche* an.
+- **Lock:** Weicht die gewählte Version von `v` ab, steht in `lock.yaml` neben `version:` die Zeile `tested: <v>` (*Konfiguration und Lock*). Der Plan von `aibos --fetch` nennt die Abweichung mit `note: <paket> <version> is above <v> tested by distribution-<name> <version>`.
+- **Anzeige:** `/aibos-context` und `/aibos-integrity` nennen jede Zeile `tested` als Hinweis in derselben Form, nicht als Befund (FL265).
+- **Rückkehr:** Entfällt der eigene Eintrag, bleibt die gebundene Version stehen, solange sie alle Bereiche erfüllt. Zurück zu `v` geht es mit `aibos --fetch --upgrade <paket>` (FL266).
+- **Verträglichkeit:** Eine Distribution mit `pinning` oder einer Abbildung verlangt `requires.aibos` ab 0.14 (*Prüfung beim Holen*; FL261). Ältere Kernel lehnen die Abbildung ab und holen die Distribution deshalb nicht.
 
 ## Konfiguration und Lock
 
@@ -407,7 +446,7 @@ workspace:
   AA-AIbex-AIOS: 8f31…
 ```
 
-`requested` steht bei Paketen aus `packages:`, `required_by` bei Abhängigkeiten, `from` statt `hub` bei Paketen aus einem Pflegeprojekt. `workspace` hält den eingefrorenen Stand eines Workspace (unten). AIBOS schreibt `lock.yaml` in der festen Untermenge von YAML aus Spec 04, damit die Weiterleiter der Arbeitspferde es ohne PyYAML lesen können (Spec 07); AIBOS selbst liest es mit PyYAML.
+`requested` steht bei Paketen aus `packages:`, `required_by` bei Abhängigkeiten, `from` statt `hub` bei Paketen aus einem Pflegeprojekt. Ab v0.14 steht `tested: <version>` bei einem Paket, dessen Version von der erprobten Version einer toleranten Bindung abweicht, sonst nicht (*Distributionen*, *Strenge*; V0.14, Memo 02). `workspace` hält den eingefrorenen Stand eines Workspace (unten). AIBOS schreibt `lock.yaml` in der festen Untermenge von YAML aus Spec 04, damit die Weiterleiter der Arbeitspferde es ohne PyYAML lesen können (Spec 07); AIBOS selbst liest es mit PyYAML.
 
 ## Arbeitspferde
 

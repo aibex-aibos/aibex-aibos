@@ -7,7 +7,7 @@ v0.13.2 ist abgeschlossen (Tag `v0.13.2`); die Stände von 0.13.0–0.13.2 stehe
 | # | Teilziel | Ergebnis | Stand |
 |---|---|---|---|
 | T0 | Ausgangslage | `main` auf `v0.13.2` (`886fc8a`); `tests/run` 2250 grün (mit dem Python der Installation 0.13.2 vorn im `PATH`); `VERSION` bleibt `0.13.2` bis zum Kandidaten (wie in 0.13.0) | ☑ |
-| T1 | Spec im Code-Repo → rc1 | Spec 06, 03, 01 nach `@Spec/V0.14/02` | ☐ |
+| T1 | Spec im Code-Repo → rc1 | Spec 06 (Begriff, `pinning` und Abbildung in *`manifest.yaml`*, *Prüfung beim Holen* mit FL261, *Resolver* Schritt 2 mit Vorzug FL263 und Schritt 5 mit beiden Notizen FL264, *Distributionen* mit den Zeilen *Versionen*, *Strenge*, *Übersteuern* und neuem Abschnitt *Strenge* FL262, FL265, FL266, *Konfiguration und Lock* mit `tested`), Spec 03 (`/aibos-distribution`, Schritt 3a), Spec 01 (Abschnitt v0.14.0, `related`) nach `@Spec/V0.14/02`; Notizen wörtlich wie dort (`grep -c`); `tests/run` 2250 grün | ☑ |
 | T2 | Manifest | `pinning`, Abbildung, FL261; Test-Hub; `t34-pinning.sh` | ☐ |
 | T3 | Resolver | Bindung, Vorzug, Notizen; Abbruch nur bei strenger Bindung | ☐ |
 | T4 | Lock und Anzeige | `tested`, Plan-Zeile, Hinweise in Kontext und Integrität | ☐ |

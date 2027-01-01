@@ -28,6 +28,7 @@ related:
   - "Memos 01, 03–07 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9: Dialog-Stil, Skizze Memo 06"
   - "Memos 36–42 (AA-AIbex-AIBOS, @Memo/V0.9), v0.9.1: Patch B89, B90, Skizze Memo 41"
   - "Memos 01–03 (AA-AIbex-AIBOS, @Memo/V0.13), v0.13: Startbefehl des Assistenten, Abnahme @Spec/V0.13/02"
+  - "Memos 01–06 (AA-AIbex-AIBOS, @Memo/V0.14), v0.14: strenge und tolerante Distributionen, Abnahme @Spec/V0.14/01"
 ---
 
 # AIbex AIBOS v0.9 — Überblick
@@ -242,7 +243,23 @@ v0.13.0 (Beta) bringt den Startbefehl eines Assistenten (Absicht `@Plan/Intent.m
 | später | |
 |---|---|
 | Eigenes Protokoll der Startbefehle | V0.13, Memo 03 (F565) |
-| Resources | v0.14.0 (V0.9, Memo 02; V0.13, Memo 01: F558) |
+| Resources | v0.14.0 (V0.9, Memo 02; V0.13, Memo 01: F558), seit V0.14, Memo 01 v0.15.0 |
+
+### v0.14.0 — Strenge und tolerante Distributionen
+
+v0.14.0 lässt eine Distribution festlegen, ob sie ihre Pakete streng oder tolerant bindet (Absicht `@Plan/Intent.md` 6.0 im Konzept-Repo; `@Memo/15`–`17`; V0.14, Memos 01–06; Spec `@Spec/V0.14/02`); sonst gilt v0.13.2 unverändert. Der Abnahmetest steht im Konzept-Repo, `@Spec/V0.14/01 Abnahme 0.14.0.md`. „Resources“ rückt auf v0.15.0 (V0.14, Memo 01).
+
+| in v0.14.0 | Memos (V0.14) |
+|---|---|
+| `pinning` und Abbildung in `depends` einer Distribution, Prüfung beim Holen (Spec 06, *`manifest.yaml`*, *Prüfung beim Holen*) | 05 (FL261) |
+| Bindung mit Bereich `>=v,<U` und Vorzug im Resolver, Notizen (Spec 06, *Resolver*, *Distributionen*, *Strenge*) | 05 (FL262–FL264) |
+| `tested` in `lock.yaml`, Hinweis in `/aibos-context` und `/aibos-integrity`, Rückkehr mit `--upgrade` (Spec 06, *Konfiguration und Lock*, *Strenge*) | 02, 05 (FL265, FL266) |
+| Fragen nach Strenge und Ausnahmen in `/aibos-distribution` (Spec 03) | `@Memo/16`, `17` |
+
+| später | |
+|---|---|
+| Tolerante Bindung des Kernels (`kernel:`) | V0.14, Memo 03 |
+| Resources | v0.15.0 (V0.14, Memo 01) |
 
 ## Vorabversionen
 
