@@ -152,6 +152,8 @@ def install_distribution(spec, vault=None, hub_name=None, repo=None):
         try:
             picks = f.resolve(packages, upgrade={name} | set(m.depends))
         except resolver.Conflict as e:
+            if resolver.only_tolerant(e.conflicts, name):        # v0.14: a tolerant binding (spec 06, Strenge)
+                raise Abort(str(e))
             own = sorted(set(f.packages) & set(m.depends))
             raise Abort(f"{e}\n   a package of a distribution is overridden only with only: (spec 06, "
                         f"Übersteuern)" + (f"; remove {', '.join(own)} from packages: of {root}" if own else ""))

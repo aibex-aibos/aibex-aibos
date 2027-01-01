@@ -55,19 +55,45 @@ class Conflict(ResolveError):
 
 def pin_notes(conflicts):
     """v0.7.1 (spec 06, Resolver, step 5; W4, F387, FL67): a note per range == that comes from a
-    distribution, with the next step."""
+    distribution, with the next step; v0.14 (FL264): also pinning: tolerant as a way out, and for a
+    tolerant binding (>=v,<U from a distribution) the note that a version below v is not allowed."""
     out = []
     for name, ranges, _ in conflicts:
         for r, origin in ranges:
             text, parts = str(r).strip(), str(origin).split()
-            if not text.startswith("==") or len(parts) != 2 or not parts[0].startswith("distribution-"):
+            if len(parts) != 2 or not parts[0].startswith("distribution-"):
                 continue
             dist, ver = parts
-            note = (f"note: {dist} {ver} pins {name} to {text}; a newer {name} needs a new version of {dist}, "
-                    f"or remove it with aibos --fetch --remove {dist}")
+            if text.startswith("=="):
+                note = (f"note: {dist} {ver} pins {name} to {text}; a newer {name} needs a new version of {dist} "
+                        f"(or pinning: tolerant for {name}), or remove it with aibos --fetch --remove {dist}")
+            elif text.startswith(">=") and r.clauses:
+                v = r.clauses[0][1]
+                note = f"note: {dist} {ver} tests {name} {v}; a version below {v} is not allowed"
+            else:
+                continue
             if note not in out:
                 out.append(note)
     return out
+
+
+def only_tolerant(conflicts, dist):
+    """True if the ranges of distribution dist in the conflicts are all tolerant bindings (v0.14):
+    then aibos --install does not point to Übersteuern (spec 06, Distributionen). Without any range
+    of dist, or with a strict one (==), it is False, as before v0.14."""
+    rs = [str(r).strip() for _, ranges, _ in conflicts for r, o in ranges if str(o).split()[:1] == [dist]]
+    return bool(rs) and not any(t.startswith("==") for t in rs)
+
+
+def binding(manifest, dep, rng):
+    """(range, tested version or None) of a dependency (v0.14, spec 06, Strenge): a tolerant
+    binding of a distribution gives >=v,<U with the next major version U (below 1.0: 1.0,
+    FL262) and the tested version v as preference (FL263); every other one stays as it is."""
+    if getattr(manifest, "type", None) != "distribution" or (getattr(manifest, "pinning", None) or {}).get(dep) != "tolerant":
+        return rng, None
+    v = rng.clauses[0][1]
+    upper = "1.0" if v.major == 0 else f"{v.major + 1}.0"
+    return semver.Range.parse(f">={v},<{upper}"), v
 
 
 @dataclass
@@ -86,6 +112,8 @@ class Pick:
     manifest: object
     requested: str | None = None                     # range from packages:
     required_by: list = field(default_factory=list)
+    tested: str | None = None                        # v0.14: tested version of a tolerant binding, if other
+    tested_by: str | None = None                     # v0.14: "distribution-<name> <version>" of that binding
 
     @property
     def repo(self):
@@ -160,9 +188,10 @@ class Resolver:
 
     # -- choice --------------------------------------------------------------
 
-    def choose(self, name, hub, ranges):
+    def choose(self, name, hub, ranges, prefer=None):
         """(version, manifest) or (None, reason): the locked version while it fulfils all ranges
-        (no silent update), else the highest version that fulfils them and requires.aibos."""
+        (no silent update); v0.14: else the tested version of a tolerant binding (prefer) while it
+        fulfils them (FL263); else the highest version that fulfils them and requires.aibos."""
         rs = [r for r, _ in ranges]
         if name in self.locked and not self.upgrading(name):
             v, lhub = self.locked[name]
@@ -174,6 +203,10 @@ class Resolver:
                 ok, m = self.runs(name, hub, v)       # v0.7.3: a locked pre-release stays (FL117)
                 if ok:
                     return v, m
+        if prefer is not None and prefer in self.versions(name, hub) and all(r.contains(prefer) for r in rs):
+            ok, m = self.runs(name, hub, prefer)
+            if ok:
+                return prefer, m
         fitting = sorted((v for v in self.versions(name, hub) if all(r.contains(v) for r in rs)),
                          reverse=True)
         if not fitting:
@@ -192,17 +225,20 @@ class Resolver:
         chosen = {}
         for _ in range(100):
             ranges = {n: [(r.range, "packages:")] for n, r in requests.items()}
-            required_by = {}
+            required_by, tested = {}, {}
             for n in sorted(chosen):
                 v, m = chosen[n]
                 for dep, rng in m.depends.items():
                     if dep not in hubs:
                         hubs[dep] = self.locate(dep, prefer=hubs[n])
+                    rng, t = binding(m, dep, rng)     # v0.14: tolerant binding of a distribution
                     ranges.setdefault(dep, []).append((rng, f"{n} {v}"))
                     required_by.setdefault(dep, []).append(n)
+                    if t is not None and (dep not in tested or t > tested[dep][0]):
+                        tested[dep] = (t, f"{n} {v}")    # FL271: the highest tested version
             conflicts, new = [], {}
             for n in sorted(ranges):
-                v, m = self.choose(n, hubs[n], ranges[n])
+                v, m = self.choose(n, hubs[n], ranges[n], tested[n][0] if n in tested else None)
                 if v is None:
                     conflicts.append((n, ranges[n], m))
                 else:
@@ -210,10 +246,14 @@ class Resolver:
             if conflicts:
                 raise Conflict(conflicts, self.skipped)
             if {n: v for n, (v, _) in new.items()} == {n: v for n, (v, _) in chosen.items()}:
-                return {n: Pick(n, v, hubs[n], m,
-                                str(requests[n].range) if n in requests else None,
-                                sorted(set(required_by.get(n, []))))
-                        for n, (v, m) in sorted(new.items())}
+                picks = {n: Pick(n, v, hubs[n], m,
+                                 str(requests[n].range) if n in requests else None,
+                                 sorted(set(required_by.get(n, []))))
+                         for n, (v, m) in sorted(new.items())}
+                for n, (t, origin) in tested.items():  # v0.14, FL270: written to lock.yaml in T4
+                    if n in picks and picks[n].version != t:
+                        picks[n].tested, picks[n].tested_by = str(t), origin
+                return picks
             chosen = new
         raise ResolveError("the ranges do not settle (cycle of changing choices)")
 

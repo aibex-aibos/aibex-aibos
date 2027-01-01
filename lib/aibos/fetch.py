@@ -594,7 +594,9 @@ def sync(to=None):
 
 def upgrade(name=None, to=None):
     f = Fetch(to)
-    if name and name not in f.packages:
+    # v0.14 (FL266, FL272): also a dependency in lock.yaml, e.g. back to the tested version of a
+    # tolerant binding after the own entry in packages: is gone (spec 06, Strenge)
+    if name and name not in f.packages and name not in (f.lock.get("packages") or {}):
         raise Abort(f"{name} is not in packages: of {config_file(f.project)}")
     picks = f.resolve(f.packages, upgrade={name} if name else True)
     return f.plan(picks, f.packages, f"=> upgrade {name or 'the packages'} of {f.project}", hints(f.project))

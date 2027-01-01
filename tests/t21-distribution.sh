@@ -101,7 +101,7 @@
    OUT="$(cd "$V" && "$S/bin/aibos" --fetch "test-pin>=0.2" --plan 2>&1)"
    assert_contains "$OUT" "no versions fulfil all ranges" "W4: conflict of the resolver"
    assert_contains "$OUT" "==0.1.0 (distribution-pin 0.1.0)" "W4: the conflict names the distribution"
-   assert_contains "$OUT" "note: distribution-pin 0.1.0 pins test-pin to ==0.1.0; a newer test-pin needs a new version of distribution-pin, or remove it with aibos --fetch --remove distribution-pin" "W4: note on the pinning distribution"
+   assert_contains "$OUT" "note: distribution-pin 0.1.0 pins test-pin to ==0.1.0; a newer test-pin needs a new version of distribution-pin (or pinning: tolerant for test-pin), or remove it with aibos --fetch --remove distribution-pin" "W4: note on the pinning distribution"
    assert_eq "$(grep -c 'note: distribution-pin 0.1.0 pins test-pin' <<< "$OUT")" "1" "W4: the note once"
    OUT="$(cd "$V" && "$S/bin/aibos" --fetch "skill-test-nutzer>=0.2" --plan 2>&1)"
    assert_not_contains "$OUT" "note: distribution-demo" "W4: no note when no version exists at all (first round)"

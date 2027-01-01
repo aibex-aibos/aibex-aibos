@@ -84,4 +84,55 @@ except package.ManifestError as e:
    [ "$RC" != "0" ] && ok || fail "hub: distribution-alt is rejected (exit $RC)"
    assert_contains "$OUT" "a distribution with pinning needs requires.aibos >=0.14" "hub: A7, the message of FL261"
    [ ! -e "$V/.aibos/lock.yaml" ] && [ ! -e "$V/@/@!Package/distribution-alt" ] && ok || fail "hub: A7, nothing written"
+
+#===============================================================================
+# T3 resolver: strict and tolerant bindings, preference, notes (Abnahme A1-A5, A9)
+#===============================================================================
+
+   vault() {                                        # vault <name>: a fresh vault §<name> bound to 0.14.0
+      V="$SANDBOX/work/§$1"; mkdir -p "$V/@" "$V/.aibos"; printf 'aibos: 0.14.0\n' > "$V/.aibos/config.yaml"
+   }
+   locked() {                                       # locked <package>: its version in lock.yaml
+      awk -v p="  $1:" '$0 == p {f=1; next} f && /^    version:/ {print $2; exit}' "$V/.aibos/lock.yaml"
+   }
+   STRICT='a newer assistant-probe needs a new version of distribution-streng (or pinning: tolerant for assistant-probe), or remove it with aibos --fetch --remove distribution-streng'
+
+   vault A1; F distribution-streng --yes >/dev/null
+   OUT="$(F 'assistant-probe~=0.3.0' --plan)"; RC=$?
+   [ "$RC" != "0" ] && ok || fail "A1: a higher version than a strict binding is a conflict"
+   assert_contains "$OUT" "note: distribution-streng 1.0.0 pins assistant-probe to ==0.2.0; $STRICT" "A1: the note of FL264"
+
+   vault A2; OUT="$(F distribution-tolerant --yes)"; RC=$?
+   assert_eq "$RC" "0" "A2: a tolerant distribution is fetched"
+   assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.2.0 0.1.0" "A2: without an own entry the tested versions (FL263)"
+
+   OUT="$(F 'assistant-probe~=0.3.0' --yes)"; RC=$?
+   assert_eq "$RC" "0" "A3: a higher version over a tolerant binding"
+   assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.3.0 0.2.0" "A3: the higher package and its dependency above the tested one"
+   assert_not_contains "$OUT" "overridden only with only" "A3: no hint on Übersteuern"
+
+   OUT="$(F 'assistant-probe==0.1.0' --plan)"; RC=$?
+   [ "$RC" != "0" ] && ok || fail "A4: a version below a tolerant binding is a conflict"
+   assert_contains "$OUT" "note: distribution-tolerant 1.0.0 tests assistant-probe 0.2.0; a version below 0.2.0 is not allowed" "A4: the note below the tested version"
+   assert_eq "$(locked assistant-probe)" "0.3.0" "A4: nothing changed"
+
+   vault A5; F distribution-gemischt --yes >/dev/null
+   OUT="$(F 'assistant-probe~=0.3.0' --plan)"; RC=$?
+   [ "$RC" != "0" ] && ok || fail "A5: the dependency hits the strict binding of skill-probe"
+   assert_contains "$OUT" "note: distribution-gemischt 1.0.0 pins skill-probe to ==0.1.0; a newer skill-probe needs a new version of distribution-gemischt (or pinning: tolerant for skill-probe)" "A5: FL264, a higher package never lifts a strict binding"
+   OUT="$(F 'assistant-probe~=0.2.0' --yes)"; RC=$?
+   assert_eq "$RC" "0" "A5: within the strict binding no conflict"
+   assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.2.0 0.1.0" "A5: tolerant exception, strict rest"
+
+   vault A9; F distribution-tolerant --yes >/dev/null; F 'assistant-probe~=0.3.0' --yes >/dev/null
+   sed -i.bak '/^  assistant-probe:/d' "$V/.aibos/config.yaml"
+   OUT="$(F --yes)"; RC=$?
+   assert_eq "$RC" "0" "A9: reconcile without the own entry"
+   assert_eq "$(locked assistant-probe)" "0.3.0" "A9: no silent return (FL266)"
+   OUT="$(F --upgrade assistant-probe --yes)"; RC=$?
+   assert_eq "$RC" "0" "A9: --upgrade of a dependency in lock.yaml (FL272)"
+   assert_eq "$(locked assistant-probe) $(locked skill-probe)" "0.2.0 0.1.0" "A9: back to the tested versions with --upgrade"
+   OUT="$(F --upgrade kein-paket --plan)"; RC=$?
+   [ "$RC" != "0" ] && ok || fail "A9: --upgrade of a package neither in packages: nor in lock.yaml"
+   assert_contains "$OUT" "kein-paket is not in packages:" "A9: the message stays"
    unset AIBOS_HUBS

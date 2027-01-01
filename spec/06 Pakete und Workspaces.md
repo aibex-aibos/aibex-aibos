@@ -282,7 +282,7 @@ Zyklen in `depends` sind erlaubt, solange die Bereiche erfüllbar sind. Ein Pake
 | `aibos --fetch <hub>/<paket>[<bereich>] [--to <projekt>]` | ebenso, aus genau diesem Hub |
 | `aibos --fetch <paket>[<bereich>] --from <repo> [--to <projekt>]` | ebenso, aus einem Git-Repo außerhalb der Hubs (Pflegeprojekt) |
 | `aibos --fetch [--to <projekt>]` | Projekt mit `lock.yaml` abgleichen (z. B. nach `git pull`, auf einem anderen Rechner) |
-| `aibos --fetch --upgrade [<paket>] [--to <projekt>]` | höchste passende Versionen neu wählen |
+| `aibos --fetch --upgrade [<paket>] [--to <projekt>]` | höchste passende Versionen neu wählen, bei einer toleranten Bindung die erprobte (*Distributionen*, *Strenge*); `<paket>` steht in `packages:` oder ab v0.14 als Abhängigkeit in `lock.yaml` (V0.14, FL272) |
 | `aibos --fetch --remove <paket> [--to <projekt>]` | Paket entfernen |
 | `aibos --library [<suchwort> \| <paket>]` | Pakete der Hubs suchen bzw. Versionen eines Pakets |
 | `aibos --hubs [add <name> [<url>] \| remove <name>] [--vault]` | Hub-Liste zeigen bzw. ändern |
@@ -406,7 +406,7 @@ depends:
 - **Vorabversionen:** Der tolerante Bereich nimmt sie nur nach den Regeln von *Versionen und Bereiche* an.
 - **Lock:** Weicht die gewählte Version von `v` ab, steht in `lock.yaml` neben `version:` die Zeile `tested: <v>` (*Konfiguration und Lock*). Der Plan von `aibos --fetch` nennt die Abweichung mit `note: <paket> <version> is above <v> tested by distribution-<name> <version>`.
 - **Anzeige:** `/aibos-context` und `/aibos-integrity` nennen jede Zeile `tested` als Hinweis in derselben Form, nicht als Befund (FL265).
-- **Rückkehr:** Entfällt der eigene Eintrag, bleibt die gebundene Version stehen, solange sie alle Bereiche erfüllt. Zurück zu `v` geht es mit `aibos --fetch --upgrade <paket>` (FL266).
+- **Rückkehr:** Entfällt der eigene Eintrag, bleibt die gebundene Version stehen, solange sie alle Bereiche erfüllt. Zurück zu `v` geht es mit `aibos --fetch --upgrade <paket>` (FL266), auch wenn das Paket dann nur noch als Abhängigkeit in `lock.yaml` steht (FL272).
 - **Verträglichkeit:** Eine Distribution mit `pinning` oder einer Abbildung verlangt `requires.aibos` ab 0.14 (*Prüfung beim Holen*; FL261). Ältere Kernel lehnen die Abbildung ab und holen die Distribution deshalb nicht.
 
 ## Konfiguration und Lock
